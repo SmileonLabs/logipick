@@ -1,0 +1,2 @@
+- [Logipick auth shape](logipick-auth-shape.md) — /auth/me returns UserWithCompany directly; /auth/login returns AuthResponse { user }. useGetMe queryKey must be explicit.
+- [Logipick workflow restart](logipick-workflow-restart.md) — logipick web workflow needs workflow_timeout: 90 to restart reliably.

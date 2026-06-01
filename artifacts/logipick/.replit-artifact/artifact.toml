@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "로지픽 (Logipick)"
+version = "1.0.0"
+id = "artifacts/logipick"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24255
+
+[services.development]
+run = "pnpm --filter @workspace/logipick run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/logipick", "run", "build" ]
+publicDir = "artifacts/logipick/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24255"
+BASE_PATH = "/"

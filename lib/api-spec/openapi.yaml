@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: 로지픽(Logipick) B2B 구매대행 서비스 API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: companies
+    description: Company management
+  - name: orders
+    description: Order management
+  - name: products
+    description: Product info extraction
+  - name: dashboard
+    description: Dashboard summary data
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,212 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: 로그인
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: 로그인 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: 인증 실패
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: 현재 사용자 정보 조회
+      responses:
+        "200":
+          description: 사용자 정보
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserWithCompany"
+        "401":
+          description: 미인증
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: 로그아웃
+      responses:
+        "200":
+          description: 로그아웃 성공
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: 대시보드 요약 (여신 현황 + 이번달 결제 예정)
+      responses:
+        "200":
+          description: 대시보드 요약 데이터
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-orders:
+    get:
+      operationId: getRecentOrders
+      tags: [dashboard]
+      summary: 최근 주문 목록 (대시보드용)
+      responses:
+        "200":
+          description: 최근 주문 리스트
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: 주문 목록 조회
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        - name: month
+          in: query
+          description: "YYYY-MM 형식으로 월별 필터"
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 주문 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: 주문 신청
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: 주문 생성 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: 여신 한도 초과 또는 유효성 오류
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: 주문 상세 조회
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 주문 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "404":
+          description: 주문 없음
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: 주문 상태 변경 (관리자)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: 상태 변경 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/monthly-statement:
+    get:
+      operationId: getMonthlyStatement
+      tags: [orders]
+      summary: 월별 정산 내역 (모의 세금계산서)
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: "YYYY-MM 형식"
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 월별 정산 내역
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyStatement"
+
+  /products/extract:
+    post:
+      operationId: extractProductInfo
+      tags: [products]
+      summary: 쇼핑몰 URL에서 상품 정보 추출 (Mock)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductExtractInput"
+      responses:
+        "200":
+          description: 추출된 상품 정보
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractedProduct"
+        "400":
+          description: 지원하지 않는 URL
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +249,240 @@ components:
       required:
         - status
 
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/UserWithCompany"
+
+    UserWithCompany:
+      type: object
+      required: [id, name, email, role, company]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, EMPLOYEE]
+        company:
+          $ref: "#/components/schemas/Company"
+
+    Company:
+      type: object
+      required: [id, name, businessNumber, creditLimit, availableCredit]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        businessNumber:
+          type: string
+        representativeName:
+          type: string
+        contactEmail:
+          type: string
+        creditLimit:
+          type: number
+        availableCredit:
+          type: number
+
+    Order:
+      type: object
+      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt]
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        totalAmount:
+          type: number
+        logipickAmount:
+          type: number
+        status:
+          type: string
+          enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        user:
+          $ref: "#/components/schemas/OrderUser"
+
+    OrderUser:
+      type: object
+      required: [id, name, email]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+
+    OrderDetail:
+      type: object
+      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt, items]
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        totalAmount:
+          type: number
+        logipickAmount:
+          type: number
+        status:
+          type: string
+          enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        user:
+          $ref: "#/components/schemas/OrderUser"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+
+    OrderItem:
+      type: object
+      required: [id, productName, quantity, originalPrice, logipickPrice, source, originalUrl]
+      properties:
+        id:
+          type: integer
+        productName:
+          type: string
+        optionInfo:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        originalUrl:
+          type: string
+        originalPrice:
+          type: number
+        logipickPrice:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+
+    OrderInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+
+    OrderItemInput:
+      type: object
+      required: [productName, quantity, source, originalUrl, originalPrice]
+      properties:
+        productName:
+          type: string
+        optionInfo:
+          type: string
+        quantity:
+          type: integer
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        originalUrl:
+          type: string
+        originalPrice:
+          type: number
+        imageUrl:
+          type: string
+
+    OrderStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+
+    DashboardSummary:
+      type: object
+      required: [creditLimit, availableCredit, usedCredit, currentMonthAmount, pendingCount, purchasingCount]
+      properties:
+        creditLimit:
+          type: number
+        availableCredit:
+          type: number
+        usedCredit:
+          type: number
+        currentMonthAmount:
+          type: number
+        pendingCount:
+          type: integer
+        purchasingCount:
+          type: integer
+        shippingCount:
+          type: integer
+
+    MonthlyStatement:
+      type: object
+      required: [month, companyName, businessNumber, totalAmount, marginAmount, orders]
+      properties:
+        month:
+          type: string
+        companyName:
+          type: string
+        businessNumber:
+          type: string
+        totalAmount:
+          type: number
+        marginAmount:
+          type: number
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+
+    ProductExtractInput:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        quantity:
+          type: integer
+        optionInfo:
+          type: string
+
+    ExtractedProduct:
+      type: object
+      required: [productName, originalPrice, logipickPrice, source, imageUrl]
+      properties:
+        productName:
+          type: string
+        originalPrice:
+          type: number
+        logipickPrice:
+          type: number
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        imageUrl:
+          type: string
+        optionInfo:
+          type: ["string", "null"]
