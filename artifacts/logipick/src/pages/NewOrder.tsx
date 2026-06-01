@@ -1,11 +1,15 @@
 import { useState } from "react";
-import { useExtractProductInfo, useCreateOrder, getListOrdersQueryKey, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
+import {
+  useExtractProductInfo,
+  useCreateOrder,
+  getListOrdersQueryKey,
+  getGetDashboardSummaryQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Plus, Trash2, ExternalLink, AlertCircle, ShoppingCart } from "lucide-react";
+import { Loader2, Plus, Trash2, ExternalLink, AlertCircle, ShoppingCart, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type ExtractedItem = {
@@ -20,7 +24,7 @@ type ExtractedItem = {
 };
 
 function formatWon(n: number) {
-  return `₩${n.toLocaleString("ko-KR")}`;
+  return `${n.toLocaleString("ko-KR")}원`;
 }
 
 export default function NewOrderPage() {
@@ -38,27 +42,16 @@ export default function NewOrderPage() {
   const { toast } = useToast();
 
   function handleExtract() {
-    if (!url.trim()) {
-      setExtractError("URL을 입력하세요");
-      return;
-    }
+    if (!url.trim()) { setExtractError("URL을 입력하세요"); return; }
     setExtractError("");
-
     extractProduct.mutate(
       { data: { url: url.trim(), quantity, optionInfo: optionInfo || undefined } },
       {
         onSuccess: (data) => {
-          setItems((prev) => [
-            ...prev,
-            { ...data, url: url.trim(), quantity, optionInfo: data.optionInfo ?? null },
-          ]);
-          setUrl("");
-          setOptionInfo("");
-          setQuantity(1);
+          setItems((prev) => [...prev, { ...data, url: url.trim(), quantity, optionInfo: data.optionInfo ?? null }]);
+          setUrl(""); setOptionInfo(""); setQuantity(1);
         },
-        onError: () => {
-          setExtractError("상품 정보를 가져올 수 없습니다. URL을 확인하세요.");
-        },
+        onError: () => setExtractError("상품 정보를 가져올 수 없습니다. URL을 확인하세요."),
       }
     );
   }
@@ -79,7 +72,6 @@ export default function NewOrderPage() {
   function handleSubmit() {
     if (items.length === 0) return;
     setCreditError("");
-
     createOrder.mutate(
       {
         data: {
@@ -114,193 +106,196 @@ export default function NewOrderPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-3xl mx-auto">
-      <div className="mb-5 sm:mb-8">
-        <h1 className="text-xl sm:text-2xl font-bold text-foreground">주문 신청</h1>
-        <p className="text-muted-foreground text-sm mt-1">쿠팡 또는 네이버 상품 URL을 입력하세요</p>
-      </div>
+    <div className="bg-gray-50 min-h-full pb-28">
+      {/* URL search section */}
+      <div className="bg-white px-4 sm:px-6 pt-4 pb-5 shadow-sm">
+        <h1 className="text-lg font-bold text-gray-900 mb-4">상품 주문 신청</h1>
 
-      {/* URL input card */}
-      <div className="rounded-xl border border-border bg-card p-4 sm:p-6 mb-4 sm:mb-6">
-        <h2 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">상품 URL 입력</h2>
-        <div className="space-y-3">
-          <div>
-            <Label htmlFor="url" className="text-sm mb-1.5 block">상품 URL</Label>
+        {/* URL input */}
+        <div className="flex gap-2 mb-3">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
-              id="url"
               data-testid="input-product-url"
-              placeholder="쿠팡 또는 네이버 상품 URL"
+              placeholder="쿠팡 / 네이버 상품 URL 입력"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleExtract()}
-              className="text-sm"
+              className="pl-9 border-gray-200 bg-gray-50 focus:bg-white text-sm h-11 rounded-xl"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="option" className="text-sm mb-1.5 block">옵션 (선택)</Label>
-              <Input
-                id="option"
-                data-testid="input-option-info"
-                placeholder="예: 블랙, XL"
-                value={optionInfo}
-                onChange={(e) => setOptionInfo(e.target.value)}
-                className="text-sm"
-              />
-            </div>
-            <div>
-              <Label htmlFor="qty" className="text-sm mb-1.5 block">수량</Label>
-              <Input
-                id="qty"
-                data-testid="input-quantity"
-                type="number"
-                min={1}
-                value={quantity}
-                onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-                className="text-sm"
-              />
-            </div>
-          </div>
-          {extractError && (
-            <p className="text-sm text-destructive flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 shrink-0" /> {extractError}
-            </p>
-          )}
-          <Button
+          <button
             data-testid="button-extract"
             onClick={handleExtract}
             disabled={extractProduct.isPending}
-            className="w-full"
-            variant="secondary"
+            className="px-4 h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex items-center gap-1.5 shrink-0 hover:bg-primary/90 active:scale-95 transition-all disabled:opacity-50"
           >
             {extractProduct.isPending ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> 가져오는 중...</>
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <><Plus className="w-4 h-4 mr-2" /> 상품 추가</>
+              <Plus className="w-4 h-4" />
             )}
-          </Button>
+            추가
+          </button>
+        </div>
+
+        {/* Option + qty */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label htmlFor="option" className="text-xs text-gray-500 mb-1 block">옵션 (선택)</Label>
+            <Input
+              id="option"
+              data-testid="input-option-info"
+              placeholder="예: 블랙, XL"
+              value={optionInfo}
+              onChange={(e) => setOptionInfo(e.target.value)}
+              className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
+            />
+          </div>
+          <div>
+            <Label htmlFor="qty" className="text-xs text-gray-500 mb-1 block">수량</Label>
+            <Input
+              id="qty"
+              data-testid="input-quantity"
+              type="number"
+              min={1}
+              value={quantity}
+              onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+              className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
+            />
+          </div>
+        </div>
+
+        {extractError && (
+          <p className="text-sm text-red-500 flex items-center gap-1.5 mt-2">
+            <AlertCircle className="w-4 h-4 shrink-0" /> {extractError}
+          </p>
+        )}
+
+        {/* Supported sites */}
+        <div className="flex gap-2 mt-3">
+          <span className="text-[11px] px-2 py-1 rounded-full bg-orange-50 text-orange-500 font-medium">쿠팡 지원</span>
+          <span className="text-[11px] px-2 py-1 rounded-full bg-green-50 text-green-500 font-medium">네이버쇼핑 지원</span>
         </div>
       </div>
 
-      {/* Item list */}
-      {items.length > 0 && (
-        <div className="space-y-3 mb-4 sm:mb-6">
-          <h2 className="font-semibold text-foreground text-sm sm:text-base">주문 목록 ({items.length}개)</h2>
-          {items.map((item, idx) => (
-            <div
-              key={idx}
-              data-testid={`card-product-${idx}`}
-              className="rounded-xl border border-border bg-card p-3 sm:p-4 flex gap-3 sm:gap-4"
-            >
-              {item.imageUrl && (
-                <img
-                  src={item.imageUrl}
-                  alt={item.productName}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover shrink-0 bg-muted"
-                />
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 mb-0.5">
-                      <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
-                        item.source === "COUPANG"
-                          ? "bg-orange-100 text-orange-700"
-                          : "bg-green-100 text-green-700"
-                      }`}>
-                        {item.source === "COUPANG" ? "쿠팡" : "네이버"}
-                      </span>
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                    <p className="text-sm font-medium text-foreground line-clamp-2">{item.productName}</p>
-                    {item.optionInfo && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.optionInfo}</p>
+      {/* Cart items */}
+      <div className="px-4 sm:px-6 pt-4 max-w-2xl mx-auto">
+        {items.length > 0 ? (
+          <>
+            <p className="text-sm font-semibold text-gray-700 mb-3">담은 상품 {items.length}개</p>
+            <div className="space-y-3">
+              {items.map((item, idx) => (
+                <div
+                  key={idx}
+                  data-testid={`card-product-${idx}`}
+                  className="bg-white rounded-2xl shadow-sm overflow-hidden"
+                >
+                  <div className="flex gap-3 p-4">
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        className="w-20 h-20 rounded-xl object-cover shrink-0 bg-gray-100"
+                      />
+                    ) : (
+                      <div className="w-20 h-20 rounded-xl bg-gray-100 shrink-0" />
                     )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            item.source === "COUPANG" ? "bg-orange-100 text-orange-600" : "bg-green-100 text-green-600"
+                          }`}>
+                            {item.source === "COUPANG" ? "쿠팡" : "네이버"}
+                          </span>
+                          <a href={item.url} target="_blank" rel="noopener noreferrer"
+                            className="text-gray-400 hover:text-gray-600">
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                        <button
+                          onClick={() => removeItem(idx)}
+                          data-testid={`button-remove-${idx}`}
+                          className="text-gray-300 hover:text-red-400 transition-colors p-0.5"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">{item.productName}</p>
+                      {item.optionInfo && (
+                        <p className="text-xs text-gray-400">{item.optionInfo}</p>
+                      )}
+                    </div>
                   </div>
-                  <button
-                    onClick={() => removeItem(idx)}
-                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
-                    data-testid={`button-remove-${idx}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="flex items-center justify-between mt-2 sm:mt-3">
-                  <div className="flex items-center gap-1">
-                    <button
-                      className="w-7 h-7 rounded border border-border text-sm flex items-center justify-center hover:bg-muted active:bg-muted"
-                      onClick={() => updateQty(idx, item.quantity - 1)}
-                    >-</button>
-                    <span className="w-7 text-center text-sm font-medium">{item.quantity}</span>
-                    <button
-                      className="w-7 h-7 rounded border border-border text-sm flex items-center justify-center hover:bg-muted active:bg-muted"
-                      onClick={() => updateQty(idx, item.quantity + 1)}
-                    >+</button>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground line-through">{formatWon(item.originalPrice * item.quantity)}</p>
-                    <p className="text-sm font-semibold text-foreground">{formatWon(item.logipickPrice * item.quantity)}</p>
-                    <p className="text-xs text-muted-foreground">수수료 5% 포함</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
 
-      {/* Order summary */}
+                  {/* Price + qty bar */}
+                  <div className="border-t border-gray-50 px-4 py-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => updateQty(idx, item.quantity - 1)}
+                        className="w-8 h-8 rounded-full border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-50 active:bg-gray-100 text-lg font-light"
+                      >−</button>
+                      <span className="w-8 text-center text-sm font-bold text-gray-900">{item.quantity}</span>
+                      <button
+                        onClick={() => updateQty(idx, item.quantity + 1)}
+                        className="w-8 h-8 rounded-full border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-50 active:bg-gray-100 text-lg font-light"
+                      >+</button>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-gray-300 line-through">{formatWon(item.originalPrice * item.quantity)}</p>
+                      <p className="text-base font-bold text-primary">{formatWon(item.logipickPrice * item.quantity)}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : !extractProduct.isPending ? (
+          <div className="text-center py-16 text-gray-400">
+            <ShoppingCart className="w-12 h-12 mx-auto mb-3 text-gray-200" />
+            <p className="text-sm">상품 URL을 입력해 장바구니에 담으세요</p>
+          </div>
+        ) : null}
+      </div>
+
+      {/* ── Fixed bottom order summary + CTA ── */}
       {items.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-          <h2 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">주문 요약</h2>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between text-muted-foreground">
-              <span>상품 금액 합계</span>
-              <span>{formatWon(totalAmount)}</span>
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 shadow-lg px-4 sm:px-6 pb-safe pt-3">
+          {/* Mini summary */}
+          <div className="flex items-center justify-between mb-2 text-sm">
+            <div className="flex gap-3 text-gray-500 text-xs">
+              <span>상품 {formatWon(totalAmount)}</span>
+              <span className="text-gray-200">|</span>
+              <span>수수료 {formatWon(marginTotal)}</span>
             </div>
-            <div className="flex justify-between text-muted-foreground">
-              <span>로지픽 수수료 (5%)</span>
-              <span>{formatWon(marginTotal)}</span>
-            </div>
-            <div className="border-t border-border pt-2 flex justify-between font-semibold text-foreground">
-              <span>청구 금액</span>
-              <span data-testid="text-order-total">{formatWon(logipickTotal)}</span>
+            <div className="text-right">
+              <span className="text-xs text-gray-500">청구금액 </span>
+              <span className="font-bold text-gray-900 text-base" data-testid="text-order-total">
+                {formatWon(logipickTotal)}
+              </span>
             </div>
           </div>
 
           {creditError && (
-            <div className="mt-3 sm:mt-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <p>{creditError}</p>
+            <div className="mb-2 px-3 py-2 rounded-xl bg-red-50 text-red-500 text-xs flex items-start gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              {creditError}
             </div>
           )}
 
-          <Button
+          <button
             data-testid="button-submit-order"
-            className="w-full mt-3 sm:mt-4"
             onClick={handleSubmit}
             disabled={createOrder.isPending || items.length === 0}
+            className="w-full h-12 rounded-2xl bg-primary text-primary-foreground font-bold text-base flex items-center justify-center gap-2 hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50"
           >
             {createOrder.isPending ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> 주문 처리 중...</>
+              <><Loader2 className="w-5 h-5 animate-spin" /> 처리 중...</>
             ) : (
-              <><ShoppingCart className="w-4 h-4 mr-2" /> 주문 신청하기</>
+              <><ShoppingCart className="w-5 h-5" /> {items.length}개 주문 신청하기</>
             )}
-          </Button>
-        </div>
-      )}
-
-      {items.length === 0 && !extractProduct.isPending && (
-        <div className="text-center py-12 sm:py-16 text-muted-foreground">
-          <ShoppingCart className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">위에서 상품 URL을 입력해 주세요</p>
+          </button>
         </div>
       )}
     </div>

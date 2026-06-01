@@ -1,8 +1,14 @@
-import { useGetDashboardSummary, useGetRecentOrders, getGetDashboardSummaryQueryKey, getGetRecentOrdersQueryKey } from "@workspace/api-client-react";
-import { Progress } from "@/components/ui/progress";
+import {
+  useGetDashboardSummary,
+  useGetRecentOrders,
+  getGetDashboardSummaryQueryKey,
+  getGetRecentOrdersQueryKey,
+  useGetMe,
+  getGetMeQueryKey,
+} from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import { ArrowRight, TrendingUp, Clock, Truck } from "lucide-react";
+import { ShoppingCart, ClipboardList, Receipt, ChevronRight, Package } from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "승인대기",
@@ -12,19 +18,26 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: "취소",
 };
 
-const STATUS_VARIANT: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  PURCHASING: "bg-blue-100 text-blue-800",
-  SHIPPING: "bg-indigo-100 text-indigo-800",
-  COMPLETED: "bg-green-100 text-green-800",
-  CANCELLED: "bg-gray-100 text-gray-600",
+const STATUS_COLOR: Record<string, string> = {
+  PENDING: "text-amber-600 bg-amber-50",
+  PURCHASING: "text-blue-600 bg-blue-50",
+  SHIPPING: "text-indigo-600 bg-indigo-50",
+  COMPLETED: "text-green-600 bg-green-50",
+  CANCELLED: "text-gray-500 bg-gray-100",
 };
 
 function formatWon(amount: number) {
-  return `₩${amount.toLocaleString("ko-KR")}`;
+  return `${amount.toLocaleString("ko-KR")}원`;
 }
 
+const QUICK_MENUS = [
+  { href: "/order/new", label: "주문 신청", icon: ShoppingCart, color: "bg-blue-50 text-blue-600" },
+  { href: "/orders", label: "주문 내역", icon: ClipboardList, color: "bg-indigo-50 text-indigo-600" },
+  { href: "/settlement", label: "정산 내역", icon: Receipt, color: "bg-green-50 text-green-600" },
+];
+
 export default function DashboardPage() {
+  const { data: me } = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
   const { data: summary, isLoading: summaryLoading } = useGetDashboardSummary({
     query: { queryKey: getGetDashboardSummaryQueryKey() },
   });
@@ -37,177 +50,167 @@ export default function DashboardPage() {
     : 0;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-w-5xl mx-auto">
-      <div className="mb-5 sm:mb-8">
-        <h1 className="text-xl sm:text-2xl font-bold text-foreground">대시보드</h1>
-        <p className="text-muted-foreground text-sm mt-1">기업 구매 현황을 한눈에 확인하세요</p>
-      </div>
+    <div className="bg-gray-50 min-h-full">
+      {/* ── Hero credit banner ── */}
+      <div className="bg-primary px-4 sm:px-6 pt-5 pb-10">
+        <p className="text-primary-foreground/70 text-xs mb-0.5">
+          {me?.company?.name ?? "로딩 중..."}
+        </p>
+        <p className="text-primary-foreground text-sm font-medium mb-4">
+          안녕하세요, {me?.name ?? ""}님
+        </p>
 
-      {/* Credit + Month Stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
-        {/* Credit limit card */}
-        <div className="lg:col-span-2 rounded-xl border border-border bg-card p-4 sm:p-6">
-          <div className="flex items-start justify-between mb-3 sm:mb-4">
-            <div>
-              <p className="text-xs sm:text-sm text-muted-foreground font-medium mb-0.5">여신 한도 현황</p>
-              {summaryLoading ? (
-                <Skeleton className="h-7 w-40 mt-1" />
-              ) : (
-                <div className="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-                  <span className="text-xl sm:text-2xl font-bold text-foreground" data-testid="text-available-credit">
-                    {formatWon(summary?.availableCredit ?? 0)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">사용 가능</span>
-                </div>
-              )}
-            </div>
-            {!summaryLoading && (
-              <span className={`text-xs sm:text-sm font-semibold px-2 sm:px-2.5 py-1 rounded-full shrink-0 ${
-                creditUsedPct >= 80 ? "bg-red-100 text-red-700" :
-                creditUsedPct >= 50 ? "bg-amber-100 text-amber-700" :
-                "bg-green-100 text-green-700"
-              }`}>
-                {creditUsedPct}% 사용
-              </span>
-            )}
-          </div>
-
+        {/* Credit card */}
+        <div className="bg-white/10 backdrop-blur rounded-2xl p-4 sm:p-5">
+          <p className="text-primary-foreground/70 text-xs mb-1">사용 가능한 여신 한도</p>
           {summaryLoading ? (
-            <Skeleton className="h-2.5 w-full rounded-full" />
+            <Skeleton className="h-8 w-44 bg-white/20 mb-3" />
           ) : (
-            <>
-              <Progress value={creditUsedPct} className="h-2 sm:h-2.5 mb-2 sm:mb-3" data-testid="progress-credit" />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>사용: {formatWon(summary?.usedCredit ?? 0)}</span>
-                <span>한도: {formatWon(summary?.creditLimit ?? 0)}</span>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* This month */}
-        <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-          <div className="flex items-center gap-2 mb-2 sm:mb-4">
-            <TrendingUp className="w-4 h-4 text-muted-foreground" />
-            <p className="text-xs sm:text-sm text-muted-foreground font-medium">이번 달 결제 예정</p>
-          </div>
-          {summaryLoading ? (
-            <Skeleton className="h-7 w-32 mt-1" />
-          ) : (
-            <p className="text-xl sm:text-2xl font-bold text-foreground" data-testid="text-monthly-amount">
-              {formatWon(summary?.currentMonthAmount ?? 0)}
+            <p className="text-2xl sm:text-3xl font-bold text-white mb-3" data-testid="text-available-credit">
+              {formatWon(summary?.availableCredit ?? 0)}
             </p>
           )}
-          <p className="text-xs text-muted-foreground mt-1 sm:mt-2">VAT 별도 기준</p>
+
+          {/* Progress bar */}
+          <div className="h-1.5 bg-white/20 rounded-full overflow-hidden mb-2">
+            {!summaryLoading && (
+              <div
+                className={`h-full rounded-full transition-all ${
+                  creditUsedPct >= 80 ? "bg-red-400" :
+                  creditUsedPct >= 50 ? "bg-amber-300" :
+                  "bg-green-300"
+                }`}
+                style={{ width: `${creditUsedPct}%` }}
+                data-testid="progress-credit"
+              />
+            )}
+          </div>
+          <div className="flex justify-between text-xs text-primary-foreground/60">
+            <span>사용 {formatWon(summary?.usedCredit ?? 0)}</span>
+            <span>한도 {formatWon(summary?.creditLimit ?? 0)}</span>
+          </div>
         </div>
       </div>
 
-      {/* Status stats — 3 columns always, just tighter on mobile */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-8">
-        <StatCard
-          icon={Clock}
-          label="승인 대기"
-          value={summary?.pendingCount ?? 0}
-          loading={summaryLoading}
-          color="amber"
-        />
-        <StatCard
-          icon={TrendingUp}
-          label="구매중"
-          value={summary?.purchasingCount ?? 0}
-          loading={summaryLoading}
-          color="blue"
-        />
-        <StatCard
-          icon={Truck}
-          label="배송중"
-          value={summary?.shippingCount ?? 0}
-          loading={summaryLoading}
-          color="indigo"
-        />
-      </div>
-
-      {/* Recent orders */}
-      <div className="rounded-xl border border-border bg-card">
-        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-border flex items-center justify-between">
-          <h2 className="font-semibold text-foreground text-sm sm:text-base">최근 주문</h2>
-          <Link href="/orders">
-            <a className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
-              전체 보기 <ArrowRight className="w-3 h-3" />
-            </a>
-          </Link>
-        </div>
-        <div className="divide-y divide-border">
-          {ordersLoading
-            ? Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
-                  <div className="space-y-1.5">
-                    <Skeleton className="h-4 w-32 sm:w-36" />
-                    <Skeleton className="h-3 w-20 sm:w-24" />
+      <div className="-mt-5 px-4 sm:px-6 space-y-4 pb-6">
+        {/* ── Quick menus ── */}
+        <div className="bg-white rounded-2xl shadow-sm p-4">
+          <div className="grid grid-cols-3 gap-2">
+            {QUICK_MENUS.map(({ href, label, icon: Icon, color }) => (
+              <Link key={href} href={href}>
+                <a className="flex flex-col items-center gap-2 py-3 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors">
+                  <div className={`w-12 h-12 rounded-2xl ${color} flex items-center justify-center`}>
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <Skeleton className="h-6 w-16 rounded-full" />
+                  <span className="text-xs font-medium text-gray-700 text-center">{label}</span>
+                </a>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Status summary ── */}
+        <div className="bg-white rounded-2xl shadow-sm p-4">
+          <p className="text-sm font-semibold text-gray-800 mb-3">진행 중인 주문</p>
+          <div className="grid grid-cols-3 gap-2">
+            <StatusChip label="승인대기" value={summary?.pendingCount ?? 0} loading={summaryLoading} color="text-amber-600" bg="bg-amber-50" />
+            <StatusChip label="구매중" value={summary?.purchasingCount ?? 0} loading={summaryLoading} color="text-blue-600" bg="bg-blue-50" />
+            <StatusChip label="배송중" value={summary?.shippingCount ?? 0} loading={summaryLoading} color="text-indigo-600" bg="bg-indigo-50" />
+          </div>
+        </div>
+
+        {/* ── This month ── */}
+        {!summaryLoading && (
+          <div className="bg-white rounded-2xl shadow-sm px-4 py-3 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-gray-500">이번 달 결제 예정금액</p>
+              <p className="text-base font-bold text-gray-900 mt-0.5" data-testid="text-monthly-amount">
+                {formatWon(summary?.currentMonthAmount ?? 0)}
+              </p>
+            </div>
+            <Link href="/settlement">
+              <a className="text-xs text-primary font-medium flex items-center gap-0.5">
+                정산 보기 <ChevronRight className="w-3.5 h-3.5" />
+              </a>
+            </Link>
+          </div>
+        )}
+
+        {/* ── Recent orders ── */}
+        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-800">최근 주문</p>
+            <Link href="/orders">
+              <a className="text-xs text-primary font-medium flex items-center gap-0.5">
+                전체 보기 <ChevronRight className="w-3.5 h-3.5" />
+              </a>
+            </Link>
+          </div>
+
+          <div className="divide-y divide-gray-50">
+            {ordersLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="px-4 py-3 flex gap-3 items-center">
+                  <Skeleton className="w-12 h-12 rounded-xl shrink-0" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-3.5 w-32" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                  <Skeleton className="h-5 w-14 rounded-full shrink-0" />
                 </div>
               ))
-            : recentOrders?.length === 0 ? (
-                <div className="px-4 py-10 text-center text-muted-foreground text-sm">
-                  아직 주문이 없습니다
-                </div>
-              ) : (
-                recentOrders?.map((order) => (
-                  <Link href={`/orders/${order.id}`} key={order.id}>
-                    <a
-                      data-testid={`row-order-${order.id}`}
-                      className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between hover:bg-muted/40 transition-colors cursor-pointer block"
-                    >
-                      <div className="min-w-0 mr-3">
-                        <p className="text-sm font-medium text-foreground truncate">{order.orderNumber}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {new Date(order.createdAt).toLocaleDateString("ko-KR")} · {formatWon(order.logipickAmount)}
-                        </p>
-                      </div>
-                      <span className={`text-xs font-medium px-2 sm:px-2.5 py-1 rounded-full shrink-0 ${STATUS_VARIANT[order.status]}`}>
+            ) : recentOrders?.length === 0 ? (
+              <div className="py-12 text-center">
+                <Package className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                <p className="text-sm text-gray-400">아직 주문이 없습니다</p>
+              </div>
+            ) : (
+              recentOrders?.map((order) => (
+                <Link href={`/orders/${order.id}`} key={order.id}>
+                  <a
+                    data-testid={`row-order-${order.id}`}
+                    className="flex items-center px-4 py-3 gap-3 hover:bg-gray-50 active:bg-gray-100 transition-colors"
+                  >
+                    {/* Icon placeholder */}
+                    <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                      <Package className="w-5 h-5 text-gray-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 font-mono truncate">{order.orderNumber}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {new Date(order.createdAt).toLocaleDateString("ko-KR")}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-sm font-bold text-gray-900">{formatWon(order.logipickAmount)}</p>
+                      <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full mt-0.5 ${STATUS_COLOR[order.status]}`}>
                         {STATUS_LABEL[order.status]}
                       </span>
-                    </a>
-                  </Link>
-                ))
-              )}
+                    </div>
+                  </a>
+                </Link>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  loading,
-  color,
+function StatusChip({
+  label, value, loading, color, bg,
 }: {
-  icon: React.ElementType;
-  label: string;
-  value: number;
-  loading: boolean;
-  color: "amber" | "blue" | "indigo";
+  label: string; value: number; loading: boolean; color: string; bg: string;
 }) {
-  const colorMap = {
-    amber: "text-amber-600 bg-amber-50",
-    blue: "text-blue-600 bg-blue-50",
-    indigo: "text-indigo-600 bg-indigo-50",
-  };
-
   return (
-    <div className="rounded-xl border border-border bg-card p-3 sm:p-5">
-      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${colorMap[color]} flex items-center justify-center mb-2 sm:mb-3`}>
-        <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-      </div>
+    <div className={`${bg} rounded-xl py-3 px-2 text-center`}>
       {loading ? (
-        <Skeleton className="h-6 sm:h-7 w-10 sm:w-12 mb-1" />
+        <Skeleton className="h-6 w-8 mx-auto mb-1" />
       ) : (
-        <p className="text-xl sm:text-2xl font-bold text-foreground">{value}</p>
+        <p className={`text-xl font-bold ${color}`}>{value}</p>
       )}
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 leading-tight">{label}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{label}</p>
     </div>
   );
 }
