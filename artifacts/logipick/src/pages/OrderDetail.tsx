@@ -55,18 +55,18 @@ export default function OrderDetailPage() {
   const currentStep = STATUS_STEPS.findIndex((s) => s.value === order?.status);
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 md:p-8 max-w-3xl mx-auto">
       <Link href="/orders">
-        <a className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors w-fit">
+        <a className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 sm:mb-6 transition-colors w-fit">
           <ArrowLeft className="w-4 h-4" /> 주문 목록으로
         </a>
       </Link>
 
       {isLoading ? (
         <div className="space-y-4">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-32 w-full rounded-xl" />
-          <Skeleton className="h-48 w-full rounded-xl" />
+          <Skeleton className="h-7 w-56 sm:w-64" />
+          <Skeleton className="h-28 sm:h-32 w-full rounded-xl" />
+          <Skeleton className="h-40 sm:h-48 w-full rounded-xl" />
         </div>
       ) : !order ? (
         <div className="text-center py-20">
@@ -75,10 +75,10 @@ export default function OrderDetailPage() {
       ) : (
         <>
           {/* Header */}
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-xl font-bold text-foreground" data-testid="text-order-number">
+          <div className="flex items-start justify-between mb-4 sm:mb-6 gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                <h1 className="text-lg sm:text-xl font-bold text-foreground font-mono" data-testid="text-order-number">
                   {order.orderNumber}
                 </h1>
                 {isCancelled ? (
@@ -100,20 +100,20 @@ export default function OrderDetailPage() {
                 data-testid="button-cancel-order"
                 variant="outline"
                 size="sm"
-                className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                className="text-destructive border-destructive/30 hover:bg-destructive/10 shrink-0"
                 onClick={handleCancel}
                 disabled={updateStatus.isPending}
               >
-                <XCircle className="w-4 h-4 mr-1.5" />
-                주문 취소
+                <XCircle className="w-4 h-4 sm:mr-1.5" />
+                <span className="hidden sm:inline">주문 취소</span>
               </Button>
             )}
           </div>
 
           {/* Progress tracker */}
           {!isCancelled && (
-            <div className="rounded-xl border border-border bg-card p-6 mb-4">
-              <h2 className="font-semibold text-foreground mb-5">배송 현황</h2>
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-6 mb-3 sm:mb-4">
+              <h2 className="font-semibold text-foreground mb-4 sm:mb-5 text-sm sm:text-base">배송 현황</h2>
               <div className="flex items-center">
                 {STATUS_STEPS.map((step, idx) => {
                   const isComplete = idx <= currentStep;
@@ -122,19 +122,19 @@ export default function OrderDetailPage() {
                   return (
                     <div key={step.value} className="flex items-center flex-1 last:flex-none">
                       <div className="flex flex-col items-center">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                        <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors ${
                           isComplete
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted text-muted-foreground"
                         } ${isCurrent ? "ring-2 ring-primary ring-offset-2" : ""}`}>
-                          <Icon className="w-4 h-4" />
+                          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </div>
-                        <span className={`text-xs mt-1.5 font-medium ${isComplete ? "text-foreground" : "text-muted-foreground"}`}>
+                        <span className={`text-[10px] sm:text-xs mt-1 sm:mt-1.5 font-medium text-center leading-tight ${isComplete ? "text-foreground" : "text-muted-foreground"}`}>
                           {step.label}
                         </span>
                       </div>
                       {idx < STATUS_STEPS.length - 1 && (
-                        <div className={`flex-1 h-0.5 mx-2 -mt-5 ${idx < currentStep ? "bg-primary" : "bg-border"}`} />
+                        <div className={`flex-1 h-0.5 mx-1 sm:mx-2 -mt-4 sm:-mt-5 ${idx < currentStep ? "bg-primary" : "bg-border"}`} />
                       )}
                     </div>
                   );
@@ -144,24 +144,24 @@ export default function OrderDetailPage() {
           )}
 
           {/* Items */}
-          <div className="rounded-xl border border-border bg-card mb-4">
-            <div className="px-6 py-4 border-b border-border">
-              <h2 className="font-semibold text-foreground">주문 상품 ({order.items?.length ?? 0}개)</h2>
+          <div className="rounded-xl border border-border bg-card mb-3 sm:mb-4">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
+              <h2 className="font-semibold text-foreground text-sm sm:text-base">주문 상품 ({order.items?.length ?? 0}개)</h2>
             </div>
             <div className="divide-y divide-border">
               {order.items?.map((item) => (
-                <div key={item.id} data-testid={`card-item-${item.id}`} className="p-4 flex gap-4">
+                <div key={item.id} data-testid={`card-item-${item.id}`} className="p-3 sm:p-4 flex gap-3 sm:gap-4">
                   {item.imageUrl && (
                     <img
                       src={item.imageUrl}
                       alt={item.productName}
-                      className="w-14 h-14 rounded-lg object-cover shrink-0 bg-muted"
+                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg object-cover shrink-0 bg-muted"
                     />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 mb-0.5">
+                        <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                           <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
                             item.source === "COUPANG"
                               ? "bg-orange-100 text-orange-700"
@@ -178,7 +178,7 @@ export default function OrderDetailPage() {
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </div>
-                        <p className="text-sm font-medium text-foreground">{item.productName}</p>
+                        <p className="text-sm font-medium text-foreground line-clamp-2">{item.productName}</p>
                         {item.optionInfo && (
                           <p className="text-xs text-muted-foreground">{item.optionInfo}</p>
                         )}
@@ -196,8 +196,8 @@ export default function OrderDetailPage() {
           </div>
 
           {/* Summary */}
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h2 className="font-semibold text-foreground mb-4">결제 요약</h2>
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+            <h2 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">결제 요약</h2>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>상품 금액</span>

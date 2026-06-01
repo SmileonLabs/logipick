@@ -1,8 +1,9 @@
 import { Link, useLocation, useRoute } from "wouter";
-import { LayoutDashboard, ShoppingCart, ClipboardList, Receipt, LogOut, Building2 } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, ClipboardList, Receipt, LogOut, Building2, Menu, X } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
+import { useState } from "react";
 
 const navItems = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
@@ -16,6 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const logout = useLogout();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   function handleLogout() {
     logout.mutate(undefined, {
@@ -28,8 +30,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      {/* Sidebar */}
-      <aside className="w-60 flex flex-col bg-sidebar border-r border-sidebar-border shrink-0">
+      {/* ── Desktop Sidebar ── */}
+      <aside className="hidden md:flex w-60 flex-col bg-sidebar border-r border-sidebar-border shrink-0">
         {/* Brand */}
         <div className="px-5 py-5 border-b border-sidebar-border">
           <div className="flex items-center gap-2">
@@ -60,7 +62,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Nav */}
         <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
           {navItems.map(({ href, label, icon: Icon }) => (
-            <NavItem key={href} href={href} label={label} Icon={Icon} />
+            <DesktopNavItem key={href} href={href} label={label} Icon={Icon} />
           ))}
         </nav>
 
@@ -77,15 +79,123 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-y-auto">
-        {children}
-      </main>
+      {/* ── Mobile overlay drawer ── */}
+      {drawerOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setDrawerOpen(false)}
+          />
+          {/* Drawer panel */}
+          <aside className="relative w-72 flex flex-col bg-sidebar h-full shadow-xl">
+            {/* Drawer header */}
+            <div className="px-5 py-4 border-b border-sidebar-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
+                  <span className="text-primary-foreground text-xs font-bold">LP</span>
+                </div>
+                <span className="font-bold text-sidebar-foreground tracking-tight">Logipick</span>
+              </div>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                className="p-1 rounded-md text-muted-foreground hover:bg-muted"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Company */}
+            <div className="px-5 py-4 border-b border-sidebar-border">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4 text-primary" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-sidebar-foreground truncate">
+                    {me?.company?.name ?? "로딩 중..."}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">{me?.name ?? ""}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Nav */}
+            <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+              {navItems.map(({ href, label, icon: Icon }) => (
+                <DesktopNavItem
+                  key={href}
+                  href={href}
+                  label={label}
+                  Icon={Icon}
+                  onClick={() => setDrawerOpen(false)}
+                />
+              ))}
+            </nav>
+
+            {/* Logout */}
+            <div className="px-3 py-4 border-t border-sidebar-border">
+              <button
+                data-testid="button-logout-drawer"
+                onClick={() => { handleLogout(); setDrawerOpen(false); }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                로그아웃
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ── Right side ── */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Mobile top header */}
+        <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="p-1.5 rounded-md text-muted-foreground hover:bg-muted transition-colors"
+            aria-label="메뉴 열기"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-1.5">
+            <div className="w-6 h-6 rounded-md bg-primary flex items-center justify-center">
+              <span className="text-primary-foreground text-[10px] font-bold">LP</span>
+            </div>
+            <span className="font-bold text-foreground text-sm tracking-tight">Logipick</span>
+          </div>
+          {/* Right side spacer to center title */}
+          <div className="w-8" />
+        </header>
+
+        {/* Main content */}
+        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+          {children}
+        </main>
+
+        {/* Mobile bottom tab bar */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border flex">
+          {navItems.map(({ href, label, icon: Icon }) => (
+            <MobileTabItem key={href} href={href} label={label} Icon={Icon} />
+          ))}
+        </nav>
+      </div>
     </div>
   );
 }
 
-function NavItem({ href, label, Icon }: { href: string; label: string; Icon: React.ElementType }) {
+function DesktopNavItem({
+  href,
+  label,
+  Icon,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  Icon: React.ElementType;
+  onClick?: () => void;
+}) {
   const [isActive] = useRoute(href === "/" ? "/" : href + "/:rest*");
   const exactActive = useLocation()[0] === href;
   const active = href === "/" ? exactActive : isActive;
@@ -94,6 +204,7 @@ function NavItem({ href, label, Icon }: { href: string; label: string; Icon: Rea
     <Link href={href}>
       <a
         data-testid={`nav-${label}`}
+        onClick={onClick}
         className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
           active
             ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
@@ -102,6 +213,34 @@ function NavItem({ href, label, Icon }: { href: string; label: string; Icon: Rea
       >
         <Icon className="w-4 h-4 shrink-0" />
         {label}
+      </a>
+    </Link>
+  );
+}
+
+function MobileTabItem({
+  href,
+  label,
+  Icon,
+}: {
+  href: string;
+  label: string;
+  Icon: React.ElementType;
+}) {
+  const [isActive] = useRoute(href === "/" ? "/" : href + "/:rest*");
+  const exactActive = useLocation()[0] === href;
+  const active = href === "/" ? exactActive : isActive;
+
+  return (
+    <Link href={href}>
+      <a
+        data-testid={`tab-${label}`}
+        className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
+          active ? "text-primary" : "text-muted-foreground"
+        }`}
+      >
+        <Icon className="w-5 h-5" />
+        <span className="text-[10px] font-medium">{label}</span>
       </a>
     </Link>
   );

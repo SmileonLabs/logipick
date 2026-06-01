@@ -5,7 +5,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Plus, Trash2, ExternalLink, AlertCircle, CheckCircle2, ShoppingCart } from "lucide-react";
+import { Loader2, Plus, Trash2, ExternalLink, AlertCircle, ShoppingCart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type ExtractedItem = {
@@ -50,12 +50,7 @@ export default function NewOrderPage() {
         onSuccess: (data) => {
           setItems((prev) => [
             ...prev,
-            {
-              ...data,
-              url: url.trim(),
-              quantity,
-              optionInfo: data.optionInfo ?? null,
-            },
+            { ...data, url: url.trim(), quantity, optionInfo: data.optionInfo ?? null },
           ]);
           setUrl("");
           setOptionInfo("");
@@ -74,11 +69,7 @@ export default function NewOrderPage() {
 
   function updateQty(idx: number, qty: number) {
     if (qty < 1) return;
-    setItems((prev) =>
-      prev.map((item, i) =>
-        i === idx ? { ...item, quantity: qty } : item
-      )
-    );
+    setItems((prev) => prev.map((item, i) => (i === idx ? { ...item, quantity: qty } : item)));
   }
 
   const totalAmount = items.reduce((s, i) => s + i.originalPrice * i.quantity, 0);
@@ -123,36 +114,38 @@ export default function NewOrderPage() {
   }
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-foreground">주문 신청</h1>
+    <div className="p-4 sm:p-6 md:p-8 max-w-3xl mx-auto">
+      <div className="mb-5 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">주문 신청</h1>
         <p className="text-muted-foreground text-sm mt-1">쿠팡 또는 네이버 상품 URL을 입력하세요</p>
       </div>
 
-      {/* URL input */}
-      <div className="rounded-xl border border-border bg-card p-6 mb-6">
-        <h2 className="font-semibold text-foreground mb-4">상품 URL 입력</h2>
+      {/* URL input card */}
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6 mb-4 sm:mb-6">
+        <h2 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">상품 URL 입력</h2>
         <div className="space-y-3">
           <div>
             <Label htmlFor="url" className="text-sm mb-1.5 block">상품 URL</Label>
             <Input
               id="url"
               data-testid="input-product-url"
-              placeholder="https://www.coupang.com/vp/products/... 또는 네이버 상품 URL"
+              placeholder="쿠팡 또는 네이버 상품 URL"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleExtract()}
+              className="text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="option" className="text-sm mb-1.5 block">옵션 정보 (선택)</Label>
+              <Label htmlFor="option" className="text-sm mb-1.5 block">옵션 (선택)</Label>
               <Input
                 id="option"
                 data-testid="input-option-info"
-                placeholder="예: 블랙, XL, 2단 등"
+                placeholder="예: 블랙, XL"
                 value={optionInfo}
                 onChange={(e) => setOptionInfo(e.target.value)}
+                className="text-sm"
               />
             </div>
             <div>
@@ -164,12 +157,13 @@ export default function NewOrderPage() {
                 min={1}
                 value={quantity}
                 onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+                className="text-sm"
               />
             </div>
           </div>
           {extractError && (
             <p className="text-sm text-destructive flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4" /> {extractError}
+              <AlertCircle className="w-4 h-4 shrink-0" /> {extractError}
             </p>
           )}
           <Button
@@ -180,7 +174,7 @@ export default function NewOrderPage() {
             variant="secondary"
           >
             {extractProduct.isPending ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> 상품 정보 가져오는 중...</>
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> 가져오는 중...</>
             ) : (
               <><Plus className="w-4 h-4 mr-2" /> 상품 추가</>
             )}
@@ -190,25 +184,25 @@ export default function NewOrderPage() {
 
       {/* Item list */}
       {items.length > 0 && (
-        <div className="space-y-3 mb-6">
-          <h2 className="font-semibold text-foreground">주문 목록 ({items.length}개)</h2>
+        <div className="space-y-3 mb-4 sm:mb-6">
+          <h2 className="font-semibold text-foreground text-sm sm:text-base">주문 목록 ({items.length}개)</h2>
           {items.map((item, idx) => (
             <div
               key={idx}
               data-testid={`card-product-${idx}`}
-              className="rounded-xl border border-border bg-card p-4 flex gap-4"
+              className="rounded-xl border border-border bg-card p-3 sm:p-4 flex gap-3 sm:gap-4"
             >
               {item.imageUrl && (
                 <img
                   src={item.imageUrl}
                   alt={item.productName}
-                  className="w-16 h-16 rounded-lg object-cover shrink-0 bg-muted"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover shrink-0 bg-muted"
                 />
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
+                    <div className="flex items-center gap-1.5 mb-0.5">
                       <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
                         item.source === "COUPANG"
                           ? "bg-orange-100 text-orange-700"
@@ -225,28 +219,28 @@ export default function NewOrderPage() {
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
-                    <p className="text-sm font-medium text-foreground truncate">{item.productName}</p>
+                    <p className="text-sm font-medium text-foreground line-clamp-2">{item.productName}</p>
                     {item.optionInfo && (
                       <p className="text-xs text-muted-foreground mt-0.5">{item.optionInfo}</p>
                     )}
                   </div>
                   <button
                     onClick={() => removeItem(idx)}
-                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                    className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                     data-testid={`button-remove-${idx}`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="flex items-center justify-between mt-3">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between mt-2 sm:mt-3">
+                  <div className="flex items-center gap-1">
                     <button
-                      className="w-6 h-6 rounded border border-border text-sm flex items-center justify-center hover:bg-muted"
+                      className="w-7 h-7 rounded border border-border text-sm flex items-center justify-center hover:bg-muted active:bg-muted"
                       onClick={() => updateQty(idx, item.quantity - 1)}
                     >-</button>
-                    <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                    <span className="w-7 text-center text-sm font-medium">{item.quantity}</span>
                     <button
-                      className="w-6 h-6 rounded border border-border text-sm flex items-center justify-center hover:bg-muted"
+                      className="w-7 h-7 rounded border border-border text-sm flex items-center justify-center hover:bg-muted active:bg-muted"
                       onClick={() => updateQty(idx, item.quantity + 1)}
                     >+</button>
                   </div>
@@ -264,8 +258,8 @@ export default function NewOrderPage() {
 
       {/* Order summary */}
       {items.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-6">
-          <h2 className="font-semibold text-foreground mb-4">주문 요약</h2>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+          <h2 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">주문 요약</h2>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between text-muted-foreground">
               <span>상품 금액 합계</span>
@@ -282,7 +276,7 @@ export default function NewOrderPage() {
           </div>
 
           {creditError && (
-            <div className="mt-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2">
+            <div className="mt-3 sm:mt-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <p>{creditError}</p>
             </div>
@@ -290,7 +284,7 @@ export default function NewOrderPage() {
 
           <Button
             data-testid="button-submit-order"
-            className="w-full mt-4"
+            className="w-full mt-3 sm:mt-4"
             onClick={handleSubmit}
             disabled={createOrder.isPending || items.length === 0}
           >
@@ -304,7 +298,7 @@ export default function NewOrderPage() {
       )}
 
       {items.length === 0 && !extractProduct.isPending && (
-        <div className="text-center py-16 text-muted-foreground">
+        <div className="text-center py-12 sm:py-16 text-muted-foreground">
           <ShoppingCart className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p className="text-sm">위에서 상품 URL을 입력해 주세요</p>
         </div>

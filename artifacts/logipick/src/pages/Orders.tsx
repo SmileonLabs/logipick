@@ -34,32 +34,35 @@ export default function OrdersPage() {
   });
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">주문 관리</h1>
+    <div className="p-4 sm:p-6 md:p-8 max-w-4xl mx-auto">
+      <div className="mb-4 sm:mb-6">
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">주문 관리</h1>
         <p className="text-muted-foreground text-sm mt-1">신청한 주문의 현황을 확인하세요</p>
       </div>
 
-      {/* Status tabs */}
-      <div className="flex gap-1 mb-6 bg-muted p-1 rounded-lg w-fit flex-wrap">
-        {STATUSES.map(({ value, label }) => (
-          <button
-            key={label}
-            data-testid={`tab-status-${label}`}
-            onClick={() => setActiveStatus(value as ListOrdersStatus | undefined)}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              activeStatus === value
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      {/* Status tabs — horizontally scrollable on mobile */}
+      <div className="mb-4 sm:mb-6 -mx-4 sm:mx-0 px-4 sm:px-0">
+        <div className="flex gap-1 bg-muted p-1 rounded-lg overflow-x-auto no-scrollbar w-max min-w-full sm:w-auto sm:min-w-0 sm:flex-wrap">
+          {STATUSES.map(({ value, label }) => (
+            <button
+              key={label}
+              data-testid={`tab-status-${label}`}
+              onClick={() => setActiveStatus(value as ListOrdersStatus | undefined)}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                activeStatus === value
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Order table */}
+      {/* Order list */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
+        {/* Desktop header */}
         <div className="hidden md:grid grid-cols-12 px-6 py-3 bg-muted/50 text-xs font-medium text-muted-foreground border-b border-border">
           <div className="col-span-3">주문번호</div>
           <div className="col-span-2">신청일</div>
@@ -71,45 +74,63 @@ export default function OrdersPage() {
         <div className="divide-y divide-border">
           {isLoading
             ? Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="px-6 py-4 flex items-center gap-4">
-                  <Skeleton className="h-4 w-40" />
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-4 w-28 ml-auto" />
-                  <Skeleton className="h-6 w-16 rounded-full" />
+                <div key={i} className="px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3">
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                  <Skeleton className="h-6 w-16 rounded-full shrink-0" />
                 </div>
               ))
             : orders?.length === 0 ? (
-                <div className="py-20 text-center">
+                <div className="py-16 sm:py-20 text-center">
                   <Package className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
                   <p className="text-sm text-muted-foreground">해당 상태의 주문이 없습니다</p>
                 </div>
               ) : (
                 orders?.map((order) => (
                   <Link href={`/orders/${order.id}`} key={order.id}>
-                    <a
-                      data-testid={`row-order-${order.id}`}
-                      className="grid grid-cols-12 px-6 py-4 hover:bg-muted/40 transition-colors items-center"
-                    >
-                      <div className="col-span-3">
-                        <p className="text-sm font-medium text-foreground">{order.orderNumber}</p>
+                    <a data-testid={`row-order-${order.id}`} className="block hover:bg-muted/40 transition-colors">
+                      {/* Mobile layout */}
+                      <div className="md:hidden px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{order.orderNumber}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {new Date(order.createdAt).toLocaleDateString("ko-KR")} · {order.user?.name ?? "-"}
+                          </p>
+                          <p className="text-sm font-semibold text-foreground mt-0.5">{formatWon(order.logipickAmount)}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className={`text-xs font-medium px-2 py-1 rounded-full ${STATUS_VARIANT[order.status]}`}>
+                            {STATUSES.find((s) => s.value === order.status)?.label ?? order.status}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                        </div>
                       </div>
-                      <div className="col-span-2">
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(order.createdAt).toLocaleDateString("ko-KR")}
-                        </p>
-                      </div>
-                      <div className="col-span-3">
-                        <p className="text-sm text-muted-foreground">{order.user?.name ?? "-"}</p>
-                      </div>
-                      <div className="col-span-2 text-right">
-                        <p className="text-sm font-medium text-foreground">{formatWon(order.logipickAmount)}</p>
-                        <p className="text-xs text-muted-foreground">(VAT 별도)</p>
-                      </div>
-                      <div className="col-span-2 flex items-center justify-end gap-2">
-                        <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_VARIANT[order.status]}`}>
-                          {STATUSES.find((s) => s.value === order.status)?.label ?? order.status}
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+
+                      {/* Desktop layout */}
+                      <div className="hidden md:grid grid-cols-12 px-6 py-4 items-center">
+                        <div className="col-span-3">
+                          <p className="text-sm font-medium text-foreground">{order.orderNumber}</p>
+                        </div>
+                        <div className="col-span-2">
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(order.createdAt).toLocaleDateString("ko-KR")}
+                          </p>
+                        </div>
+                        <div className="col-span-3">
+                          <p className="text-sm text-muted-foreground">{order.user?.name ?? "-"}</p>
+                        </div>
+                        <div className="col-span-2 text-right">
+                          <p className="text-sm font-medium text-foreground">{formatWon(order.logipickAmount)}</p>
+                          <p className="text-xs text-muted-foreground">(VAT 별도)</p>
+                        </div>
+                        <div className="col-span-2 flex items-center justify-end gap-2">
+                          <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${STATUS_VARIANT[order.status]}`}>
+                            {STATUSES.find((s) => s.value === order.status)?.label ?? order.status}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                        </div>
                       </div>
                     </a>
                   </Link>
