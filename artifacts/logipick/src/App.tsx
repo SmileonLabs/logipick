@@ -8,6 +8,7 @@ import React, { useEffect } from "react";
 
 // Components
 import Layout from "./components/Layout";
+import AdminLayout from "./components/AdminLayout";
 
 // Pages
 import LoginPage from "./pages/Login";
@@ -16,13 +17,19 @@ import NewOrderPage from "./pages/NewOrder";
 import OrdersPage from "./pages/Orders";
 import OrderDetailPage from "./pages/OrderDetail";
 import SettlementPage from "./pages/Settlement";
+import SettingsPage from "./pages/Settings";
 import NotFoundPage from "./pages/not-found";
+import AdminDashboardPage from "./pages/AdminDashboard";
+import AdminOrdersPage from "./pages/AdminOrders";
+import AdminOrderDetailPage from "./pages/AdminOrderDetail";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: false,
+      retryOnMount: false,
       refetchOnWindowFocus: false,
+      staleTime: 30_000,
     },
   },
 });
@@ -58,23 +65,48 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
+  const { data: user } = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
+  const isAdmin = user?.role === "SUPER_ADMIN";
+
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
-      <Route path="/">
-        <Layout>
-          <Switch>
-            <Route path="/" component={DashboardPage} />
-            <Route path="/order/new" component={NewOrderPage} />
-            <Route path="/orders" component={OrdersPage} />
-            <Route path="/orders/:id" component={OrderDetailPage} />
-            <Route path="/settlement" component={SettlementPage} />
-            <Route component={NotFoundPage} />
-          </Switch>
-        </Layout>
-      </Route>
+      {isAdmin ? (
+        <Route path="/:rest*">
+          <AdminLayout>
+            <Switch>
+              <Route path="/admin" component={AdminDashboardPage} />
+              <Route path="/admin/orders" component={AdminOrdersPage} />
+              <Route path="/admin/orders/:id" component={AdminOrderDetailPage} />
+              <Route component={AdminRedirect} />
+            </Switch>
+          </AdminLayout>
+        </Route>
+      ) : (
+        <Route path="/">
+          <Layout>
+            <Switch>
+              <Route path="/" component={DashboardPage} />
+              <Route path="/order/new" component={NewOrderPage} />
+              <Route path="/orders" component={OrdersPage} />
+              <Route path="/orders/:id" component={OrderDetailPage} />
+              <Route path="/settlement" component={SettlementPage} />
+              <Route path="/settings" component={SettingsPage} />
+              <Route component={NotFoundPage} />
+            </Switch>
+          </Layout>
+        </Route>
+      )}
     </Switch>
   );
+}
+
+function AdminRedirect() {
+  const [, setLocation] = useLocation();
+  useEffect(() => {
+    setLocation("/admin");
+  }, [setLocation]);
+  return null;
 }
 
 function App() {

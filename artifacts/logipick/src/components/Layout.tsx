@@ -1,5 +1,5 @@
 import { Link, useLocation, useRoute } from "wouter";
-import { LayoutDashboard, ShoppingCart, ClipboardList, Receipt, LogOut, Building2, Menu, X } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
@@ -10,6 +10,7 @@ const navItems = [
   { href: "/order/new", label: "주문 신청", icon: ShoppingCart },
   { href: "/orders", label: "주문 관리", icon: ClipboardList },
   { href: "/settlement", label: "정산", icon: Receipt },
+  { href: "/settings", label: "설정", icon: SettingsIcon },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {

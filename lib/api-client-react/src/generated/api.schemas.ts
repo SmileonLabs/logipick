@@ -14,12 +14,24 @@ export interface LoginInput {
   password: string;
 }
 
+export interface ChangePasswordInput {
+  /** @minLength 1 */
+  currentPassword: string;
+  /** @minLength 8 */
+  newPassword: string;
+}
+
+export interface OkResponse {
+  ok: boolean;
+}
+
 export type UserWithCompanyRole = typeof UserWithCompanyRole[keyof typeof UserWithCompanyRole];
 
 
 export const UserWithCompanyRole = {
   ADMIN: 'ADMIN',
   EMPLOYEE: 'EMPLOYEE',
+  SUPER_ADMIN: 'SUPER_ADMIN',
 } as const;
 
 export interface Company {
@@ -44,10 +56,28 @@ export interface AuthResponse {
   user: UserWithCompany;
 }
 
-export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+export interface AdminStats {
+  totalOrders: number;
+  totalCompanies: number;
+  pendingCount: number;
+  purchasingCount: number;
+  shippingCount: number;
+  completedCount: number;
+  cancelledCount: number;
+}
+
+/**
+ * @nullable
+ */
+export type AdminOrderCompany = {
+  id: number;
+  name: string;
+} | null;
+
+export type AdminOrderStatus = typeof AdminOrderStatus[keyof typeof AdminOrderStatus];
 
 
-export const OrderStatus = {
+export const AdminOrderStatus = {
   PENDING: 'PENDING',
   PURCHASING: 'PURCHASING',
   SHIPPING: 'SHIPPING',
@@ -61,21 +91,22 @@ export interface OrderUser {
   email: string;
 }
 
-export interface Order {
+export interface AdminOrder {
   id: number;
   orderNumber: string;
   totalAmount: number;
   logipickAmount: number;
-  status: OrderStatus;
+  status: AdminOrderStatus;
   createdAt: string;
   updatedAt?: string;
-  user?: OrderUser;
+  company?: AdminOrderCompany | null;
+  user?: OrderUser | null;
 }
 
-export type OrderDetailStatus = typeof OrderDetailStatus[keyof typeof OrderDetailStatus];
+export type AdminOrderDetailStatus = typeof AdminOrderDetailStatus[keyof typeof AdminOrderDetailStatus];
 
 
-export const OrderDetailStatus = {
+export const AdminOrderDetailStatus = {
   PENDING: 'PENDING',
   PURCHASING: 'PURCHASING',
   SHIPPING: 'SHIPPING',
@@ -104,6 +135,53 @@ export interface OrderItem {
   /** @nullable */
   imageUrl?: string | null;
 }
+
+export interface AdminOrderDetail {
+  id: number;
+  orderNumber: string;
+  totalAmount: number;
+  logipickAmount: number;
+  status: AdminOrderDetailStatus;
+  createdAt: string;
+  updatedAt?: string;
+  company?: AdminOrderCompany | null;
+  user?: OrderUser | null;
+  companyDetail?: Company | null;
+  items: OrderItem[];
+}
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  PENDING: 'PENDING',
+  PURCHASING: 'PURCHASING',
+  SHIPPING: 'SHIPPING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface Order {
+  id: number;
+  orderNumber: string;
+  totalAmount: number;
+  logipickAmount: number;
+  status: OrderStatus;
+  createdAt: string;
+  updatedAt?: string;
+  user?: OrderUser;
+}
+
+export type OrderDetailStatus = typeof OrderDetailStatus[keyof typeof OrderDetailStatus];
+
+
+export const OrderDetailStatus = {
+  PENDING: 'PENDING',
+  PURCHASING: 'PURCHASING',
+  SHIPPING: 'SHIPPING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
 
 export interface OrderDetail {
   id: number;
@@ -222,4 +300,20 @@ export type GetMonthlyStatementParams = {
  */
 month: string;
 };
+
+export type ListAdminOrdersParams = {
+status?: ListAdminOrdersStatus;
+companyId?: number;
+};
+
+export type ListAdminOrdersStatus = typeof ListAdminOrdersStatus[keyof typeof ListAdminOrdersStatus];
+
+
+export const ListAdminOrdersStatus = {
+  PENDING: 'PENDING',
+  PURCHASING: 'PURCHASING',
+  SHIPPING: 'SHIPPING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
 

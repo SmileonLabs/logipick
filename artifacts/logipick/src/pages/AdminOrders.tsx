@@ -1,0 +1,130 @@
+import {
+  useListAdminOrders,
+  useListAdminCompanies,
+  getListAdminCompaniesQueryKey,
+  type ListAdminOrdersStatus,
+} from "@workspace/api-client-react";
+import { Link, useSearch } from "wouter";
+import { useMemo, useState } from "react";
+import { Loader2, ChevronRight, Package } from "lucide-react";
+
+const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {
+  PENDING: { label: "승인대기", dot: "bg-amber-500", text: "text-amber-600" },
+  PURCHASING: { label: "구매중", dot: "bg-blue-500", text: "text-blue-600" },
+  SHIPPING: { label: "배송중", dot: "bg-violet-500", text: "text-violet-600" },
+  COMPLETED: { label: "완료", dot: "bg-emerald-500", text: "text-emerald-600" },
+  CANCELLED: { label: "취소", dot: "bg-rose-500", text: "text-rose-600" },
+};
+
+const FILTERS = [
+  { value: "", label: "전체" },
+  { value: "PENDING", label: "승인대기" },
+  { value: "PURCHASING", label: "구매중" },
+  { value: "SHIPPING", label: "배송중" },
+  { value: "COMPLETED", label: "완료" },
+  { value: "CANCELLED", label: "취소" },
+];
+
+function formatKRW(n: number) {
+  return `${n.toLocaleString("ko-KR")}원`;
+}
+
+function formatDate(iso: string) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export default function AdminOrders() {
+  const search = useSearch();
+  const initialStatus = useMemo(() => new URLSearchParams(search).get("status") ?? "", [search]);
+  const [status, setStatus] = useState(initialStatus);
+  const [companyId, setCompanyId] = useState<string>("");
+
+  const { data: companies } = useListAdminCompanies({ query: { queryKey: getListAdminCompaniesQueryKey() } });
+  const { data: orders, isLoading } = useListAdminOrders({
+    status: status ? (status as ListAdminOrdersStatus) : undefined,
+    companyId: companyId ? Number(companyId) : undefined,
+  });
+
+  return (
+    <div className="min-h-full bg-gray-50">
+      <div className="bg-white px-4 md:px-8 pt-5 pb-3 border-b border-gray-100 sticky top-0 z-10">
+        <h1 className="text-lg md:text-xl font-bold text-gray-900 mb-3">주문 처리</h1>
+        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              data-testid={`filter-${f.value || "all"}`}
+              onClick={() => setStatus(f.value)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                status === f.value ? "bg-primary text-primary-foreground" : "bg-gray-100 text-gray-600"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-2">
+          <select
+            data-testid="select-company"
+            value={companyId}
+            onChange={(e) => setCompanyId(e.target.value)}
+            className="w-full md:w-64 text-sm rounded-lg border border-gray-200 px-3 py-2 bg-white text-gray-700"
+          >
+            <option value="">전체 회사</option>
+            {companies
+              ?.filter((c) => c.name !== "로지픽 운영팀")
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="px-4 md:px-8 py-4 max-w-4xl space-y-3">
+        {isLoading ? (
+          <div className="flex justify-center py-16">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : !orders || orders.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <Package className="w-10 h-10 text-gray-300 mb-3" />
+            <p className="text-gray-500 text-sm">해당 조건의 주문이 없습니다</p>
+          </div>
+        ) : (
+          orders.map((o) => {
+            const meta = STATUS_META[o.status];
+            return (
+              <Link key={o.id} href={`/admin/orders/${o.id}`}>
+                <a
+                  data-testid={`order-${o.id}`}
+                  className="block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden active:scale-[0.99] transition-transform"
+                >
+                  <div className="flex items-center gap-2 px-4 pt-3">
+                    <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                    <span className={`text-xs font-semibold ${meta.text}`}>{meta.label}</span>
+                    <span className="text-xs text-gray-400 ml-auto">{formatDate(o.createdAt)}</span>
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 text-sm truncate">{o.company?.name ?? "-"}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {o.orderNumber} · {o.user?.name ?? "-"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 ml-3">
+                      <span className="font-bold text-gray-900 text-sm">{formatKRW(o.logipickAmount)}</span>
+                      <ChevronRight className="w-4 h-4 text-gray-300" />
+                    </div>
+                  </div>
+                </a>
+              </Link>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

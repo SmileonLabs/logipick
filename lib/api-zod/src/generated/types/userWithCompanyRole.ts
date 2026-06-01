@@ -12,4 +12,5 @@ export type UserWithCompanyRole = typeof UserWithCompanyRole[keyof typeof UserWi
 export const UserWithCompanyRole = {
   ADMIN: 'ADMIN',
   EMPLOYEE: 'EMPLOYEE',
+  SUPER_ADMIN: 'SUPER_ADMIN',
 } as const;

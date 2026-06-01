@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { companiesTable } from "./companies";
 
-export const userRoleEnum = ["ADMIN", "EMPLOYEE"] as const;
+export const userRoleEnum = ["ADMIN", "EMPLOYEE", "SUPER_ADMIN"] as const;
 export type UserRole = (typeof userRoleEnum)[number];
 
 export const usersTable = pgTable("users", {

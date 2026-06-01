@@ -29,7 +29,7 @@ export const LoginResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string(),
-  "role": zod.enum(['ADMIN', 'EMPLOYEE']),
+  "role": zod.enum(['ADMIN', 'EMPLOYEE', 'SUPER_ADMIN']),
   "company": zod.object({
   "id": zod.number(),
   "name": zod.string(),
@@ -50,7 +50,7 @@ export const GetMeResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string(),
-  "role": zod.enum(['ADMIN', 'EMPLOYEE']),
+  "role": zod.enum(['ADMIN', 'EMPLOYEE', 'SUPER_ADMIN']),
   "company": zod.object({
   "id": zod.number(),
   "name": zod.string(),
@@ -60,6 +60,24 @@ export const GetMeResponse = zod.object({
   "creditLimit": zod.number(),
   "availableCredit": zod.number()
 })
+})
+
+
+/**
+ * @summary 비밀번호 변경
+ */
+
+export const changePasswordBodyNewPasswordMin = 8;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "currentPassword": zod.string().min(1),
+  "newPassword": zod.string().min(changePasswordBodyNewPasswordMin)
+})
+
+export const ChangePasswordResponse = zod.object({
+  "ok": zod.boolean()
 })
 
 
@@ -245,6 +263,142 @@ export const ExtractProductInfoResponse = zod.object({
   "source": zod.enum(['COUPANG', 'NAVER']),
   "imageUrl": zod.string(),
   "optionInfo": zod.string().nullish()
+})
+
+
+/**
+ * @summary 관리자 통계 (전체 주문/회사 현황)
+ */
+export const GetAdminStatsResponse = zod.object({
+  "totalOrders": zod.number(),
+  "totalCompanies": zod.number(),
+  "pendingCount": zod.number(),
+  "purchasingCount": zod.number(),
+  "shippingCount": zod.number(),
+  "completedCount": zod.number(),
+  "cancelledCount": zod.number()
+})
+
+
+/**
+ * @summary 전체 회사 목록 (관리자)
+ */
+export const ListAdminCompaniesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "businessNumber": zod.string(),
+  "representativeName": zod.string().optional(),
+  "contactEmail": zod.string().optional(),
+  "creditLimit": zod.number(),
+  "availableCredit": zod.number()
+})
+export const ListAdminCompaniesResponse = zod.array(ListAdminCompaniesResponseItem)
+
+
+/**
+ * @summary 전체 주문 목록 (관리자, 모든 회사)
+ */
+export const ListAdminOrdersQueryParams = zod.object({
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']).optional(),
+  "companyId": zod.coerce.number().optional()
+})
+
+export const ListAdminOrdersResponseItem = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "totalAmount": zod.number(),
+  "logipickAmount": zod.number(),
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "company": zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+}).nullish(),
+  "user": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string()
+}),zod.null()]).optional()
+})
+export const ListAdminOrdersResponse = zod.array(ListAdminOrdersResponseItem)
+
+
+/**
+ * @summary 주문 상세 조회 (관리자)
+ */
+export const GetAdminOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetAdminOrderResponse = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "totalAmount": zod.number(),
+  "logipickAmount": zod.number(),
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "company": zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+}).nullish(),
+  "user": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string()
+}),zod.null()]).optional(),
+  "companyDetail": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "businessNumber": zod.string(),
+  "representativeName": zod.string().optional(),
+  "contactEmail": zod.string().optional(),
+  "creditLimit": zod.number(),
+  "availableCredit": zod.number()
+}),zod.null()]).optional(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "quantity": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string().nullish()
+}))
+})
+
+
+/**
+ * @summary 주문 상태 변경 (관리자)
+ */
+export const UpdateAdminOrderStatusParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateAdminOrderStatusBody = zod.object({
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED'])
+})
+
+export const UpdateAdminOrderStatusResponse = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "totalAmount": zod.number(),
+  "logipickAmount": zod.number(),
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "company": zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+}).nullish(),
+  "user": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string()
+}),zod.null()]).optional()
 })
 
 

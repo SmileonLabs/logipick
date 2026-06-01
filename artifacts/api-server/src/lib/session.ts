@@ -1,17 +1,36 @@
 import { Request, Response, NextFunction } from "express";
-
-declare module "express" {
-  interface Request {
-    sessionUserId?: number;
-    sessionCompanyId?: number;
-  }
-}
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { db, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 const SESSION_COOKIE = "logipick_session";
 
+const SESSION_SECRET = process.env["SESSION_SECRET"];
+if (!SESSION_SECRET) {
+  throw new Error("SESSION_SECRET environment variable is required but was not provided.");
+}
+
+interface SessionPayload {
+  userId: number;
+  companyId: number;
+}
+
+function sign(payload: string): string {
+  return createHmac("sha256", SESSION_SECRET as string).update(payload).digest("base64url");
+}
+
+function verify(payload: string, signature: string): boolean {
+  const expected = sign(payload);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
 export function setSession(res: Response, userId: number, companyId: number) {
-  const payload = Buffer.from(JSON.stringify({ userId, companyId })).toString("base64");
-  res.cookie(SESSION_COOKIE, payload, {
+  const payload = Buffer.from(JSON.stringify({ userId, companyId })).toString("base64url");
+  const value = `${payload}.${sign(payload)}`;
+  res.cookie(SESSION_COOKIE, value, {
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     sameSite: "lax",
@@ -22,18 +41,49 @@ export function clearSession(res: Response) {
   res.clearCookie(SESSION_COOKIE);
 }
 
+function parseSession(cookie: unknown): SessionPayload | null {
+  if (typeof cookie !== "string" || !cookie.includes(".")) return null;
+  const [payload, signature] = cookie.split(".");
+  if (!payload || !signature || !verify(payload, signature)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (typeof data?.userId !== "number" || typeof data?.companyId !== "number") return null;
+    return { userId: data.userId, companyId: data.companyId };
+  } catch {
+    return null;
+  }
+}
+
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const cookie = req.cookies?.[SESSION_COOKIE];
-  if (!cookie) {
+  const session = parseSession(req.cookies?.[SESSION_COOKIE]);
+  if (!session) {
     res.status(401).json({ error: "인증이 필요합니다" });
     return;
   }
-  try {
-    const { userId, companyId } = JSON.parse(Buffer.from(cookie, "base64").toString());
-    req.sessionUserId = userId;
-    req.sessionCompanyId = companyId;
-    next();
-  } catch {
-    res.status(401).json({ error: "세션이 유효하지 않습니다" });
+  req.sessionUserId = session.userId;
+  req.sessionCompanyId = session.companyId;
+  next();
+}
+
+export async function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
+  const session = parseSession(req.cookies?.[SESSION_COOKIE]);
+  if (!session) {
+    res.status(401).json({ error: "인증이 필요합니다" });
+    return;
   }
+
+  const [user] = await db
+    .select({ role: usersTable.role })
+    .from(usersTable)
+    .where(eq(usersTable.id, session.userId))
+    .limit(1);
+
+  if (!user || user.role !== "SUPER_ADMIN") {
+    res.status(403).json({ error: "관리자 권한이 필요합니다" });
+    return;
+  }
+
+  req.sessionUserId = session.userId;
+  req.sessionCompanyId = session.companyId;
+  next();
 }

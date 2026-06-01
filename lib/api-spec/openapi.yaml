@@ -20,6 +20,8 @@ tags:
     description: Product info extraction
   - name: dashboard
     description: Dashboard summary data
+  - name: admin
+    description: Platform admin operations
 paths:
   /healthz:
     get:
@@ -78,6 +80,29 @@ paths:
       responses:
         "200":
           description: 로그아웃 성공
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: 비밀번호 변경
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: 비밀번호 변경 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          description: 잘못된 요청
+        "401":
+          description: 현재 비밀번호가 올바르지 않거나 미인증
 
   /dashboard/summary:
     get:
@@ -239,6 +264,115 @@ paths:
         "400":
           description: 지원하지 않는 URL
 
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: 관리자 통계 (전체 주문/회사 현황)
+      responses:
+        "200":
+          description: 관리자 통계
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "403":
+          description: 권한 없음
+
+  /admin/companies:
+    get:
+      operationId: listAdminCompanies
+      tags: [admin]
+      summary: 전체 회사 목록 (관리자)
+      responses:
+        "200":
+          description: 회사 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Company"
+        "403":
+          description: 권한 없음
+
+  /admin/orders:
+    get:
+      operationId: listAdminOrders
+      tags: [admin]
+      summary: 전체 주문 목록 (관리자, 모든 회사)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        - name: companyId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 주문 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminOrder"
+        "403":
+          description: 권한 없음
+
+  /admin/orders/{id}:
+    get:
+      operationId: getAdminOrder
+      tags: [admin]
+      summary: 주문 상세 조회 (관리자)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 주문 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrderDetail"
+        "403":
+          description: 권한 없음
+        "404":
+          description: 주문 없음
+
+  /admin/orders/{id}/status:
+    patch:
+      operationId: updateAdminOrderStatus
+      tags: [admin]
+      summary: 주문 상태 변경 (관리자)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: 상태 변경 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrder"
+        "403":
+          description: 권한 없음
+
 components:
   schemas:
     HealthStatus:
@@ -257,6 +391,24 @@ components:
           type: string
         password:
           type: string
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+        newPassword:
+          type: string
+          minLength: 8
+
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
 
     AuthResponse:
       type: object
@@ -277,7 +429,7 @@ components:
           type: string
         role:
           type: string
-          enum: [ADMIN, EMPLOYEE]
+          enum: [ADMIN, EMPLOYEE, SUPER_ADMIN]
         company:
           $ref: "#/components/schemas/Company"
 
@@ -299,6 +451,94 @@ components:
           type: number
         availableCredit:
           type: number
+
+    AdminStats:
+      type: object
+      required: [totalOrders, totalCompanies, pendingCount, purchasingCount, shippingCount, completedCount, cancelledCount]
+      properties:
+        totalOrders:
+          type: integer
+        totalCompanies:
+          type: integer
+        pendingCount:
+          type: integer
+        purchasingCount:
+          type: integer
+        shippingCount:
+          type: integer
+        completedCount:
+          type: integer
+        cancelledCount:
+          type: integer
+
+    AdminOrderCompany:
+      type: ["object", "null"]
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+
+    AdminOrder:
+      type: object
+      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt]
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        totalAmount:
+          type: number
+        logipickAmount:
+          type: number
+        status:
+          type: string
+          enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        company:
+          $ref: "#/components/schemas/AdminOrderCompany"
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/OrderUser"
+            - type: "null"
+
+    AdminOrderDetail:
+      type: object
+      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt, items]
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        totalAmount:
+          type: number
+        logipickAmount:
+          type: number
+        status:
+          type: string
+          enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        company:
+          $ref: "#/components/schemas/AdminOrderCompany"
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/OrderUser"
+            - type: "null"
+        companyDetail:
+          oneOf:
+            - $ref: "#/components/schemas/Company"
+            - type: "null"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
 
     Order:
       type: object

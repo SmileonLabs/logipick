@@ -194,7 +194,7 @@ router.get("/orders/monthly-statement", requireAuth, async (req, res) => {
 });
 
 router.get("/orders/:id", requireAuth, async (req, res) => {
-  const id = parseInt(req.params.id);
+  const id = parseInt(String(req.params.id));
   const companyId = req.sessionCompanyId!;
 
   const [order] = await db
@@ -231,7 +231,7 @@ router.get("/orders/:id", requireAuth, async (req, res) => {
 });
 
 router.patch("/orders/:id/status", requireAuth, async (req, res) => {
-  const paramsParsed = UpdateOrderStatusParams.safeParse({ id: parseInt(req.params.id) });
+  const paramsParsed = UpdateOrderStatusParams.safeParse({ id: parseInt(String(req.params.id)) });
   const bodyParsed = UpdateOrderStatusBody.safeParse(req.body);
 
   if (!paramsParsed.success || !bodyParsed.success) {
@@ -254,8 +254,14 @@ router.patch("/orders/:id/status", requireAuth, async (req, res) => {
     return;
   }
 
+  // CANCELLED is terminal — block further transitions to avoid repeated credit restores.
+  if (order.status === "CANCELLED") {
+    res.status(400).json({ error: "이미 취소된 주문은 상태를 변경할 수 없습니다" });
+    return;
+  }
+
   // If cancelling, restore the credit
-  if (status === "CANCELLED" && order.status !== "CANCELLED") {
+  if (status === "CANCELLED") {
     const [company] = await db
       .select()
       .from(companiesTable)
