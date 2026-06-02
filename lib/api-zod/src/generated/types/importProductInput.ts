@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ImportProductInputSource } from './importProductInputSource';
+import type { ProductOption } from './productOption';
 
 export interface ImportProductInput {
   /** @minLength 1 */
@@ -15,6 +16,7 @@ export interface ImportProductInput {
   /** @nullable */
   imageUrl?: string | null;
   images?: string[];
+  options?: ProductOption[];
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;

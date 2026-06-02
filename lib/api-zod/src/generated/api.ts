@@ -264,6 +264,10 @@ export const ExtractProductInfoResponse = zod.object({
   "source": zod.enum(['COUPANG', 'NAVER']),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "optionInfo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "description": zod.string().nullish(),
@@ -284,6 +288,10 @@ export const ImportProductDataBody = zod.object({
   "originalPrice": zod.number().min(1),
   "imageUrl": zod.string().nullish(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "url": zod.string(),
   "optionInfo": zod.string().optional(),
@@ -301,6 +309,10 @@ export const ImportProductDataResponse = zod.object({
   "source": zod.enum(['COUPANG', 'NAVER']),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "optionInfo": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "description": zod.string().nullish(),
@@ -348,6 +360,10 @@ export const ListProductsResponseItem = zod.object({
   "logipickPrice": zod.number(),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "externalUrl": zod.string(),
   "rating": zod.number(),
@@ -378,6 +394,10 @@ export const GetProductResponse = zod.object({
   "logipickPrice": zod.number(),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "externalUrl": zod.string(),
   "rating": zod.number(),
@@ -398,6 +418,10 @@ export const GetProductResponse = zod.object({
   "logipickPrice": zod.number(),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "externalUrl": zod.string(),
   "rating": zod.number(),
@@ -438,6 +462,10 @@ export const AdminListProductsResponseItem = zod.object({
   "logipickPrice": zod.number(),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "externalUrl": zod.string(),
   "rating": zod.number(),
@@ -533,6 +561,10 @@ export const AdminUpdateProductResponse = zod.object({
   "logipickPrice": zod.number(),
   "imageUrl": zod.string(),
   "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "externalUrl": zod.string(),
   "rating": zod.number(),

@@ -26,7 +26,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 
 - `lib/api-spec/openapi.yaml` — OpenAPI 스펙 (single source of truth)
 - `lib/api-client-react/src/generated/` — Orval 생성 훅 & Zod 스키마
-- `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users, orders, order_items, categories, products[`images text[]`], events)
+- `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users, orders, order_items, categories, products[`images text[]`, `options jsonb` = `ProductOption[]{label,price}`], events)
 - `lib/db/src/seed.ts` — 카탈로그 시드 (카테고리/상품/이벤트). 실행: `pnpm --filter @workspace/db run seed`
 - `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
 - `artifacts/api-server/src/lib/` — session, margin, orderNumber 유틸리티
@@ -56,6 +56,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
   - `POST /products/import` (requireAuth): 클라이언트가 이미 스크랩한 데이터 검증(**서버 fetch 없음**) + **카탈로그 적재**. `detectSource`로 url 호스트 검증 + source/url 일치 가드(400) + `calculateLogipickPrice`(5%) 서버 재계산. `ExtractedProduct` 형태 반환. `imageUrl` 누락 시 `""`로 정규화(스키마가 non-null string이라 null 금지).
   - **상세 정보 스크랩 (brand/description/rating/reviewCount)**: 북마크릿이 상품 페이지의 JSON-LD(`Product`의 `brand`/`description`/`aggregateRating`) + meta(`product:brand`/`og:description`) 까지 긁어 `#data=`에 실어 보냄 → import가 카탈로그에 함께 적재 → 상품 상세 페이지에 브랜드·별점·리뷰수·설명 표시(시드 상품과 동일한 모양). 서버는 외부 입력 방어로 정규화: brand 120자/description 2000자 컷, rating 0~5 클램프(numeric(2,1)이라 `toFixed(1)` 저장), reviewCount 0 이상 정수. 누락 필드는 null/0. 수동 붙여넣기 경로(`/products/extract`)도 동일 필드를 JSON-LD에서 추출. **discountRate는 스크랩 안 함**(쿠팡/네이버 JSON-LD에 정가가 없어 신뢰 불가, 0 유지). brand/description/rating/reviewCount는 **스크랩 필드**라 재import 시 갱신됨(name/price와 동일 취급).
   - **상세 이미지 갤러리 + 상세페이지 링크**: `products.images text[]`(기본 `'{}'`)에 추가 이미지 다수 저장. 북마크릿이 JSON-LD `image`(배열) + `og:image` + 쿠팡/네이버 갤러리·상세 DOM `img`(src/data-src)를 긁어 `images`로 전송 → import가 `cleanImages`(http(s) 전용·중복 제거·최대 30개·길이 컷)로 정규화 적재. 서버 fetch 경로(`/products/extract`)도 JSON-LD `image` 배열을 수집. `imageUrl`도 동일 검증(http(s) 아니면 `images[0]`로 폴백). import 응답에 upsert된 **`id` 반환**(`.returning`) → import 미리보기·장바구니 항목이 `productId`로 `/product/:id` 링크 가능. ProductDetail은 `imageUrl + images` 중복 제거 갤러리(썸네일 클릭) + 하단 「상세정보」 이미지 스택 렌더. CartContext `ImportedProduct.productId` 추가(주문 로직 무변경, 클라이언트 식별만). `images`는 **스크랩 필드**라 재import 시 갱신.
+  - **구매 옵션 (수량/용량 변형 선택)**: 쿠팡/네이버의 「옵션 선택」(예: `1L × 1개 9,790원`, `1L × 2개 18,990원`)을 가져와 사용자가 옵션을 골라 주문. `products.options jsonb`(`ProductOption[]{label,price}`, 기본 `[]`)에 저장. 북마크릿이 native `<select><option>`(원 포함) + 쿠팡/네이버 옵션 행(`.prod-option__item`/`[class*=option]`)을 긁어 `options`로 전송. 서버 `cleanOptions`로 정규화(label 1~120자 trim, 양수 정수 가격, label 중복 제거, 최대 50개) 후 적재. 서버 fetch 경로(`/products/extract`)는 옵션을 신뢰성 있게 못 긁어 `[]` 반환(북마크릿 전용). **옵션은 스크랩 필드**라 재import 시 갱신, admin CRUD는 `.set`/`.values`에서 options·images를 **생략**해 보존. 프론트: ProductDetail·Import 미리보기에 옵션 선택 UI → 선택 시 주문 가격=옵션 price, `optionInfo`=옵션 label, 표시가=`Math.ceil(price*1.05)`. 장바구니 key는 옵션 label 포함(catalog=`catalog:{id}::{label}`, imported=`imported:{url}::{label}`)이라 옵션별 별도 항목. 백엔드 주문 로직 무변경(기존 `originalPrice`+`optionInfo` 경로 재사용).
   - **가져온 상품 카탈로그 적재 (북마크릿 → DB)**: import 시 `upsertImportedProduct`로 `products` 테이블에 즉시 활성(`isActive`) 상품으로 적재 → 스토어에 바로 노출. `products.externalUrl`에 **유니크 제약** + `INSERT ... ON CONFLICT (external_url) DO UPDATE`로 **원자적 dedup**: 이미 있으면 스크랩 정보(name/price/imageUrl/source)만 갱신하고 **관리자가 바꾼 categoryId/isActive 등은 보존**(관리자 후조치 존중). 없으면 자동 생성되는 `가져온 상품`(slug `imported`) 카테고리에 추가. import 호출 자체(미리보기 로드)가 적재를 트리거 — 장바구니 담기와 무관하게 쌓임. **인증된 모든 사용자(EMPLOYEE 포함)가 공유 카탈로그에 활성 상품을 추가**하는 구조 — 사용자 선택(즉시 노출 + 관리자 후조치)에 따른 의도된 동작.
   - 수동 붙여넣기/공유 url은 기존 `POST /products/extract`(실제 fetch + 파싱) 사용.
 
@@ -88,8 +89,8 @@ _명시적으로 요청된 선호사항은 아직 없음._
 - TanStack Query 기본값에 `retryOnMount: false` 필수 — AuthGuard가 `/auth/me`(401 시 error) 관찰 + 자식이 같은 쿼리 재관찰 → 기본 `retryOnMount:true`면 무한 재요청 루프(로그인 페이지 진입 불가). `App.tsx` `queryClient` 참고.
 - 북마크릿 설치 링크의 `href="javascript:..."`는 React가 sanitize로 제거함 → ref/`setAttribute`로 직접 설정해야 동작 (Import.tsx BookmarkletCard).
 - PWA Web Share Target은 Android/Chrome 전용(iOS Safari 미지원) → iOS는 URL 붙여넣기 폴백 사용. SW(`public/sw.js`)는 prod에서만 등록(`main.tsx`), `/api/`는 절대 캐시 안 함.
-- 장바구니 식별은 key 기반: catalog=`catalog:{id}`, imported=`imported:{url}::{optionInfo}`(옵션 다르면 별도 항목). localStorage `logipick_cart_v1` 구버전(productId)은 로드 시 key 도출 마이그레이션.
-- `products.images`(text[], 기본 `'{}'`)는 기본값이 있어 `drizzle-kit push`로 안전하게 추가됨(truncate 프롬프트 없음). **prod 배포 시 prod DB에도 동일 컬럼 적용 필요**.
+- 장바구니 식별은 key 기반: catalog=`catalog:{id}`(옵션 선택 시 `catalog:{id}::{label}`), imported=`imported:{url}::{optionInfo}`(옵션 다르면 별도 항목). localStorage `logipick_cart_v1` 구버전(productId)은 로드 시 key 도출 마이그레이션.
+- `products.images`(text[], 기본 `'{}'`)·`products.options`(jsonb, 기본 `'[]'`)는 기본값이 있어 `drizzle-kit push`로 안전하게 추가됨(truncate 프롬프트 없음). **prod 배포 시 prod DB에도 동일 컬럼 적용 필요**.
 - 데이터가 있는 테이블에 유니크 제약 추가 시 `drizzle-kit push`는 "truncate?" 인터랙티브 프롬프트 → TTY 없으면 실패. 데이터가 이미 유니크하면 psql로 직접 `ALTER TABLE <t> ADD CONSTRAINT <t>_<col>_unique UNIQUE (<col>);`(drizzle 네이밍 규칙 그대로) 적용 → 이후 push는 "No changes detected". **prod 배포 시 prod DB에도 동일 제약 수동 적용 필요**(database 스킬 참고).
 
 ## Pointers

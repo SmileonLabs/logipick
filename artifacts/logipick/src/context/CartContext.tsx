@@ -33,7 +33,7 @@ type CartContextValue = {
   subtotal: number;
   logipickTotal: number;
   marginTotal: number;
-  addItem: (product: Product, quantity?: number) => void;
+  addItem: (product: Product, quantity?: number, option?: { label: string; price: number }) => void;
   addImported: (product: ImportedProduct, quantity?: number) => void;
   removeItem: (key: string) => void;
   updateQty: (key: string, quantity: number) => void;
@@ -44,8 +44,15 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "logipick_cart_v1";
 
-function catalogKey(id: number): string {
-  return `catalog:${id}`;
+// 마진 5% (서버 calculateLogipickPrice와 동일: 올림).
+const MARGIN_RATE = 0.05;
+function logipickOf(price: number): number {
+  return Math.ceil(price * (1 + MARGIN_RATE));
+}
+
+function catalogKey(id: number, optionLabel?: string | null): string {
+  const opt = (optionLabel ?? "").trim();
+  return opt ? `catalog:${id}::${opt}` : `catalog:${id}`;
 }
 
 function importedKey(externalUrl: string, optionInfo?: string | null): string {
@@ -126,8 +133,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addItem = useCallback(
-    (product: Product, quantity = 1) => {
-      const key = catalogKey(product.id);
+    (product: Product, quantity = 1, option?: { label: string; price: number }) => {
+      const key = catalogKey(product.id, option?.label);
       bump(
         key,
         () => ({
@@ -136,12 +143,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           productId: product.id,
           name: product.name,
           brand: product.brand ?? null,
-          price: product.price,
-          logipickPrice: product.logipickPrice,
+          price: option ? option.price : product.price,
+          logipickPrice: option ? logipickOf(option.price) : product.logipickPrice,
           imageUrl: product.imageUrl,
           source: product.source,
           externalUrl: product.externalUrl,
-          optionInfo: null,
+          optionInfo: option ? option.label : null,
           quantity,
         }),
         quantity,

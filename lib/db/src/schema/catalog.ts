@@ -1,10 +1,13 @@
-import { pgTable, serial, text, integer, numeric, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, numeric, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const productSourceEnum = ["COUPANG", "NAVER"] as const;
 export type ProductSource = (typeof productSourceEnum)[number];
+
+// 구매 옵션(수량/용량 변형). label=옵션명, price=옵션 실제 가격(원).
+export type ProductOption = { label: string; price: number };
 
 export const categoriesTable = pgTable("categories", {
   id: serial("id").primaryKey(),
@@ -24,6 +27,7 @@ export const productsTable = pgTable("products", {
   price: numeric("price", { precision: 15, scale: 2 }).notNull(),
   imageUrl: text("image_url").notNull(),
   images: text("images").array().notNull().default(sql`'{}'::text[]`),
+  options: jsonb("options").$type<ProductOption[]>().notNull().default(sql`'[]'::jsonb`),
   source: text("source").$type<ProductSource>().notNull(),
   externalUrl: text("external_url").notNull().unique(),
   rating: numeric("rating", { precision: 2, scale: 1 }).notNull().default("0"),

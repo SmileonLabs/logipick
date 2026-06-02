@@ -5,6 +5,7 @@
  * 로지픽(Logipick) B2B 구매대행 서비스 API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductOption } from './productOption';
 import type { ProductSource } from './productSource';
 
 export interface Product {
@@ -23,6 +24,7 @@ export interface Product {
   logipickPrice: number;
   imageUrl: string;
   images?: string[];
+  options?: ProductOption[];
   source: ProductSource;
   externalUrl: string;
   rating: number;

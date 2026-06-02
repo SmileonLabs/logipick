@@ -18,6 +18,7 @@ export default function ProductDetailPage() {
   const { toast } = useToast();
   const [qty, setQty] = useState(1);
   const [activeImg, setActiveImg] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState(0);
 
   const { data: product, isLoading, isError } = useGetProduct(id, {
     query: { queryKey: getGetProductQueryKey(id), enabled: Number.isInteger(id) },
@@ -34,6 +35,7 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     setActiveImg(0);
+    setSelectedOpt(0);
   }, [id]);
 
   if (isLoading) {
@@ -48,13 +50,22 @@ export default function ProductDetailPage() {
     );
   }
 
+  const options = product.options ?? [];
+  const hasOptions = options.length > 0;
+  const optIdx = hasOptions ? Math.min(selectedOpt, options.length - 1) : 0;
+  const selectedOption = hasOptions ? options[optIdx] : null;
+  const unitLogipick = selectedOption ? Math.ceil(selectedOption.price * 1.05) : product.logipickPrice;
+
   function handleAddToCart() {
-    addItem(product!, qty);
-    toast({ title: "장바구니에 담았습니다", description: `${product!.name} ${qty}개` });
+    addItem(product!, qty, selectedOption ? { label: selectedOption.label, price: selectedOption.price } : undefined);
+    toast({
+      title: "장바구니에 담았습니다",
+      description: `${product!.name}${selectedOption ? ` · ${selectedOption.label}` : ""} ${qty}개`,
+    });
   }
 
   function handleBuyNow() {
-    addItem(product!, qty);
+    addItem(product!, qty, selectedOption ? { label: selectedOption.label, price: selectedOption.price } : undefined);
     setLocation("/cart");
   }
 
@@ -125,10 +136,32 @@ export default function ProductDetailPage() {
                 </div>
               )}
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-extrabold text-gray-900">{formatWon(product.logipickPrice)}</span>
+                <span className="text-2xl font-extrabold text-gray-900">{formatWon(unitLogipick)}</span>
                 <span className="text-xs text-gray-400">(로지픽 수수료 5% 포함)</span>
               </div>
             </div>
+
+            {/* 구매 옵션 */}
+            {hasOptions && (
+              <div className="mt-5" data-testid="section-options">
+                <span className="text-sm text-gray-600 block mb-2">구매 옵션</span>
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {options.map((opt, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setSelectedOpt(i)}
+                      data-testid={`button-option-${i}`}
+                      className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${
+                        i === optIdx ? "border-[#03C75A] bg-[#03C75A]/5" : "border-gray-200 hover:border-gray-300"
+                      }`}
+                    >
+                      <span className="text-sm text-gray-800 line-clamp-1">{opt.label}</span>
+                      <span className="text-sm font-bold text-gray-900 shrink-0">{formatWon(Math.ceil(opt.price * 1.05))}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {product.description && (
               <p className="mt-4 text-sm text-gray-600 leading-relaxed">{product.description}</p>
@@ -156,7 +189,7 @@ export default function ProductDetailPage() {
                 </button>
               </div>
               <span className="ml-auto text-sm text-gray-500">
-                합계 <span className="font-bold text-gray-900">{formatWon(product.logipickPrice * qty)}</span>
+                합계 <span className="font-bold text-gray-900">{formatWon(unitLogipick * qty)}</span>
               </span>
             </div>
           </div>

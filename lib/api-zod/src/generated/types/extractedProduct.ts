@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ExtractedProductSource } from './extractedProductSource';
+import type { ProductOption } from './productOption';
 
 export interface ExtractedProduct {
   /** @nullable */
@@ -16,6 +17,7 @@ export interface ExtractedProduct {
   source: ExtractedProductSource;
   imageUrl: string;
   images?: string[];
+  options?: ProductOption[];
   /** @nullable */
   optionInfo?: string | null;
   /** @nullable */

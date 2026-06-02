@@ -1,10 +1,16 @@
 export type ProductSource = "COUPANG" | "NAVER";
 
+export interface ProductOption {
+  label: string;
+  price: number;
+}
+
 export interface ExtractedProduct {
   productName: string;
   originalPrice: number;
   imageUrl: string | null;
   images: string[];
+  options: ProductOption[];
   source: ProductSource;
   brand: string | null;
   description: string | null;
@@ -281,6 +287,8 @@ export async function extractProduct(url: string): Promise<ExtractedProduct> {
     originalPrice,
     imageUrl: imageUrl ?? null,
     images: images.slice(0, 30),
+    // 구매 옵션은 서버 fetch(JSON-LD/OG)로 신뢰성 있게 추출 불가 → 북마크릿(클라이언트 DOM) 경로에서만 채움.
+    options: [],
     source,
     brand: ld.brand,
     description: description ?? null,

@@ -39,6 +39,8 @@ function serializeAdminProduct(p: typeof productsTable.$inferSelect, categoryNam
     price,
     logipickPrice: calculateLogipickPrice(price),
     imageUrl: p.imageUrl,
+    images: p.images ?? [],
+    options: p.options ?? [],
     source: p.source,
     externalUrl: p.externalUrl,
     rating: parseFloat(p.rating),

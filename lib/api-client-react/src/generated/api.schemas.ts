@@ -265,6 +265,11 @@ export const ImportProductInputSource = {
   NAVER: 'NAVER',
 } as const;
 
+export interface ProductOption {
+  label: string;
+  price: number;
+}
+
 export interface ImportProductInput {
   /** @minLength 1 */
   productName: string;
@@ -273,6 +278,7 @@ export interface ImportProductInput {
   /** @nullable */
   imageUrl?: string | null;
   images?: string[];
+  options?: ProductOption[];
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;
@@ -303,6 +309,7 @@ export interface ExtractedProduct {
   source: ExtractedProductSource;
   imageUrl: string;
   images?: string[];
+  options?: ProductOption[];
   /** @nullable */
   optionInfo?: string | null;
   /** @nullable */
@@ -348,6 +355,7 @@ export interface Product {
   logipickPrice: number;
   imageUrl: string;
   images?: string[];
+  options?: ProductOption[];
   source: ProductSource;
   externalUrl: string;
   rating: number;

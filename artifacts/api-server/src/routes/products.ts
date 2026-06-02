@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, productsTable, categoriesTable, type ProductSource } from "@workspace/db";
+import { db, productsTable, categoriesTable, type ProductSource, type ProductOption } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../lib/session";
 import { calculateLogipickPrice } from "../lib/margin";
@@ -42,6 +42,7 @@ async function upsertImportedProduct(input: {
   originalPrice: number;
   imageUrl: string;
   images: string[];
+  options: ProductOption[];
   source: ProductSource;
   externalUrl: string;
   brand: string | null;
@@ -60,6 +61,7 @@ async function upsertImportedProduct(input: {
       price: input.originalPrice.toString(),
       imageUrl: input.imageUrl,
       images: input.images,
+      options: input.options,
       source: input.source,
       externalUrl: input.externalUrl,
       brand: input.brand,
@@ -76,6 +78,7 @@ async function upsertImportedProduct(input: {
         price: input.originalPrice.toString(),
         imageUrl: input.imageUrl,
         images: input.images,
+        options: input.options,
         source: input.source,
         brand: input.brand,
         description: input.description,
@@ -104,6 +107,31 @@ function clampRating(raw: number | null | undefined): number {
 function clampCount(raw: number | null | undefined): number {
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return 0;
   return Math.min(99_999_999, Math.round(raw));
+}
+
+// 구매 옵션 정규화: label(1~120자) + 양수 가격만, label 중복 제거, 최대 50개 (외부 입력 방어).
+function cleanOptions(raw: unknown): ProductOption[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProductOption[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const labelRaw = (item as { label?: unknown }).label;
+    const priceRaw = (item as { price?: unknown }).price;
+    if (typeof labelRaw !== "string") continue;
+    const label = labelRaw.trim().slice(0, 120);
+    if (!label) continue;
+    const priceNum =
+      typeof priceRaw === "number"
+        ? priceRaw
+        : typeof priceRaw === "string"
+          ? parseFloat(priceRaw.replace(/[^0-9.]/g, ""))
+          : NaN;
+    if (!Number.isFinite(priceNum) || priceNum <= 0) continue;
+    if (out.some((o) => o.label === label)) continue;
+    out.push({ label, price: Math.round(priceNum) });
+    if (out.length >= 50) break;
+  }
+  return out;
 }
 
 // 이미지 URL 목록 정규화: http(s)만, 중복 제거, 길이/개수 제한 (외부 입력 방어).
@@ -141,6 +169,7 @@ router.post("/products/extract", requireAuth, async (req, res) => {
       source: product.source,
       imageUrl: product.imageUrl,
       images: product.images,
+      options: product.options,
       optionInfo: optionInfo || null,
       brand: product.brand,
       description: product.description,
@@ -166,7 +195,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     return;
   }
 
-  const { productName, originalPrice, imageUrl, images, source, url, optionInfo, brand, description, rating, reviewCount } =
+  const { productName, originalPrice, imageUrl, images, options, source, url, optionInfo, brand, description, rating, reviewCount } =
     parsed.data;
 
   const detected = detectSource(url);
@@ -180,6 +209,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
   }
 
   const cleanImageList = cleanImages(images);
+  const cleanOptionList = cleanOptions(options);
   const validPrimary =
     typeof imageUrl === "string" && /^https?:\/\//.test(imageUrl.trim()) && imageUrl.trim().length <= 2000
       ? imageUrl.trim()
@@ -196,6 +226,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     originalPrice,
     imageUrl: normalizedImageUrl,
     images: cleanImageList,
+    options: cleanOptionList,
     source: detected,
     externalUrl: url,
     brand: cleanBrand,
@@ -214,6 +245,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     source: detected,
     imageUrl: normalizedImageUrl,
     images: cleanImageList,
+    options: cleanOptionList,
     optionInfo: optionInfo ?? null,
     brand: cleanBrand,
     description: cleanDescription,
