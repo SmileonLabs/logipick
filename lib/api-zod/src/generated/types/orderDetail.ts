@@ -7,6 +7,7 @@
  */
 import type { OrderDetailStatus } from './orderDetailStatus';
 import type { OrderItem } from './orderItem';
+import type { OrderReviewStatus } from './orderReviewStatus';
 import type { OrderUser } from './orderUser';
 
 export interface OrderDetail {
@@ -15,6 +16,8 @@ export interface OrderDetail {
   totalAmount: number;
   logipickAmount: number;
   status: OrderDetailStatus;
+  reviewStatus: OrderReviewStatus;
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   user?: OrderUser;

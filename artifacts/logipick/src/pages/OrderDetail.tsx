@@ -2,13 +2,16 @@ import { useRoute, Link } from "wouter";
 import {
   useGetOrder,
   useUpdateOrderStatus,
+  useReviewOrder,
+  useGetMe,
+  getGetMeQueryKey,
   getGetOrderQueryKey,
   getListOrdersQueryKey,
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, ExternalLink, CheckCircle, Clock, Truck, ShoppingBag, XCircle } from "lucide-react";
+import { ArrowLeft, ExternalLink, CheckCircle, Clock, Truck, ShoppingBag, XCircle, AlertTriangle, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const STATUS_STEPS = [
@@ -39,7 +42,17 @@ export default function OrderDetailPage() {
   const { data: order, isLoading } = useGetOrder(id, {
     query: { queryKey: getGetOrderQueryKey(id), enabled: !!id },
   });
+  const { data: me } = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
   const updateStatus = useUpdateOrderStatus();
+  const reviewOrder = useReviewOrder();
+
+  const canReview = me?.role === "ADMIN" || me?.role === "SUPER_ADMIN";
+
+  function invalidateOrder() {
+    queryClient.invalidateQueries({ queryKey: getGetOrderQueryKey(id) });
+    queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+  }
 
   function handleCancel() {
     if (!window.confirm("주문을 취소하시겠습니까?")) return;
@@ -47,10 +60,34 @@ export default function OrderDetailPage() {
       { id, data: { status: "CANCELLED" } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetOrderQueryKey(id) });
-          queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+          invalidateOrder();
           toast({ title: "주문이 취소되었습니다", description: "여신 한도가 복원되었습니다." });
+        },
+      }
+    );
+  }
+
+  function handleReview(decision: "APPROVE" | "REJECT") {
+    const msg =
+      decision === "APPROVE"
+        ? "이 주문을 정상 지출로 승인하시겠습니까? 승인 후 구매가 진행됩니다."
+        : "이 주문을 반려하시겠습니까? 주문이 취소되고 여신 한도가 복원됩니다.";
+    if (!window.confirm(msg)) return;
+    reviewOrder.mutate(
+      { id, data: { decision } },
+      {
+        onSuccess: () => {
+          invalidateOrder();
+          toast({
+            title: decision === "APPROVE" ? "검수 승인되었습니다" : "주문이 반려되었습니다",
+            description:
+              decision === "APPROVE"
+                ? "정상 지출로 처리되어 구매가 진행됩니다."
+                : "주문이 취소되고 여신 한도가 복원되었습니다.",
+          });
+        },
+        onError: () => {
+          toast({ title: "검수 처리에 실패했습니다", variant: "destructive" });
         },
       }
     );
@@ -100,6 +137,66 @@ export default function OrderDetailPage() {
               <p className="text-sm text-gray-600">{order.user?.name}</p>
             </div>
           </div>
+
+          {/* 이상 지출 검수 배너 */}
+          {order.reviewStatus === "FLAGGED" && (
+            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4" data-testid="banner-flagged">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-rose-700">이상 지출로 보류된 주문입니다</p>
+                  <p className="text-xs text-rose-600/90 mt-0.5">
+                    AI가 사내 소모품으로 보기 어려운 항목을 감지했습니다. 구매팀장 검수 승인 전까지 구매가 진행되지 않습니다.
+                  </p>
+                  {order.flagReason && (
+                    <p className="text-xs text-rose-700 mt-2 whitespace-pre-line bg-white/60 rounded-lg px-3 py-2">
+                      {order.flagReason}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {canReview && (
+                <div className="flex gap-2 mt-3">
+                  <button
+                    data-testid="button-review-approve"
+                    onClick={() => handleReview("APPROVE")}
+                    disabled={reviewOrder.isPending}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-700 active:scale-[0.99] transition-all disabled:opacity-50"
+                  >
+                    <ShieldCheck className="w-4 h-4" /> 승인
+                  </button>
+                  <button
+                    data-testid="button-review-reject"
+                    onClick={() => handleReview("REJECT")}
+                    disabled={reviewOrder.isPending}
+                    className="flex-1 py-2.5 rounded-xl border border-rose-300 text-rose-600 text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-rose-100 active:scale-[0.99] transition-all disabled:opacity-50"
+                  >
+                    <XCircle className="w-4 h-4" /> 반려
+                  </button>
+                </div>
+              )}
+              {!canReview && (
+                <p className="text-[11px] text-rose-500/80 mt-3">구매팀장(관리자)만 검수할 수 있습니다.</p>
+              )}
+            </div>
+          )}
+
+          {order.reviewStatus === "APPROVED" && (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-start gap-2.5" data-testid="banner-approved">
+              <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-emerald-700">검수 승인된 주문입니다</p>
+                <p className="text-xs text-emerald-600/90 mt-0.5">
+                  이상 지출로 감지되었으나 구매팀장 검수를 거쳐 정상 지출로 승인되었습니다.
+                </p>
+                {order.flagReason && (
+                  <p className="text-xs text-emerald-700/80 mt-2 whitespace-pre-line bg-white/60 rounded-lg px-3 py-2">
+                    {order.flagReason}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Progress tracker */}
           {!isCancelled && (

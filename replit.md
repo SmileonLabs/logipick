@@ -49,6 +49,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **실제 상품 추출**: `lib/productExtract.ts` — 쿠팡/네이버 URL을 실제 fetch 후 JSON-LD(`Product`) + OG/meta 태그 파싱. 실패 시 명시적 에러 (랜덤 fallback 없음). 라이브 사이트는 봇 차단(403/429) 시 명확한 에러 반환.
 - **SSRF 방어 (추출)**: `new URL()` 파싱 → https 전용 → 호스트 정확 suffix 허용목록(`coupang.com`/`naver.com`) → 수동 리디렉션 루프(MAX 4, 매 hop 재검증).
 - **여신 한도**: 주문 생성 시 `available_credit` 실시간 차감, 취소 시 복원. **CANCELLED는 terminal 상태** — 이미 취소된 주문의 상태 변경은 400 거부 (여신 중복 복원 방지, orders.ts + admin.ts 양쪽).
+- **여신 정합성 = 원자적 트랜잭션**: 여신을 변경하는 모든 경로(POST /orders 생성, PATCH /orders/:id/status 취소, POST /orders/:id/review REJECT, admin PATCH 상태변경)는 `db.transaction`으로 감쌈. (1) 생성: 회사 행을 `.for("update")`로 잠가 동시 주문 간 여신 확인·차감 직렬화(초과 지출 방지). (2) 취소/검수: 주문 행을 `.for("update")`로 잠가 동시 상태 변경 직렬화 → 한 요청이 CANCELLED로 만들면 다른 동시 요청은 terminal 가드에서 400(중복 복원 방지). (3) 여신 증감은 read-modify-write 대신 **상대 SQL**(`sql\`${availableCredit} ± ${amount}\``)로 lost-update 경쟁 제거. 핸들러는 `throw { httpStatus, body }` → 트랜잭션 롤백 후 끝단 catch(`typeof e.httpStatus === "number"`)에서 응답. (동시 요청 2건 REJECT 테스트: 1건 성공·1건 400·복원 정확히 1회 검증됨.)
 - **권한 (RBAC)**: `userRoleEnum`에 `SUPER_ADMIN` 포함. `requireSuperAdmin` 미들웨어가 DB에서 role 조회·검증. `/admin/*` 라우트 보호.
 - `/auth/me`는 `UserWithCompany` 직접 반환 (래핑 없음), `/auth/login`은 `AuthResponse { user }` 반환.
 - **큐레이션 스토어프론트**: URL 붙여넣기 방식 대신 로지픽이 선별한 상품을 진열(네이버 쇼핑 스타일). `categories`/`products`/`events` 테이블. 공개 조회는 `routes/catalog.ts`(GET /categories, /products[필터·정렬·검색], /products/:id[연관상품], /events), 활성(`isActive`) 상품만 노출.

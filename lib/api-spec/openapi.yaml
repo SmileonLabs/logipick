@@ -225,6 +225,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/Order"
 
+  /orders/{id}/review:
+    post:
+      operationId: reviewOrder
+      tags: [orders]
+      summary: 이상 지출 보류 주문 검수 (구매팀장/관리자)
+      description: FLAGGED 주문을 승인(APPROVE→APPROVED, 진행 가능) 또는 거절(REJECT→CANCELLED+여신 복원)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderReviewInput"
+      responses:
+        "200":
+          description: 검수 처리 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: 보류 상태가 아니거나 유효성 오류
+        "403":
+          description: 검수 권한 없음
+        "404":
+          description: 주문 없음
+
   /orders/monthly-statement:
     get:
       operationId: getMonthlyStatement
@@ -827,9 +859,14 @@ components:
         name:
           type: string
 
+    OrderReviewStatus:
+      type: string
+      description: 이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)
+      enum: [NORMAL, FLAGGED, APPROVED]
+
     AdminOrder:
       type: object
-      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt]
+      required: [id, orderNumber, totalAmount, logipickAmount, status, reviewStatus, createdAt]
       properties:
         id:
           type: integer
@@ -842,6 +879,10 @@ components:
         status:
           type: string
           enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        reviewStatus:
+          $ref: "#/components/schemas/OrderReviewStatus"
+        flagReason:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -855,7 +896,7 @@ components:
 
     AdminOrderDetail:
       type: object
-      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt, items]
+      required: [id, orderNumber, totalAmount, logipickAmount, status, reviewStatus, createdAt, items]
       properties:
         id:
           type: integer
@@ -868,6 +909,10 @@ components:
         status:
           type: string
           enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        reviewStatus:
+          $ref: "#/components/schemas/OrderReviewStatus"
+        flagReason:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -889,7 +934,7 @@ components:
 
     Order:
       type: object
-      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt]
+      required: [id, orderNumber, totalAmount, logipickAmount, status, reviewStatus, createdAt]
       properties:
         id:
           type: integer
@@ -902,6 +947,10 @@ components:
         status:
           type: string
           enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        reviewStatus:
+          $ref: "#/components/schemas/OrderReviewStatus"
+        flagReason:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -922,7 +971,7 @@ components:
 
     OrderDetail:
       type: object
-      required: [id, orderNumber, totalAmount, logipickAmount, status, createdAt, items]
+      required: [id, orderNumber, totalAmount, logipickAmount, status, reviewStatus, createdAt, items]
       properties:
         id:
           type: integer
@@ -935,6 +984,11 @@ components:
         status:
           type: string
           enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        reviewStatus:
+          $ref: "#/components/schemas/OrderReviewStatus"
+        flagReason:
+          type: string
+          nullable: true
         createdAt:
           type: string
         updatedAt:
@@ -1006,6 +1060,14 @@ components:
         status:
           type: string
           enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+
+    OrderReviewInput:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE, REJECT]
 
     DashboardSummary:
       type: object

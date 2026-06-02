@@ -2,7 +2,7 @@ import { useGetAdminOrder, useUpdateAdminOrderStatus, getGetAdminOrderQueryKey, 
 import { useRoute, Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowLeft, Building2, User, Check, X } from "lucide-react";
+import { Loader2, ArrowLeft, Building2, User, Check, X, AlertTriangle, ShieldCheck } from "lucide-react";
 
 const FLOW = ["PENDING", "PURCHASING", "SHIPPING", "COMPLETED"] as const;
 const STATUS_LABEL: Record<string, string> = {
@@ -63,6 +63,7 @@ export default function AdminOrderDetail() {
 
   const isCancelled = order.status === "CANCELLED";
   const isCompleted = order.status === "COMPLETED";
+  const isFlagged = order.reviewStatus === "FLAGGED";
   const action = NEXT_ACTION[order.status];
   const currentIdx = FLOW.indexOf(order.status as (typeof FLOW)[number]);
 
@@ -109,10 +110,39 @@ export default function AdminOrderDetail() {
           )}
         </div>
 
+        {/* 이상 지출 검수 상태 */}
+        {isFlagged && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4" data-testid="banner-flagged">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-rose-700">이상 지출로 보류된 주문</p>
+                <p className="text-xs text-rose-600/90 mt-0.5">
+                  고객사 구매팀장의 검수 승인 전까지 구매를 진행할 수 없습니다.
+                </p>
+                {order.flagReason && (
+                  <p className="text-xs text-rose-700 mt-2 whitespace-pre-line bg-white/60 rounded-lg px-3 py-2">
+                    {order.flagReason}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        {order.reviewStatus === "APPROVED" && (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-start gap-2.5" data-testid="banner-approved">
+            <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-emerald-700">검수 승인된 주문</p>
+              <p className="text-xs text-emerald-600/90 mt-0.5">고객사 구매팀장이 정상 지출로 승인했습니다.</p>
+            </div>
+          </div>
+        )}
+
         {/* Action buttons */}
         {!isCancelled && !isCompleted && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-2.5">
-            {action && (
+            {action && !isFlagged && (
               <button
                 data-testid="button-advance"
                 onClick={() => changeStatus(action.next, `${action.label} 하시겠습니까?`)}
@@ -121,6 +151,9 @@ export default function AdminOrderDetail() {
               >
                 {updateStatus.isPending ? "처리 중..." : action.label}
               </button>
+            )}
+            {action && isFlagged && (
+              <p className="text-xs text-rose-500 text-center py-2">검수 승인 후 진행할 수 있습니다</p>
             )}
             <button
               data-testid="button-cancel"

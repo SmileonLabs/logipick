@@ -7,6 +7,7 @@
  */
 import type { AdminOrderCompany } from './adminOrderCompany';
 import type { AdminOrderStatus } from './adminOrderStatus';
+import type { OrderReviewStatus } from './orderReviewStatus';
 import type { OrderUser } from './orderUser';
 
 export interface AdminOrder {
@@ -15,6 +16,9 @@ export interface AdminOrder {
   totalAmount: number;
   logipickAmount: number;
   status: AdminOrderStatus;
+  reviewStatus: OrderReviewStatus;
+  /** @nullable */
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   company?: AdminOrderCompany | null;

@@ -73,6 +73,8 @@ function formatAdminOrder(
     totalAmount: parseFloat(o.totalAmount),
     logipickAmount: parseFloat(o.logipickAmount),
     status: o.status,
+    reviewStatus: o.reviewStatus,
+    flagReason: o.flagReason,
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
     company: company ? { id: company.id, name: company.name } : null,
@@ -217,48 +219,60 @@ router.patch("/admin/orders/:id/status", requireSuperAdmin, async (req, res) => 
   const { id } = paramsParsed.data;
   const { status } = bodyParsed.data;
 
-  const [order] = await db
-    .select()
-    .from(ordersTable)
-    .where(eq(ordersTable.id, id))
-    .limit(1);
+  try {
+    const updated = await db.transaction(async (tx) => {
+      // 주문 행 잠금(FOR UPDATE) → 동시 상태 변경 직렬화 (여신 중복 복원 방지).
+      const [order] = await tx
+        .select()
+        .from(ordersTable)
+        .where(eq(ordersTable.id, id))
+        .limit(1)
+        .for("update");
 
-  if (!order) {
-    res.status(404).json({ error: "주문을 찾을 수 없습니다" });
-    return;
-  }
+      if (!order) {
+        throw { httpStatus: 404, body: { error: "주문을 찾을 수 없습니다" } };
+      }
 
-  // CANCELLED is terminal — block further transitions to avoid repeated credit restores.
-  if (order.status === "CANCELLED") {
-    res.status(400).json({ error: "이미 취소된 주문은 상태를 변경할 수 없습니다" });
-    return;
-  }
+      // CANCELLED is terminal — block further transitions to avoid repeated credit restores.
+      if (order.status === "CANCELLED") {
+        throw { httpStatus: 400, body: { error: "이미 취소된 주문은 상태를 변경할 수 없습니다" } };
+      }
 
-  // If cancelling, restore the company's credit
-  if (status === "CANCELLED") {
-    const [company] = await db
-      .select()
-      .from(companiesTable)
-      .where(eq(companiesTable.id, order.companyId))
-      .limit(1);
-    if (company) {
-      const restored = (
-        parseFloat(company.availableCredit) + parseFloat(order.logipickAmount)
-      ).toFixed(2);
-      await db
-        .update(companiesTable)
-        .set({ availableCredit: restored, updatedAt: new Date() })
-        .where(eq(companiesTable.id, order.companyId));
+      // 이상 지출 보류(FLAGGED) 주문은 검수 승인 전 진행 불가 (취소는 허용).
+      if (order.reviewStatus === "FLAGGED" && status !== "CANCELLED") {
+        throw {
+          httpStatus: 400,
+          body: { error: "이상 지출로 보류된 주문입니다. 검수 승인 후 진행할 수 있습니다." },
+        };
+      }
+
+      // 취소 시 여신 복원 (상대 가산 — 잠금 + CANCELLED terminal 가드로 1회만 적용).
+      if (status === "CANCELLED") {
+        await tx
+          .update(companiesTable)
+          .set({
+            availableCredit: sql`${companiesTable.availableCredit} + ${parseFloat(order.logipickAmount)}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(companiesTable.id, order.companyId));
+      }
+
+      const [u] = await tx
+        .update(ordersTable)
+        .set({ status: status as any, updatedAt: new Date() })
+        .where(eq(ordersTable.id, id))
+        .returning();
+      return u;
+    });
+
+    res.json(formatAdminOrder(updated));
+  } catch (e: any) {
+    if (e && typeof e.httpStatus === "number") {
+      res.status(e.httpStatus).json(e.body);
+      return;
     }
+    throw e;
   }
-
-  const [updated] = await db
-    .update(ordersTable)
-    .set({ status: status as any, updatedAt: new Date() })
-    .where(eq(ordersTable.id, id))
-    .returning();
-
-  res.json(formatAdminOrder(updated));
 });
 
 // ── Catalog: Products ──

@@ -48,6 +48,7 @@ import type {
   Order,
   OrderDetail,
   OrderInput,
+  OrderReviewInput,
   OrderStatusUpdate,
   Product,
   ProductDetail,
@@ -889,6 +890,79 @@ export const useUpdateOrderStatus = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getReviewOrderUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/review`
+}
+
+/**
+ * FLAGGED 주문을 승인(APPROVE→APPROVED, 진행 가능) 또는 거절(REJECT→CANCELLED+여신 복원)
+ * @summary 이상 지출 보류 주문 검수 (구매팀장/관리자)
+ */
+export const reviewOrder = async (id: number,
+    orderReviewInput: OrderReviewInput, options?: RequestInit): Promise<Order> => {
+
+  return customFetch<Order>(getReviewOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      orderReviewInput,)
+  }
+);}
+
+
+
+
+export const getReviewOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewOrder>>, TError,{id: number;data: BodyType<OrderReviewInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewOrder>>, TError,{id: number;data: BodyType<OrderReviewInput>}, TContext> => {
+
+const mutationKey = ['reviewOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewOrder>>, {id: number;data: BodyType<OrderReviewInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewOrderMutationResult = NonNullable<Awaited<ReturnType<typeof reviewOrder>>>
+    export type ReviewOrderMutationBody = BodyType<OrderReviewInput>
+    export type ReviewOrderMutationError = ErrorType<void>
+
+    /**
+ * @summary 이상 지출 보류 주문 검수 (구매팀장/관리자)
+ */
+export const useReviewOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewOrder>>, TError,{id: number;data: BodyType<OrderReviewInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewOrder>>,
+        TError,
+        {id: number;data: BodyType<OrderReviewInput>},
+        TContext
+      > => {
+      return useMutation(getReviewOrderMutationOptions(options));
     }
 
 export const getGetMonthlyStatementUrl = (params: GetMonthlyStatementParams,) => {

@@ -5,6 +5,7 @@
  * 로지픽(Logipick) B2B 구매대행 서비스 API
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderReviewStatus } from './orderReviewStatus';
 import type { OrderStatus } from './orderStatus';
 import type { OrderUser } from './orderUser';
 
@@ -14,6 +15,9 @@ export interface Order {
   totalAmount: number;
   logipickAmount: number;
   status: OrderStatus;
+  reviewStatus: OrderReviewStatus;
+  /** @nullable */
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   user?: OrderUser;

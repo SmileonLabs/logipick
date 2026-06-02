@@ -74,6 +74,18 @@ export type AdminOrderCompany = {
   name: string;
 } | null;
 
+/**
+ * 이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)
+ */
+export type OrderReviewStatus = typeof OrderReviewStatus[keyof typeof OrderReviewStatus];
+
+
+export const OrderReviewStatus = {
+  NORMAL: 'NORMAL',
+  FLAGGED: 'FLAGGED',
+  APPROVED: 'APPROVED',
+} as const;
+
 export type AdminOrderStatus = typeof AdminOrderStatus[keyof typeof AdminOrderStatus];
 
 
@@ -97,6 +109,9 @@ export interface AdminOrder {
   totalAmount: number;
   logipickAmount: number;
   status: AdminOrderStatus;
+  reviewStatus: OrderReviewStatus;
+  /** @nullable */
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   company?: AdminOrderCompany | null;
@@ -142,6 +157,9 @@ export interface AdminOrderDetail {
   totalAmount: number;
   logipickAmount: number;
   status: AdminOrderDetailStatus;
+  reviewStatus: OrderReviewStatus;
+  /** @nullable */
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   company?: AdminOrderCompany | null;
@@ -167,6 +185,9 @@ export interface Order {
   totalAmount: number;
   logipickAmount: number;
   status: OrderStatus;
+  reviewStatus: OrderReviewStatus;
+  /** @nullable */
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   user?: OrderUser;
@@ -189,6 +210,8 @@ export interface OrderDetail {
   totalAmount: number;
   logipickAmount: number;
   status: OrderDetailStatus;
+  reviewStatus: OrderReviewStatus;
+  flagReason?: string | null;
   createdAt: string;
   updatedAt?: string;
   user?: OrderUser;
@@ -230,6 +253,18 @@ export const OrderStatusUpdateStatus = {
 
 export interface OrderStatusUpdate {
   status: OrderStatusUpdateStatus;
+}
+
+export type OrderReviewInputDecision = typeof OrderReviewInputDecision[keyof typeof OrderReviewInputDecision];
+
+
+export const OrderReviewInputDecision = {
+  APPROVE: 'APPROVE',
+  REJECT: 'REJECT',
+} as const;
+
+export interface OrderReviewInput {
+  decision: OrderReviewInputDecision;
 }
 
 export interface DashboardSummary {

@@ -81,6 +81,39 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
 }
 
+// 구매팀장(ADMIN) 또는 로지픽 운영자(SUPER_ADMIN)만 통과. 이상 지출 보류 주문 검수에 사용.
+export async function requireCompanyManager(req: Request, res: Response, next: NextFunction) {
+  const session = parseSession(req.cookies?.[SESSION_COOKIE]);
+  if (!session) {
+    res.status(401).json({ error: "인증이 필요합니다" });
+    return;
+  }
+
+  try {
+    const [user] = await db
+      .select({ id: usersTable.id, companyId: usersTable.companyId, role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, session.userId))
+      .limit(1);
+
+    if (!user) {
+      res.status(401).json({ error: "인증이 필요합니다" });
+      return;
+    }
+
+    if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
+      res.status(403).json({ error: "검수 권한이 필요합니다 (구매팀장/관리자 전용)" });
+      return;
+    }
+
+    req.sessionUserId = user.id;
+    req.sessionCompanyId = user.companyId;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
   const session = parseSession(req.cookies?.[SESSION_COOKIE]);
   if (!session) {

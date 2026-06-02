@@ -104,6 +104,8 @@ export const GetRecentOrdersResponseItem = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "user": zod.object({
@@ -129,6 +131,8 @@ export const ListOrdersResponseItem = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "user": zod.object({
@@ -169,6 +173,8 @@ export const GetOrderResponse = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "user": zod.object({
@@ -207,6 +213,38 @@ export const UpdateOrderStatusResponse = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "user": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string()
+}).optional()
+})
+
+
+/**
+ * FLAGGED 주문을 승인(APPROVE→APPROVED, 진행 가능) 또는 거절(REJECT→CANCELLED+여신 복원)
+ * @summary 이상 지출 보류 주문 검수 (구매팀장/관리자)
+ */
+export const ReviewOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ReviewOrderBody = zod.object({
+  "decision": zod.enum(['APPROVE', 'REJECT'])
+})
+
+export const ReviewOrderResponse = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "totalAmount": zod.number(),
+  "logipickAmount": zod.number(),
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "user": zod.object({
@@ -236,6 +274,8 @@ export const GetMonthlyStatementResponse = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "user": zod.object({
@@ -785,6 +825,8 @@ export const ListAdminOrdersResponseItem = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "company": zod.object({
@@ -813,6 +855,8 @@ export const GetAdminOrderResponse = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "company": zod.object({
@@ -864,6 +908,8 @@ export const UpdateAdminOrderStatusResponse = zod.object({
   "totalAmount": zod.number(),
   "logipickAmount": zod.number(),
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string().optional(),
   "company": zod.object({

@@ -6,7 +6,7 @@ import {
 } from "@workspace/api-client-react";
 import { Link, useSearch, useLocation } from "wouter";
 import { useState } from "react";
-import { Loader2, ChevronRight, Package } from "lucide-react";
+import { Loader2, ChevronRight, Package, AlertTriangle } from "lucide-react";
 
 const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {
   PENDING: { label: "승인대기", dot: "bg-amber-500", text: "text-amber-600" },
@@ -114,6 +114,11 @@ export default function AdminOrders() {
                 <div className="flex items-center gap-2 px-4 pt-3">
                   <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
                   <span className={`text-xs font-semibold ${meta.text}`}>{meta.label}</span>
+                  {o.reviewStatus === "FLAGGED" && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">
+                      <AlertTriangle className="w-3 h-3" /> 이상 지출
+                    </span>
+                  )}
                   <span className="text-xs text-gray-400 ml-auto">{formatDate(o.createdAt)}</span>
                 </div>
                 <div className="px-4 py-3 flex items-center justify-between">

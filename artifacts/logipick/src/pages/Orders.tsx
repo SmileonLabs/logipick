@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useListOrders, getListOrdersQueryKey, ListOrdersStatus } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronRight, Package } from "lucide-react";
+import { ChevronRight, Package, AlertTriangle, ShieldCheck } from "lucide-react";
 
 const STATUSES: { value: ListOrdersStatus | undefined; label: string }[] = [
   { value: undefined, label: "전체" },
@@ -112,6 +112,18 @@ export default function OrdersPage() {
                     <p className="text-sm text-gray-700">
                       상품 구매 대행 · {order.user?.name ?? "-"}
                     </p>
+                    {order.reviewStatus === "FLAGGED" && (
+                      <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">
+                        <AlertTriangle className="w-3 h-3" />
+                        이상 지출 보류
+                      </span>
+                    )}
+                    {order.reviewStatus === "APPROVED" && (
+                      <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
+                        <ShieldCheck className="w-3 h-3" />
+                        검수 승인
+                      </span>
+                    )}
                     <p className="text-base font-bold text-gray-900 mt-1">{formatWon(order.logipickAmount)}</p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
