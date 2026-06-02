@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, productsTable, categoriesTable, type ProductSource, type ProductOption } from "@workspace/db";
+import { db, productsTable, categoriesTable, type ProductSource, type ProductOption, type ProductSpec } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../lib/session";
 import { calculateLogipickPrice } from "../lib/margin";
@@ -43,6 +43,7 @@ async function upsertImportedProduct(input: {
   imageUrl: string;
   images: string[];
   options: ProductOption[];
+  specs: ProductSpec[];
   source: ProductSource;
   externalUrl: string;
   brand: string | null;
@@ -62,6 +63,7 @@ async function upsertImportedProduct(input: {
       imageUrl: input.imageUrl,
       images: input.images,
       options: input.options,
+      specs: input.specs,
       source: input.source,
       externalUrl: input.externalUrl,
       brand: input.brand,
@@ -79,6 +81,7 @@ async function upsertImportedProduct(input: {
         imageUrl: input.imageUrl,
         images: input.images,
         options: input.options,
+        specs: input.specs,
         source: input.source,
         brand: input.brand,
         description: input.description,
@@ -134,6 +137,25 @@ function cleanOptions(raw: unknown): ProductOption[] {
   return out;
 }
 
+// 필수 표기 정보 정규화: label(1~80자) + value(1~600자) trim, label 중복 제거, 최대 60개 (외부 입력 방어).
+function cleanSpecs(raw: unknown): ProductSpec[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProductSpec[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const labelRaw = (item as { label?: unknown }).label;
+    const valueRaw = (item as { value?: unknown }).value;
+    if (typeof labelRaw !== "string" || typeof valueRaw !== "string") continue;
+    const label = labelRaw.replace(/\s+/g, " ").trim().slice(0, 80);
+    const value = valueRaw.replace(/\s+/g, " ").trim().slice(0, 600);
+    if (!label || !value || label === value) continue;
+    if (out.some((s) => s.label === label)) continue;
+    out.push({ label, value });
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
 // 이미지 URL 목록 정규화: http(s)만, 중복 제거, 길이/개수 제한 (외부 입력 방어).
 function cleanImages(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -170,6 +192,7 @@ router.post("/products/extract", requireAuth, async (req, res) => {
       imageUrl: product.imageUrl,
       images: product.images,
       options: product.options,
+      specs: [],
       optionInfo: optionInfo || null,
       brand: product.brand,
       description: product.description,
@@ -195,7 +218,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     return;
   }
 
-  const { productName, originalPrice, imageUrl, images, options, source, url, optionInfo, brand, description, rating, reviewCount } =
+  const { productName, originalPrice, imageUrl, images, options, specs, source, url, optionInfo, brand, description, rating, reviewCount } =
     parsed.data;
 
   const detected = detectSource(url);
@@ -210,6 +233,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
 
   const cleanImageList = cleanImages(images);
   const cleanOptionList = cleanOptions(options);
+  const cleanSpecList = cleanSpecs(specs);
   const validPrimary =
     typeof imageUrl === "string" && /^https?:\/\//.test(imageUrl.trim()) && imageUrl.trim().length <= 2000
       ? imageUrl.trim()
@@ -227,6 +251,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     imageUrl: normalizedImageUrl,
     images: cleanImageList,
     options: cleanOptionList,
+    specs: cleanSpecList,
     source: detected,
     externalUrl: url,
     brand: cleanBrand,
@@ -246,6 +271,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     imageUrl: normalizedImageUrl,
     images: cleanImageList,
     options: cleanOptionList,
+    specs: cleanSpecList,
     optionInfo: optionInfo ?? null,
     brand: cleanBrand,
     description: cleanDescription,

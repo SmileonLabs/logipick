@@ -41,6 +41,7 @@ function serializeAdminProduct(p: typeof productsTable.$inferSelect, categoryNam
     imageUrl: p.imageUrl,
     images: p.images ?? [],
     options: p.options ?? [],
+    specs: p.specs ?? [],
     source: p.source,
     externalUrl: p.externalUrl,
     rating: parseFloat(p.rating),

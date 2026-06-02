@@ -213,6 +213,27 @@ export default function ProductDetailPage() {
           </div>
         )}
 
+        {/* 필수 표기 정보 (spec table) */}
+        {product.specs && product.specs.length > 0 && (
+          <div className="px-4 sm:px-6 pt-8" data-testid="section-specs">
+            <h2 className="text-lg font-bold text-gray-900 mb-3">필수 표기 정보</h2>
+            <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+              <table className="w-full text-sm">
+                <tbody>
+                  {product.specs.map((sp, i) => (
+                    <tr key={i} className="border-b border-gray-50 last:border-0">
+                      <th className="bg-gray-50 text-left font-medium text-gray-600 align-top px-4 py-3 w-28 sm:w-44">
+                        {sp.label}
+                      </th>
+                      <td className="text-gray-800 px-4 py-3 align-top whitespace-pre-line break-words">{sp.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* Related */}
         {product.related.length > 0 && (
           <div className="px-4 sm:px-6 pt-8">

@@ -54,8 +54,16 @@ var orow=document.querySelectorAll('[class*="option" i] li,[role="option"],[clas
 for(var ri=0;ri<orow.length&&opts.length<50;ri++){var el=orow[ri];if(el.querySelector&&el.querySelector('li'))continue;var rt2=el.textContent||'';var rp=pnum(rt2);if(!rp)continue;addOpt(vlabel(rt2)||rt2,rp)}
 }catch(e){}
 opts=opts.slice(0,50);
+var specs=[];
+function aspec(la,va){la=tnorm(la);va=tnorm(va);if(!la||!va||la===va)return;if(la.length>80)return;for(var i=0;i<specs.length;i++){if(specs[i].label===la)return}specs.push({label:la,value:va.slice(0,600)})}
+try{
+var SK=/품목|제품명|중량|용량|매수|크기|제조연월|제조국|제조사|수입자|원산지|소재|성분|재질|주의사항|품질보증|효과|효능|사용기한|구성|색상|모델|인증|용도|규격|단위|보관|화학물질|전화번호|상담/;
+var tbs=document.querySelectorAll('table');
+for(var ti2=0;ti2<tbs.length&&specs.length<60;ti2++){var tb=tbs[ti2];if(!SK.test(tnorm(tb.textContent)))continue;var trs2=tb.querySelectorAll('tr');for(var tj=0;tj<trs2.length&&specs.length<60;tj++){var cs=trs2[tj].querySelectorAll('th,td');for(var cj=0;cj+1<cs.length;cj+=2){var la=tnorm(cs[cj].textContent);var va=tnorm(cs[cj+1].textContent);if(!la||!va)continue;if(SK.test(la)||la.length<=22)aspec(la,va)}}}
+}catch(e){}
+specs=specs.slice(0,60);
 var im=imgs[0]||m('og:image')||'';
-var pl={productName:n,originalPrice:pr,imageUrl:im,images:imgs,options:opts,source:src,url:location.href,brand:br,description:ds,rating:(rt!=null&&!isNaN(rt))?rt:null,reviewCount:(rc!=null&&!isNaN(rc))?rc:null};
+var pl={productName:n,originalPrice:pr,imageUrl:im,images:imgs,options:opts,specs:specs,source:src,url:location.href,brand:br,description:ds,rating:(rt!=null&&!isNaN(rt))?rt:null,reviewCount:(rc!=null&&!isNaN(rc))?rc:null};
 var dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
 window.open(IMPORT_URL+'#data='+encodeURIComponent(dt),'_blank')
 };

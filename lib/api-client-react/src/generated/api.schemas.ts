@@ -270,6 +270,11 @@ export interface ProductOption {
   price: number;
 }
 
+export interface ProductSpec {
+  label: string;
+  value: string;
+}
+
 export interface ImportProductInput {
   /** @minLength 1 */
   productName: string;
@@ -279,6 +284,7 @@ export interface ImportProductInput {
   imageUrl?: string | null;
   images?: string[];
   options?: ProductOption[];
+  specs?: ProductSpec[];
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;
@@ -310,6 +316,7 @@ export interface ExtractedProduct {
   imageUrl: string;
   images?: string[];
   options?: ProductOption[];
+  specs?: ProductSpec[];
   /** @nullable */
   optionInfo?: string | null;
   /** @nullable */
@@ -356,6 +363,7 @@ export interface Product {
   imageUrl: string;
   images?: string[];
   options?: ProductOption[];
+  specs?: ProductSpec[];
   source: ProductSource;
   externalUrl: string;
   rating: number;

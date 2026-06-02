@@ -9,6 +9,9 @@ export type ProductSource = (typeof productSourceEnum)[number];
 // 구매 옵션(수량/용량 변형). label=옵션명, price=옵션 실제 가격(원).
 export type ProductOption = { label: string; price: number };
 
+// 필수 표기 정보(상품상세 스펙 표). label=항목명, value=내용.
+export type ProductSpec = { label: string; value: string };
+
 export const categoriesTable = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -28,6 +31,7 @@ export const productsTable = pgTable("products", {
   imageUrl: text("image_url").notNull(),
   images: text("images").array().notNull().default(sql`'{}'::text[]`),
   options: jsonb("options").$type<ProductOption[]>().notNull().default(sql`'[]'::jsonb`),
+  specs: jsonb("specs").$type<ProductSpec[]>().notNull().default(sql`'[]'::jsonb`),
   source: text("source").$type<ProductSource>().notNull(),
   externalUrl: text("external_url").notNull().unique(),
   rating: numeric("rating", { precision: 2, scale: 1 }).notNull().default("0"),

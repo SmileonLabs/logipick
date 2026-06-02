@@ -33,6 +33,7 @@ type Preview = {
   imageUrl: string | null;
   images: string[];
   options: { label: string; price: number }[];
+  specs: { label: string; value: string }[];
   url: string;
   brand: string | null;
   description: string | null;
@@ -100,6 +101,7 @@ export default function ImportPage() {
       imageUrl: e.imageUrl ?? null,
       images: e.images ?? [],
       options: e.options ?? [],
+      specs: e.specs ?? [],
       url,
       brand: e.brand ?? null,
       description: e.description ?? null,
@@ -151,6 +153,17 @@ export default function ImportPage() {
             )
             .map((o) => ({ label: o.label, price: Number((o as { price?: unknown }).price) || 0 }))
         : [];
+      const specs = Array.isArray(d.specs)
+        ? d.specs
+            .filter(
+              (sp): sp is { label: string; value: string } =>
+                !!sp &&
+                typeof sp === "object" &&
+                typeof (sp as { label?: unknown }).label === "string" &&
+                typeof (sp as { value?: unknown }).value === "string",
+            )
+            .map((sp) => ({ label: sp.label, value: sp.value }))
+        : [];
       const brand = typeof d.brand === "string" ? d.brand : null;
       const description = typeof d.description === "string" ? d.description : null;
       const rating =
@@ -167,7 +180,7 @@ export default function ImportPage() {
         return;
       }
       importData.mutate(
-        { data: { productName, originalPrice, imageUrl, images, options, source, url, brand, description, rating, reviewCount } },
+        { data: { productName, originalPrice, imageUrl, images, options, specs, source, url, brand, description, rating, reviewCount } },
         {
           onSuccess: (data) => setPreviewFromExtracted(data, url),
           onError: () => setError("상품 가져오기에 실패했습니다. 다시 시도해주세요."),
@@ -330,6 +343,20 @@ export default function ImportPage() {
                       <span className="text-sm text-gray-800 line-clamp-1">{opt.label}</span>
                       <span className="text-sm font-bold text-gray-900 shrink-0">{formatWon(Math.ceil(opt.price * 1.05))}</span>
                     </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {preview.specs.length > 0 && (
+              <div className="border-t border-gray-50 px-4 py-3" data-testid="section-import-specs">
+                <span className="text-xs text-gray-500 mb-2 block">필수 표기 정보</span>
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                  {preview.specs.map((sp, i) => (
+                    <div key={i} className="flex gap-2 text-xs">
+                      <span className="text-gray-500 shrink-0 w-24 break-words">{sp.label}</span>
+                      <span className="text-gray-800 break-words">{sp.value}</span>
+                    </div>
                   ))}
                 </div>
               </div>

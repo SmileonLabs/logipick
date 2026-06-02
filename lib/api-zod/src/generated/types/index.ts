@@ -57,5 +57,6 @@ export * from './productDetail';
 export * from './productExtractInput';
 export * from './productOption';
 export * from './productSource';
+export * from './productSpec';
 export * from './userWithCompany';
 export * from './userWithCompanyRole';

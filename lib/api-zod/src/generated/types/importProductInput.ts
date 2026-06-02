@@ -7,6 +7,7 @@
  */
 import type { ImportProductInputSource } from './importProductInputSource';
 import type { ProductOption } from './productOption';
+import type { ProductSpec } from './productSpec';
 
 export interface ImportProductInput {
   /** @minLength 1 */
@@ -17,6 +18,7 @@ export interface ImportProductInput {
   imageUrl?: string | null;
   images?: string[];
   options?: ProductOption[];
+  specs?: ProductSpec[];
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;

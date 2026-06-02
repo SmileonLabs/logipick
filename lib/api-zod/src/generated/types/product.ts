@@ -7,6 +7,7 @@
  */
 import type { ProductOption } from './productOption';
 import type { ProductSource } from './productSource';
+import type { ProductSpec } from './productSpec';
 
 export interface Product {
   id: number;
@@ -25,6 +26,7 @@ export interface Product {
   imageUrl: string;
   images?: string[];
   options?: ProductOption[];
+  specs?: ProductSpec[];
   source: ProductSource;
   externalUrl: string;
   rating: number;

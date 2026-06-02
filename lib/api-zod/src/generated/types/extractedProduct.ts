@@ -7,6 +7,7 @@
  */
 import type { ExtractedProductSource } from './extractedProductSource';
 import type { ProductOption } from './productOption';
+import type { ProductSpec } from './productSpec';
 
 export interface ExtractedProduct {
   /** @nullable */
@@ -18,6 +19,7 @@ export interface ExtractedProduct {
   imageUrl: string;
   images?: string[];
   options?: ProductOption[];
+  specs?: ProductSpec[];
   /** @nullable */
   optionInfo?: string | null;
   /** @nullable */

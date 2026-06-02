@@ -1076,6 +1076,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductOption"
+        specs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSpec"
         source:
           type: string
           enum: [COUPANG, NAVER]
@@ -1117,6 +1121,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductOption"
+        specs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSpec"
         optionInfo:
           type: ["string", "null"]
         brand:
@@ -1136,6 +1144,15 @@ components:
           type: string
         price:
           type: number
+
+    ProductSpec:
+      type: object
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: string
 
     Category:
       type: object
@@ -1184,6 +1201,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductOption"
+        specs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSpec"
         source:
           type: string
           enum: [COUPANG, NAVER]
