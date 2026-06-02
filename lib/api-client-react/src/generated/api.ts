@@ -29,6 +29,8 @@ import type {
   AdminProduct,
   AdminProductInput,
   AdminStats,
+  AgentProposal,
+  ApproveProposalResult,
   AuthResponse,
   Category,
   ChangePasswordInput,
@@ -58,6 +60,7 @@ import type {
   ProductAlternativesResponse,
   ProductDetail,
   ProductExtractInput,
+  RunAgentResult,
   SearchSourcingParams,
   SourceOrderItemInput,
   SourcingMarginReport,
@@ -3471,4 +3474,294 @@ export function useGetSourcingMarginReport<TData = Awaited<ReturnType<typeof get
 
 
 
+
+export const getGetAgentProposalsUrl = () => {
+
+
+
+
+  return `/api/agent/proposals`
+}
+
+/**
+ * 회사의 재주문 제안 목록. PROPOSED(대기) 우선, 그다음 최신순.
+ * @summary AI 구매 사원 제안 목록 (구매팀장)
+ */
+export const getAgentProposals = async ( options?: RequestInit): Promise<AgentProposal[]> => {
+
+  return customFetch<AgentProposal[]>(getGetAgentProposalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAgentProposalsQueryKey = () => {
+    return [
+    `/api/agent/proposals`
+    ] as const;
+    }
+
+
+export const getGetAgentProposalsQueryOptions = <TData = Awaited<ReturnType<typeof getAgentProposals>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentProposals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAgentProposalsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAgentProposals>>> = ({ signal }) => getAgentProposals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAgentProposals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAgentProposalsQueryResult = NonNullable<Awaited<ReturnType<typeof getAgentProposals>>>
+export type GetAgentProposalsQueryError = ErrorType<void>
+
+
+/**
+ * @summary AI 구매 사원 제안 목록 (구매팀장)
+ */
+
+export function useGetAgentProposals<TData = Awaited<ReturnType<typeof getAgentProposals>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAgentProposals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAgentProposalsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRunAgentUrl = () => {
+
+
+
+
+  return `/api/agent/run`
+}
+
+/**
+ * 회사 주문 이력을 결정론적으로 분석해 곧 소진될 반복구매 상품의 재주문 제안을 생성. 이미 대기 중인 동일 상품 제안은 건너뜀(자동 발주 없음).
+ * @summary 지금 점검 — 재주문 후보 분석·제안 생성 (구매팀장)
+ */
+export const runAgent = async ( options?: RequestInit): Promise<RunAgentResult> => {
+
+  return customFetch<RunAgentResult>(getRunAgentUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRunAgentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAgent>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runAgent>>, TError,void, TContext> => {
+
+const mutationKey = ['runAgent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runAgent>>, void> = () => {
+
+
+          return  runAgent(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunAgentMutationResult = NonNullable<Awaited<ReturnType<typeof runAgent>>>
+
+    export type RunAgentMutationError = ErrorType<void>
+
+    /**
+ * @summary 지금 점검 — 재주문 후보 분석·제안 생성 (구매팀장)
+ */
+export const useRunAgent = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAgent>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof runAgent>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRunAgentMutationOptions(options));
+    }
+
+export const getApproveAgentProposalUrl = (id: number,) => {
+
+
+
+
+  return `/api/agent/proposals/${id}/approve`
+}
+
+/**
+ * 제안을 승인하면 기존 여신·5% 마진 로직으로 주문을 생성하고 제안을 APPROVED로 표시. 여신 한도 초과 시 400.
+ * @summary 제안 승인 → 즉시 발주 (구매팀장)
+ */
+export const approveAgentProposal = async (id: number, options?: RequestInit): Promise<ApproveProposalResult> => {
+
+  return customFetch<ApproveProposalResult>(getApproveAgentProposalUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getApproveAgentProposalMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAgentProposal>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveAgentProposal>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['approveAgentProposal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveAgentProposal>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveAgentProposal(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveAgentProposalMutationResult = NonNullable<Awaited<ReturnType<typeof approveAgentProposal>>>
+
+    export type ApproveAgentProposalMutationError = ErrorType<void>
+
+    /**
+ * @summary 제안 승인 → 즉시 발주 (구매팀장)
+ */
+export const useApproveAgentProposal = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAgentProposal>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveAgentProposal>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getApproveAgentProposalMutationOptions(options));
+    }
+
+export const getDismissAgentProposalUrl = (id: number,) => {
+
+
+
+
+  return `/api/agent/proposals/${id}/dismiss`
+}
+
+/**
+ * @summary 제안 반려 (구매팀장)
+ */
+export const dismissAgentProposal = async (id: number, options?: RequestInit): Promise<AgentProposal> => {
+
+  return customFetch<AgentProposal>(getDismissAgentProposalUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getDismissAgentProposalMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dismissAgentProposal>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof dismissAgentProposal>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['dismissAgentProposal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof dismissAgentProposal>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  dismissAgentProposal(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DismissAgentProposalMutationResult = NonNullable<Awaited<ReturnType<typeof dismissAgentProposal>>>
+
+    export type DismissAgentProposalMutationError = ErrorType<void>
+
+    /**
+ * @summary 제안 반려 (구매팀장)
+ */
+export const useDismissAgentProposal = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dismissAgentProposal>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof dismissAgentProposal>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDismissAgentProposalMutationOptions(options));
+    }
 

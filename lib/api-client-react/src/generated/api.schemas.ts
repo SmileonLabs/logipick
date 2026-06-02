@@ -86,10 +86,93 @@ export const OrderReviewStatus = {
   APPROVED: 'APPROVED',
 } as const;
 
-export type AdminOrderStatus = typeof AdminOrderStatus[keyof typeof AdminOrderStatus];
+export type AgentProposalMetaUrgency = typeof AgentProposalMetaUrgency[keyof typeof AgentProposalMetaUrgency];
 
 
-export const AdminOrderStatus = {
+export const AgentProposalMetaUrgency = {
+  OVERDUE: 'OVERDUE',
+  DUE_SOON: 'DUE_SOON',
+} as const;
+
+/**
+ * 재주문 제안 근거 (결정론적 분석 수치 스냅샷)
+ */
+export interface AgentProposalMeta {
+  /** 평균 구매 주기(일) */
+  cadenceDays: number;
+  /** 마지막 구매 후 경과일 */
+  daysSinceLast: number;
+  lastPurchaseAt: string;
+  /** 소진 예상일 */
+  predictedRunoutAt: string;
+  /** 과거 구매 횟수 */
+  buys: number;
+  urgency: AgentProposalMetaUrgency;
+}
+
+export type AgentProposalType = typeof AgentProposalType[keyof typeof AgentProposalType];
+
+
+export const AgentProposalType = {
+  REORDER: 'REORDER',
+} as const;
+
+export type AgentProposalStatus = typeof AgentProposalStatus[keyof typeof AgentProposalStatus];
+
+
+export const AgentProposalStatus = {
+  PROPOSED: 'PROPOSED',
+  APPROVED: 'APPROVED',
+  DISMISSED: 'DISMISSED',
+} as const;
+
+export type AgentProposalSource = typeof AgentProposalSource[keyof typeof AgentProposalSource];
+
+
+export const AgentProposalSource = {
+  COUPANG: 'COUPANG',
+  NAVER: 'NAVER',
+} as const;
+
+export interface AgentProposal {
+  id: number;
+  companyId: number;
+  type: AgentProposalType;
+  status: AgentProposalStatus;
+  title: string;
+  /** AI가 생성한 재주문 결의서 문장 */
+  reasoning: string;
+  productName: string;
+  source: AgentProposalSource;
+  originalUrl: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  quantity: number;
+  /** 단가(원가) */
+  unitPrice: number;
+  /** 고객 결제 예상 총액 (5% 마진 포함) */
+  estimatedTotal: number;
+  meta?: AgentProposalMeta | null;
+  /** @nullable */
+  linkedOrderId?: number | null;
+  /** @nullable */
+  decidedAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface RunAgentResult {
+  created: AgentProposal[];
+  /** 이미 대기 중이라 건너뛴 제안 수 */
+  skipped: number;
+  /** 분석으로 찾은 재주문 후보 수 */
+  candidatesFound: number;
+}
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
   PENDING: 'PENDING',
   PURCHASING: 'PURCHASING',
   SHIPPING: 'SHIPPING',
@@ -102,6 +185,36 @@ export interface OrderUser {
   name: string;
   email: string;
 }
+
+export interface Order {
+  id: number;
+  orderNumber: string;
+  totalAmount: number;
+  logipickAmount: number;
+  status: OrderStatus;
+  reviewStatus: OrderReviewStatus;
+  /** @nullable */
+  flagReason?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  user?: OrderUser;
+}
+
+export interface ApproveProposalResult {
+  proposal: AgentProposal;
+  order: Order;
+}
+
+export type AdminOrderStatus = typeof AdminOrderStatus[keyof typeof AdminOrderStatus];
+
+
+export const AdminOrderStatus = {
+  PENDING: 'PENDING',
+  PURCHASING: 'PURCHASING',
+  SHIPPING: 'SHIPPING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
 
 export interface AdminOrder {
   id: number;
@@ -179,31 +292,6 @@ export interface AdminOrderDetail {
   user?: OrderUser | null;
   companyDetail?: Company | null;
   items: AdminOrderItem[];
-}
-
-export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
-
-
-export const OrderStatus = {
-  PENDING: 'PENDING',
-  PURCHASING: 'PURCHASING',
-  SHIPPING: 'SHIPPING',
-  COMPLETED: 'COMPLETED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface Order {
-  id: number;
-  orderNumber: string;
-  totalAmount: number;
-  logipickAmount: number;
-  status: OrderStatus;
-  reviewStatus: OrderReviewStatus;
-  /** @nullable */
-  flagReason?: string | null;
-  createdAt: string;
-  updatedAt?: string;
-  user?: OrderUser;
 }
 
 export type OrderDetailStatus = typeof OrderDetailStatus[keyof typeof OrderDetailStatus];

@@ -984,6 +984,91 @@ paths:
         "403":
           description: 권한 없음
 
+  /agent/proposals:
+    get:
+      operationId: getAgentProposals
+      tags: [agent]
+      summary: AI 구매 사원 제안 목록 (구매팀장)
+      description: 회사의 재주문 제안 목록. PROPOSED(대기) 우선, 그다음 최신순.
+      responses:
+        "200":
+          description: 제안 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentProposal"
+        "403":
+          description: 권한 없음
+
+  /agent/run:
+    post:
+      operationId: runAgent
+      tags: [agent]
+      summary: 지금 점검 — 재주문 후보 분석·제안 생성 (구매팀장)
+      description: 회사 주문 이력을 결정론적으로 분석해 곧 소진될 반복구매 상품의 재주문 제안을 생성. 이미 대기 중인 동일 상품 제안은 건너뜀(자동 발주 없음).
+      responses:
+        "200":
+          description: 점검 결과
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunAgentResult"
+        "403":
+          description: 권한 없음
+
+  /agent/proposals/{id}/approve:
+    post:
+      operationId: approveAgentProposal
+      tags: [agent]
+      summary: 제안 승인 → 즉시 발주 (구매팀장)
+      description: 제안을 승인하면 기존 여신·5% 마진 로직으로 주문을 생성하고 제안을 APPROVED로 표시. 여신 한도 초과 시 400.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "201":
+          description: 발주 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApproveProposalResult"
+        "400":
+          description: 여신 한도 초과 또는 이미 처리된 제안
+        "403":
+          description: 권한 없음
+        "404":
+          description: 제안을 찾을 수 없음
+
+  /agent/proposals/{id}/dismiss:
+    post:
+      operationId: dismissAgentProposal
+      tags: [agent]
+      summary: 제안 반려 (구매팀장)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: 반려된 제안
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentProposal"
+        "403":
+          description: 권한 없음
+        "404":
+          description: 처리할 제안을 찾을 수 없음
+
 components:
   schemas:
     HealthStatus:
@@ -1095,6 +1180,103 @@ components:
       type: string
       description: 이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)
       enum: [NORMAL, FLAGGED, APPROVED]
+
+    AgentProposalMeta:
+      type: object
+      description: 재주문 제안 근거 (결정론적 분석 수치 스냅샷)
+      required: [cadenceDays, daysSinceLast, lastPurchaseAt, predictedRunoutAt, buys, urgency]
+      properties:
+        cadenceDays:
+          type: integer
+          description: 평균 구매 주기(일)
+        daysSinceLast:
+          type: integer
+          description: 마지막 구매 후 경과일
+        lastPurchaseAt:
+          type: string
+        predictedRunoutAt:
+          type: string
+          description: 소진 예상일
+        buys:
+          type: integer
+          description: 과거 구매 횟수
+        urgency:
+          type: string
+          enum: [OVERDUE, DUE_SOON]
+
+    AgentProposal:
+      type: object
+      required:
+        [id, companyId, type, status, title, reasoning, productName, source, originalUrl, quantity, unitPrice, estimatedTotal, createdAt]
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        type:
+          type: string
+          enum: [REORDER]
+        status:
+          type: string
+          enum: [PROPOSED, APPROVED, DISMISSED]
+        title:
+          type: string
+        reasoning:
+          type: string
+          description: AI가 생성한 재주문 결의서 문장
+        productName:
+          type: string
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        originalUrl:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+          description: 단가(원가)
+        estimatedTotal:
+          type: number
+          description: 고객 결제 예상 총액 (5% 마진 포함)
+        meta:
+          oneOf:
+            - $ref: "#/components/schemas/AgentProposalMeta"
+            - type: "null"
+        linkedOrderId:
+          type: ["integer", "null"]
+        decidedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    RunAgentResult:
+      type: object
+      required: [created, skipped, candidatesFound]
+      properties:
+        created:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentProposal"
+        skipped:
+          type: integer
+          description: 이미 대기 중이라 건너뛴 제안 수
+        candidatesFound:
+          type: integer
+          description: 분석으로 찾은 재주문 후보 수
+
+    ApproveProposalResult:
+      type: object
+      required: [proposal, order]
+      properties:
+        proposal:
+          $ref: "#/components/schemas/AgentProposal"
+        order:
+          $ref: "#/components/schemas/Order"
 
     AdminOrder:
       type: object

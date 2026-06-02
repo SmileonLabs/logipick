@@ -2,8 +2,7 @@ import { Router } from "express";
 import { db, ordersTable, orderItemsTable, companiesTable, usersTable } from "@workspace/db";
 import { eq, and, sql, gte, lte } from "drizzle-orm";
 import { requireAuth, requireCompanyManager } from "../lib/session";
-import { calculateLogipickPrice, calculateOrderLogipickTotal, calculateOrderOriginalTotal } from "../lib/margin";
-import { generateOrderNumber } from "../lib/orderNumber";
+import { createOrderAtomic } from "../lib/order";
 import { classifySpending } from "../lib/ai";
 import { CreateOrderBody, UpdateOrderStatusBody, UpdateOrderStatusParams, ReviewOrderBody, ReviewOrderParams } from "@workspace/api-zod";
 
@@ -78,20 +77,14 @@ router.post("/orders", requireAuth, async (req, res) => {
     .limit(1);
   const departmentId = orderUser?.departmentId ?? null;
 
-  // Calculate totals
   const itemsWithNumbers = items.map((item) => ({
     ...item,
     originalPrice: item.originalPrice,
     quantity: item.quantity ?? 1,
   }));
 
-  const totalAmount = calculateOrderOriginalTotal(itemsWithNumbers);
-  const logipickAmount = calculateOrderLogipickTotal(itemsWithNumbers);
-
-  const orderNumber = generateOrderNumber();
-
   // 이상 지출 탐색: AI가 사내 소모품 부적합 항목을 판정 (fail-open — AI 오류 시 NORMAL).
-  // 느린 LLM 호출이 트랜잭션 행 잠금을 점유하지 않도록 트랜잭션 밖에서 수행.
+  // 느린 LLM 호출이 트랜잭션 행 잠금을 점유하지 않도록 트랜잭션(createOrderAtomic) 밖에서 수행.
   const review = await classifySpending(
     itemsWithNumbers.map((item) => ({
       productName: item.productName,
@@ -101,71 +94,14 @@ router.post("/orders", requireAuth, async (req, res) => {
   );
 
   try {
-    const order = await db.transaction(async (tx) => {
-      // 회사 행 잠금(FOR UPDATE) → 동시 주문 간 여신 확인·차감 직렬화 (초과 지출 방지).
-      const [company] = await tx
-        .select()
-        .from(companiesTable)
-        .where(eq(companiesTable.id, companyId))
-        .limit(1)
-        .for("update");
-
-      if (!company) {
-        throw { httpStatus: 500, body: { error: "회사 정보를 찾을 수 없습니다" } };
-      }
-
-      const availableCredit = parseFloat(company.availableCredit);
-      if (logipickAmount > availableCredit) {
-        throw {
-          httpStatus: 400,
-          body: {
-            error: "여신 한도 초과",
-            message: `주문 금액(${logipickAmount.toLocaleString()}원)이 잔여 여신 한도(${availableCredit.toLocaleString()}원)를 초과합니다.`,
-            availableCredit,
-            requiredAmount: logipickAmount,
-          },
-        };
-      }
-
-      const [created] = await tx
-        .insert(ordersTable)
-        .values({
-          orderNumber,
-          userId,
-          companyId,
-          departmentId,
-          totalAmount: totalAmount.toString(),
-          logipickAmount: logipickAmount.toString(),
-          status: "PENDING",
-          reviewStatus: review.flagged ? "FLAGGED" : "NORMAL",
-          flagReason: review.flagged ? review.reason : null,
-        })
-        .returning();
-
-      await tx.insert(orderItemsTable).values(
-        itemsWithNumbers.map((item) => ({
-          orderId: created.id,
-          productName: item.productName,
-          optionInfo: item.optionInfo ?? null,
-          quantity: item.quantity,
-          source: item.source as "COUPANG" | "NAVER",
-          originalUrl: item.originalUrl,
-          originalPrice: item.originalPrice.toString(),
-          logipickPrice: calculateLogipickPrice(item.originalPrice).toString(),
-          imageUrl: item.imageUrl ?? null,
-        }))
-      );
-
-      // 상대 차감(read-modify-write 경쟁 제거).
-      await tx
-        .update(companiesTable)
-        .set({
-          availableCredit: sql`${companiesTable.availableCredit} - ${logipickAmount}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(companiesTable.id, companyId));
-
-      return created;
+    // 여신 차감·주문 생성은 공유 헬퍼(createOrderAtomic)로 — 여신 로직 단일 소스.
+    const order = await createOrderAtomic({
+      userId,
+      companyId,
+      departmentId,
+      items: itemsWithNumbers,
+      reviewStatus: review.flagged ? "FLAGGED" : "NORMAL",
+      flagReason: review.flagged ? review.reason : null,
     });
 
     res.status(201).json(formatOrder(order));

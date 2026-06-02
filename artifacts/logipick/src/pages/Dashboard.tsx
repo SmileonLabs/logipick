@@ -5,10 +5,12 @@ import {
   getGetRecentOrdersQueryKey,
   useGetMe,
   getGetMeQueryKey,
+  useGetAgentProposals,
+  getGetAgentProposalsQueryKey,
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import { ShoppingCart, ClipboardList, Receipt, ChevronRight, Package } from "lucide-react";
+import { ShoppingCart, ClipboardList, Receipt, ChevronRight, Package, Bot } from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "승인대기",
@@ -44,6 +46,11 @@ export default function DashboardPage() {
   const { data: recentOrders, isLoading: ordersLoading } = useGetRecentOrders({
     query: { queryKey: getGetRecentOrdersQueryKey() },
   });
+  const isManager = me?.role === "ADMIN";
+  const { data: proposals } = useGetAgentProposals({
+    query: { queryKey: getGetAgentProposalsQueryKey(), enabled: isManager },
+  });
+  const pendingProposalCount = (proposals ?? []).filter((p) => p.status === "PROPOSED").length;
 
   const creditUsedPct = summary && summary.creditLimit > 0
     ? Math.min(100, Math.round((summary.usedCredit / summary.creditLimit) * 100))
@@ -93,6 +100,26 @@ export default function DashboardPage() {
       </div>
 
       <div className="-mt-5 px-4 sm:px-6 space-y-4 pb-6">
+        {/* ── AI 구매 사원 배너 (구매팀장 전용) ── */}
+        {isManager && pendingProposalCount > 0 && (
+          <Link
+            href="/agent"
+            data-testid="banner-agent-proposals"
+            className="flex items-center gap-3 bg-white rounded-2xl shadow-sm p-4 border-l-4 border-l-primary hover:bg-gray-50 transition-colors"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+              <Bot className="w-5 h-5 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-gray-900">
+                AI 구매 사원이 재주문 {pendingProposalCount}건을 제안했어요
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">소진 임박 소모품을 확인하고 승인하세요</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+          </Link>
+        )}
+
         {/* ── Quick menus ── */}
         <div className="bg-white rounded-2xl shadow-sm p-4">
           <div className="grid grid-cols-3 gap-2">

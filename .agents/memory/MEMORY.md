@@ -5,5 +5,6 @@
 - [Logipick budget burn-rate](logipick-budget-burnrate.md) — numbers deterministic (burnRate.ts), AI phrases suggestion only (fail-open); manual manager approval, company-scoped, current-month only.
 - [Logipick alt recommend](logipick-alt-recommend.md) — GET /products/:id/alternatives: AI similarity (fail-open []) + deterministic price-ascending fallback; same-category, read-only, decoupled from orders/credit.
 - [Credit atomicity](credit-atomicity.md) — all credit-mutating order paths use db.transaction + .for("update") row lock + relative SQL (±); throw {httpStatus,body} for rollback. Reuse for budget paths.
+- [AI 구매 사원 reorder](logipick-ai-agent-reorder.md) — autonomous reorder proposals: deterministic numbers (purchaseInsights.ts), AI phrases only; approve reuses createOrderAtomic (one credit source); manual approve, no auto-order.
 - [Coupang/Naver import scraping](coupang-naver-import-scrape.md) — bookmarklet = thin loader of server parser + bundled CSP fallback; window.open avoids CSP; Coupang variant options have no inline price; server fetch = 403.
 - [Logipick bookmarklet options](logipick-bookmarklet-options.md) — Coupang 「수량」 is radio rows (not <select>); parser single-sourced in /tmp/bm_new.js → import-scraper.js + BookmarkletButton.tsx inline fallback (regen via gen_bookmarklet.cjs).

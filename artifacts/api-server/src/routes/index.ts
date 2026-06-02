@@ -8,6 +8,7 @@ import catalogRouter from "./catalog";
 import adminRouter from "./admin";
 import departmentsRouter from "./departments";
 import sourcingRouter from "./sourcing";
+import agentRouter from "./agent";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(catalogRouter);
 router.use(adminRouter);
 router.use(departmentsRouter);
 router.use(sourcingRouter);
+router.use(agentRouter);
 
 export default router;

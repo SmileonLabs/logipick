@@ -1197,3 +1197,125 @@ export const GetSourcingMarginReportResponse = zod.object({
 })
 
 
+/**
+ * 회사의 재주문 제안 목록. PROPOSED(대기) 우선, 그다음 최신순.
+ * @summary AI 구매 사원 제안 목록 (구매팀장)
+ */
+export const GetAgentProposalsResponseItem = zod.object({
+  "id": zod.number(),
+  "companyId": zod.number(),
+  "type": zod.enum(['REORDER']),
+  "status": zod.enum(['PROPOSED', 'APPROVED', 'DISMISSED']),
+  "title": zod.string(),
+  "reasoning": zod.string().describe('AI가 생성한 재주문 결의서 문장'),
+  "productName": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unitPrice": zod.number().describe('단가(원가)'),
+  "estimatedTotal": zod.number().describe('고객 결제 예상 총액 (5% 마진 포함)'),
+  "meta": zod.union([zod.object({
+  "cadenceDays": zod.number().describe('평균 구매 주기(일)'),
+  "daysSinceLast": zod.number().describe('마지막 구매 후 경과일'),
+  "lastPurchaseAt": zod.string(),
+  "predictedRunoutAt": zod.string().describe('소진 예상일'),
+  "buys": zod.number().describe('과거 구매 횟수'),
+  "urgency": zod.enum(['OVERDUE', 'DUE_SOON'])
+}).describe('재주문 제안 근거 (결정론적 분석 수치 스냅샷)'),zod.null()]).optional(),
+  "linkedOrderId": zod.number().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional()
+})
+export const GetAgentProposalsResponse = zod.array(GetAgentProposalsResponseItem)
+
+
+/**
+ * 회사 주문 이력을 결정론적으로 분석해 곧 소진될 반복구매 상품의 재주문 제안을 생성. 이미 대기 중인 동일 상품 제안은 건너뜀(자동 발주 없음).
+ * @summary 지금 점검 — 재주문 후보 분석·제안 생성 (구매팀장)
+ */
+export const RunAgentResponse = zod.object({
+  "created": zod.array(zod.object({
+  "id": zod.number(),
+  "companyId": zod.number(),
+  "type": zod.enum(['REORDER']),
+  "status": zod.enum(['PROPOSED', 'APPROVED', 'DISMISSED']),
+  "title": zod.string(),
+  "reasoning": zod.string().describe('AI가 생성한 재주문 결의서 문장'),
+  "productName": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unitPrice": zod.number().describe('단가(원가)'),
+  "estimatedTotal": zod.number().describe('고객 결제 예상 총액 (5% 마진 포함)'),
+  "meta": zod.union([zod.object({
+  "cadenceDays": zod.number().describe('평균 구매 주기(일)'),
+  "daysSinceLast": zod.number().describe('마지막 구매 후 경과일'),
+  "lastPurchaseAt": zod.string(),
+  "predictedRunoutAt": zod.string().describe('소진 예상일'),
+  "buys": zod.number().describe('과거 구매 횟수'),
+  "urgency": zod.enum(['OVERDUE', 'DUE_SOON'])
+}).describe('재주문 제안 근거 (결정론적 분석 수치 스냅샷)'),zod.null()]).optional(),
+  "linkedOrderId": zod.number().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional()
+})),
+  "skipped": zod.number().describe('이미 대기 중이라 건너뛴 제안 수'),
+  "candidatesFound": zod.number().describe('분석으로 찾은 재주문 후보 수')
+})
+
+
+/**
+ * 제안을 승인하면 기존 여신·5% 마진 로직으로 주문을 생성하고 제안을 APPROVED로 표시. 여신 한도 초과 시 400.
+ * @summary 제안 승인 → 즉시 발주 (구매팀장)
+ */
+
+
+
+export const ApproveAgentProposalParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+
+/**
+ * @summary 제안 반려 (구매팀장)
+ */
+
+
+
+export const DismissAgentProposalParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const DismissAgentProposalResponse = zod.object({
+  "id": zod.number(),
+  "companyId": zod.number(),
+  "type": zod.enum(['REORDER']),
+  "status": zod.enum(['PROPOSED', 'APPROVED', 'DISMISSED']),
+  "title": zod.string(),
+  "reasoning": zod.string().describe('AI가 생성한 재주문 결의서 문장'),
+  "productName": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unitPrice": zod.number().describe('단가(원가)'),
+  "estimatedTotal": zod.number().describe('고객 결제 예상 총액 (5% 마진 포함)'),
+  "meta": zod.union([zod.object({
+  "cadenceDays": zod.number().describe('평균 구매 주기(일)'),
+  "daysSinceLast": zod.number().describe('마지막 구매 후 경과일'),
+  "lastPurchaseAt": zod.string(),
+  "predictedRunoutAt": zod.string().describe('소진 예상일'),
+  "buys": zod.number().describe('과거 구매 횟수'),
+  "urgency": zod.enum(['OVERDUE', 'DUE_SOON'])
+}).describe('재주문 제안 근거 (결정론적 분석 수치 스냅샷)'),zod.null()]).optional(),
+  "linkedOrderId": zod.number().nullish(),
+  "decidedAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional()
+})
+
+

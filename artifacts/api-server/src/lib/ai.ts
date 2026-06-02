@@ -252,3 +252,70 @@ export async function phraseBudgetSuggestion(i: BudgetSuggestionInput): Promise<
     return fallbackSuggestion(i);
   }
 }
+
+const PROCUREMENT_SYSTEM_PROMPT = `당신은 한국 기업 구매팀의 눈치 빠른 1년차 구매 담당 사원입니다.
+회사가 반복 구매해 온 소모품의 재고가 곧 소진될 것으로 보여, 구매팀장님께 재주문을 건의하는 "결의서" 문장을 작성합니다.
+주어진 분석 수치(구매 주기·마지막 구매 후 경과일·소진 예상일·추천 수량·예상 금액)를 근거로, 정중하고 간결하게 **2~3문장(최대 200자)**으로 작성하세요.
+- 숫자는 주어진 값만 사용하고 새 수치를 지어내지 마세요.
+- "팀장님" 호칭으로 시작하고, 마지막은 승인을 요청하는 톤으로 마무리하세요.
+- 자율 발주가 아니라 "승인하시면 발주하겠다"는 제안임을 분명히 하세요.
+- 마크다운/이모지 금지.
+반드시 아래 JSON으로만 답하세요: {"reasoning":"<결의서 문장>"}`;
+
+export interface ProcurementProposalInput {
+  productName: string;
+  quantity: number;
+  cadenceDays: number;
+  daysSinceLast: number;
+  predictedRunoutText: string;
+  estimatedTotal: number;
+  urgency: "OVERDUE" | "DUE_SOON";
+}
+
+function fallbackProcurement(i: ProcurementProposalInput): string {
+  const won = `${Math.round(i.estimatedTotal).toLocaleString("ko-KR")}원`;
+  const head =
+    i.urgency === "OVERDUE"
+      ? `팀장님, ${i.productName} 재고가 ${i.predictedRunoutText}경 소진될 것으로 예상되어 이미 재주문 시점이 지났습니다.`
+      : `팀장님, ${i.productName} 재고가 ${i.predictedRunoutText}경 소진될 것으로 예상됩니다.`;
+  return `${head} 평소 약 ${i.cadenceDays}일 주기로 구매해 오셨고 마지막 구매 후 ${i.daysSinceLast}일이 지났습니다. ${i.quantity}개(예상 ${won})를 준비해 두었으니, 승인해 주시면 잔여 여신 한도 내에서 즉시 후불로 발주하겠습니다.`;
+}
+
+/**
+ * 결정론적으로 산출된 재주문 분석 수치를 받아 사람이 읽는 "결의서" 문장만 LLM으로 표현.
+ * Fail-open: AI 비활성/오류 시 템플릿 문장으로 폴백 (수치는 항상 결정론적).
+ */
+export async function phraseProcurementProposal(i: ProcurementProposalInput): Promise<string> {
+  if (!client) return fallbackProcurement(i);
+
+  try {
+    const resp = await client.chat.completions.create({
+      model: CLASSIFY_MODEL,
+      temperature: 0.4,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: PROCUREMENT_SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: JSON.stringify({
+            상품명: i.productName,
+            추천수량: i.quantity,
+            구매주기일: i.cadenceDays,
+            마지막구매후경과일: i.daysSinceLast,
+            소진예상일: i.predictedRunoutText,
+            예상금액: Math.round(i.estimatedTotal),
+            긴급도: i.urgency,
+          }),
+        },
+      ],
+    });
+    const raw = resp.choices[0]?.message?.content;
+    if (!raw) return fallbackProcurement(i);
+    const parsed = JSON.parse(raw) as { reasoning?: unknown };
+    const s = typeof parsed.reasoning === "string" ? parsed.reasoning.trim() : "";
+    return s ? s.slice(0, 400) : fallbackProcurement(i);
+  } catch (err) {
+    logger.error({ err }, "재주문 결의서 생성 실패 (fail-open: 템플릿 사용)");
+    return fallbackProcurement(i);
+  }
+}
