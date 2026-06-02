@@ -924,3 +924,52 @@ export const UpdateAdminOrderStatusResponse = zod.object({
 })
 
 
+/**
+ * 같은 회사의 부서별 이번 달 소비·일평균 소진속도·소진 예상일·추천 한도를 반환. 추천 적용은 수동(PATCH budget).
+ * @summary 부서별 예산 소진 속도(Burn Rate) 분석 + 추천 (구매팀장/관리자)
+ */
+export const GetDepartmentInsightsResponseItem = zod.object({
+  "departmentId": zod.number(),
+  "departmentName": zod.string(),
+  "period": zod.string().describe('YYYY-MM'),
+  "budgetAmount": zod.number().nullish().describe('이번 달 예산 한도 (미설정 시 null)'),
+  "currentMonthSpend": zod.number(),
+  "dailyBurnRate": zod.number().describe('최근 90일 기준 일평균 소비액'),
+  "projectedMonthlySpend": zod.number().describe('현재 속도 기준 이번 달 예상 총 소비액'),
+  "daysUntilExhaustion": zod.number().nullish(),
+  "exhaustionDate": zod.string().nullish().describe('예산 소진 예상일 (ISO date)'),
+  "status": zod.enum(['NO_BUDGET', 'ON_TRACK', 'AT_RISK', 'EXCEEDED']),
+  "recommendedLimit": zod.number().nullish().describe('추천 한도 (수동 승인 대상, 없으면 null)'),
+  "suggestion": zod.string().describe('사람이 읽는 제안 문장')
+})
+export const GetDepartmentInsightsResponse = zod.array(GetDepartmentInsightsResponseItem)
+
+
+/**
+ * @summary 부서 월 예산 한도 조정 (구매팀장/관리자, 추천 수동 승인)
+ */
+export const UpdateDepartmentBudgetParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateDepartmentBudgetBody = zod.object({
+  "amount": zod.number().describe('새 월 예산 한도 (원, 양수)'),
+  "period": zod.string().optional().describe('YYYY-MM (생략 시 이번 달)')
+})
+
+export const UpdateDepartmentBudgetResponse = zod.object({
+  "departmentId": zod.number(),
+  "departmentName": zod.string(),
+  "period": zod.string().describe('YYYY-MM'),
+  "budgetAmount": zod.number().nullish().describe('이번 달 예산 한도 (미설정 시 null)'),
+  "currentMonthSpend": zod.number(),
+  "dailyBurnRate": zod.number().describe('최근 90일 기준 일평균 소비액'),
+  "projectedMonthlySpend": zod.number().describe('현재 속도 기준 이번 달 예상 총 소비액'),
+  "daysUntilExhaustion": zod.number().nullish(),
+  "exhaustionDate": zod.string().nullish().describe('예산 소진 예상일 (ISO date)'),
+  "status": zod.enum(['NO_BUDGET', 'ON_TRACK', 'AT_RISK', 'EXCEEDED']),
+  "recommendedLimit": zod.number().nullish().describe('추천 한도 (수동 승인 대상, 없으면 null)'),
+  "suggestion": zod.string().describe('사람이 읽는 제안 문장')
+})
+
+

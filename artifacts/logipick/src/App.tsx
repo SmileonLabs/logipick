@@ -25,6 +25,7 @@ import OrdersPage from "./pages/Orders";
 import OrderDetailPage from "./pages/OrderDetail";
 import SettlementPage from "./pages/Settlement";
 import SettingsPage from "./pages/Settings";
+import BudgetInsightsPage from "./pages/BudgetInsights";
 import NotFoundPage from "./pages/not-found";
 import AdminDashboardPage from "./pages/AdminDashboard";
 import AdminOrdersPage from "./pages/AdminOrders";
@@ -107,6 +108,7 @@ function Router() {
               <Route path="/orders" component={OrdersPage} />
               <Route path="/orders/:id" component={OrderDetailPage} />
               <Route path="/settlement" component={SettlementPage} />
+              <Route path="/budget" component={BudgetInsightsPage} />
               <Route path="/settings" component={SettingsPage} />
               <Route component={NotFoundPage} />
             </Switch>

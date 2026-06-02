@@ -1,5 +1,5 @@
 import { Link, useLocation, useRoute } from "wouter";
-import { Home, LayoutGrid, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X, LayoutDashboard, DownloadCloud } from "lucide-react";
+import { Home, LayoutGrid, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X, LayoutDashboard, DownloadCloud, PiggyBank } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
@@ -22,6 +22,10 @@ const moreNavItems = [
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { data: me } = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
+  const moreNav =
+    me?.role === "ADMIN"
+      ? [{ href: "/budget", label: "부서 예산", icon: PiggyBank }, ...moreNavItems]
+      : moreNavItems;
   const { count: cartCount } = useCart();
   const logout = useLogout();
   const queryClient = useQueryClient();
@@ -74,7 +78,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <DesktopNavItem key={href} href={href} label={label} Icon={Icon} badge={href === "/cart" ? cartCount : 0} />
           ))}
           <div className="my-2 border-t border-sidebar-border" />
-          {moreNavItems.map(({ href, label, icon: Icon }) => (
+          {moreNav.map(({ href, label, icon: Icon }) => (
             <DesktopNavItem key={href} href={href} label={label} Icon={Icon} />
           ))}
         </nav>

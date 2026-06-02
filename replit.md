@@ -26,7 +26,11 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 
 - `lib/api-spec/openapi.yaml` — OpenAPI 스펙 (single source of truth)
 - `lib/api-client-react/src/generated/` — Orval 생성 훅 & Zod 스키마
-- `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users, orders, order_items, categories, products[`images text[]`, `options jsonb` = `ProductOption[]{label,price}`, `specs jsonb` = `ProductSpec[]{label,value}`], events)
+- `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users[`departmentId` nullable FK], orders[`departmentId` nullable FK, `reviewStatus`/`flagReason`], order_items, categories, products[`images text[]`, `options jsonb` = `ProductOption[]{label,price}`, `specs jsonb` = `ProductSpec[]{label,value}`], events, departments[unique(companyId,name)], department_budgets[period 'YYYY-MM' + amount, unique(departmentId,period)])
+- `artifacts/api-server/src/lib/ai.ts` — OpenAI 클라이언트 + `classifySpending`(이상 지출 탐색) + `phraseBudgetSuggestion`(예산 제안 문장). 둘 다 fail-open(키 없음/오류 시 안전 기본값). model gpt-4o-mini.
+- `artifacts/api-server/src/lib/burnRate.ts` — 부서 예산 Burn Rate **결정론적** 계산(`analyzeBurnRate`). 수치는 전부 여기서, AI는 표현만.
+- `artifacts/api-server/src/routes/departments.ts` — GET /departments/insights, PATCH /departments/:id/budget (requireCompanyManager).
+- `artifacts/logipick/src/pages/BudgetInsights.tsx` — 부서 예산 현황 페이지(`/budget`, ADMIN 전용 nav). 상태별 카드 + AI 제안 + 한도 조정 다이얼로그.
 - `lib/db/src/seed.ts` — 카탈로그 시드 (카테고리/상품/이벤트). 실행: `pnpm --filter @workspace/db run seed`
 - `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
 - `artifacts/api-server/src/lib/` — session, margin, orderNumber 유틸리티
@@ -50,7 +54,9 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **SSRF 방어 (추출)**: `new URL()` 파싱 → https 전용 → 호스트 정확 suffix 허용목록(`coupang.com`/`naver.com`) → 수동 리디렉션 루프(MAX 4, 매 hop 재검증).
 - **여신 한도**: 주문 생성 시 `available_credit` 실시간 차감, 취소 시 복원. **CANCELLED는 terminal 상태** — 이미 취소된 주문의 상태 변경은 400 거부 (여신 중복 복원 방지, orders.ts + admin.ts 양쪽).
 - **여신 정합성 = 원자적 트랜잭션**: 여신을 변경하는 모든 경로(POST /orders 생성, PATCH /orders/:id/status 취소, POST /orders/:id/review REJECT, admin PATCH 상태변경)는 `db.transaction`으로 감쌈. (1) 생성: 회사 행을 `.for("update")`로 잠가 동시 주문 간 여신 확인·차감 직렬화(초과 지출 방지). (2) 취소/검수: 주문 행을 `.for("update")`로 잠가 동시 상태 변경 직렬화 → 한 요청이 CANCELLED로 만들면 다른 동시 요청은 terminal 가드에서 400(중복 복원 방지). (3) 여신 증감은 read-modify-write 대신 **상대 SQL**(`sql\`${availableCredit} ± ${amount}\``)로 lost-update 경쟁 제거. 핸들러는 `throw { httpStatus, body }` → 트랜잭션 롤백 후 끝단 catch(`typeof e.httpStatus === "number"`)에서 응답. (동시 요청 2건 REJECT 테스트: 1건 성공·1건 400·복원 정확히 1회 검증됨.)
-- **권한 (RBAC)**: `userRoleEnum`에 `SUPER_ADMIN` 포함. `requireSuperAdmin` 미들웨어가 DB에서 role 조회·검증. `/admin/*` 라우트 보호.
+- **권한 (RBAC)**: `userRoleEnum`에 `SUPER_ADMIN` 포함. `requireSuperAdmin` 미들웨어가 DB에서 role 조회·검증. `/admin/*` 라우트 보호. `requireCompanyManager`(ADMIN/SUPER_ADMIN)는 회사 매니저 전용 라우트(부서 예산) 보호.
+- **이상 지출 탐색 (AI 검수)**: orders에 `reviewStatus`(NORMAL/FLAGGED/APPROVED)+`flagReason`. POST /orders 생성 시 `classifySpending`(LLM, fail-open NORMAL)으로 사내 소모품 부적합 판정 → FLAGGED면 사유 저장(여신 차감·PENDING은 유지). 상태변경 가드(orders.ts+admin.ts): FLAGGED는 진행(PURCHASING+) 거부·CANCELLED만 허용. POST /orders/:id/review(ADMIN/SUPER_ADMIN, 같은 회사) {APPROVE→APPROVED | REJECT→CANCELLED+여신복원(원자적 tx)}.
+- **부서 예산 + Burn Rate (AI 제안, 수동 승인)**: `departments`+`users.departmentId`+`orders.departmentId`+`department_budgets`(period 'YYYY-MM'). **수치는 전부 결정론적**(`lib/burnRate.ts` `analyzeBurnRate`: 최근 90일 소비/90=일평균→월 예상→remaining≤0 EXCEEDED / 소진예상일≤월말 AT_RISK / else ON_TRACK / budget null NO_BUDGET; recommendedLimit=ceil(projected×1.1,1만)). **LLM은 제안 문장 표현만**(`phraseBudgetSuggestion`, fail-open 템플릿). GET /departments/insights(회사 부서로 스코프), PATCH /departments/:id/budget(같은 회사 검증+**현재 달만**+upsert). **자동 조정 없음** — 매니저가 다이얼로그로 수동 승인.
 - `/auth/me`는 `UserWithCompany` 직접 반환 (래핑 없음), `/auth/login`은 `AuthResponse { user }` 반환.
 - **큐레이션 스토어프론트**: URL 붙여넣기 방식 대신 로지픽이 선별한 상품을 진열(네이버 쇼핑 스타일). `categories`/`products`/`events` 테이블. 공개 조회는 `routes/catalog.ts`(GET /categories, /products[필터·정렬·검색], /products/:id[연관상품], /events), 활성(`isActive`) 상품만 노출.
 - **체크아웃 = 기존 주문 재사용**: 큐레이션 상품도 `source`+`externalUrl`+`price`를 저장 → 장바구니 체크아웃은 **백엔드 변경 없이** 기존 `POST /orders`(items[].originalPrice)로 제출. 5% 마진·여신 차감·CANCELLED terminal 로직이 한 곳(orders.ts)에 유지됨. `optionInfo`에 brand 전달.
@@ -74,7 +80,8 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **현황/MY(`/dashboard`)**: 여신 한도 게이지, 이번 달 결제 예정액, 상태별 주문 카운트, 최근 주문 목록 (기존 대시보드 이동)
 - **상품 가져오기(`/import`)**: 데스크톱 북마크릿(쿠팡/네이버 상품 페이지에서 클릭 → 새 탭으로 미리보기) + 모바일 공유(Web Share Target)/URL 붙여넣기 → 수량·옵션 지정 → 장바구니 담기. 인입 데이터 없으면 북마크릿 설치 카드 + 모바일 공유 가이드 표시.
 - **주문 신청(레거시 `/order/new`)**: 쿠팡/네이버 URL 입력 → 상품 자동 추출 → 장바구니 → 주문 제출 (여신 한도 검증)
-- **주문 관리**: 상태 필터(전체/승인대기/구매중/배송중/완료/취소), 주문 상세, 진행 상태 트래커, 취소 기능
+- **주문 관리**: 상태 필터(전체/승인대기/구매중/배송중/완료/취소), 주문 상세, 진행 상태 트래커, 취소 기능. **이상 지출 검수**: AI가 사내 부적합으로 FLAGGED한 주문에 배지+사유 표시(전사 가시성), 진행 차단. 구매팀장(ADMIN/SUPER_ADMIN)이 승인/거절(거절 시 여신 복원).
+- **부서 예산(`/budget`, ADMIN 전용)**: 부서별 예산 소진 현황 카드(EXCEEDED/AT_RISK/ON_TRACK/NO_BUDGET) + 일평균·월 예상 소비 + AI 제안 문장 + 추천 한도. 「한도 조정」 다이얼로그로 매니저가 수동 승인(자동 조정 없음).
 - **정산**: 월별 세금계산서 모의 뷰 (공급가액/세액/수수료/합계), 월 이동 네비게이션
 - **설정**: 비밀번호 변경 (현재 비밀번호 검증 → 신규 해시 저장)
 - **관리자 운영 패널 (SUPER_ADMIN)**: 전체 통계, 기업 목록, 전 기업 주문 조회(상태/기업 필터), 주문 상세, 주문 상태 변경. 로그인 시 role에 따라 자동 라우팅(AdminLayout).

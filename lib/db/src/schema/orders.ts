@@ -3,6 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
 import { companiesTable } from "./companies";
+import { departmentsTable } from "./departments";
 
 export const orderStatusEnum = ["PENDING", "PURCHASING", "SHIPPING", "COMPLETED", "CANCELLED"] as const;
 export type OrderStatus = (typeof orderStatusEnum)[number];
@@ -19,6 +20,7 @@ export const ordersTable = pgTable("orders", {
   orderNumber: text("order_number").notNull().unique(),
   userId: integer("user_id").notNull().references(() => usersTable.id),
   companyId: integer("company_id").notNull().references(() => companiesTable.id),
+  departmentId: integer("department_id").references(() => departmentsTable.id),
   totalAmount: numeric("total_amount", { precision: 15, scale: 2 }).notNull(),
   logipickAmount: numeric("logipick_amount", { precision: 15, scale: 2 }).notNull(),
   status: text("status").$type<OrderStatus>().notNull().default("PENDING"),

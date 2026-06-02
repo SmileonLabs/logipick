@@ -90,3 +90,79 @@ export async function classifySpending(
     return { flagged: false, reason: null };
   }
 }
+
+const BUDGET_SYSTEM_PROMPT = `당신은 한국 기업의 재무 분석 어시스턴트입니다.
+주어진 부서의 예산 소진 분석 수치를 바탕으로, 구매팀장이 한눈에 이해할 수 있는 자연스러운 제안 문장을 **한 문장(최대 90자)** 으로 작성하세요.
+- 숫자는 분석 수치를 그대로 사용하고 새로운 수치를 지어내지 마세요.
+- 위험(EXCEEDED/AT_RISK)이면 권고 한도 조정을 부드럽게 제안하고, 안정(ON_TRACK)이면 안심시키는 톤으로.
+- 군더더기 없이 핵심만. 마크다운/이모지 금지.
+반드시 아래 JSON으로만 답하세요: {"suggestion":"<한 문장>"}`;
+
+export interface BudgetSuggestionInput {
+  departmentName: string;
+  status: "NO_BUDGET" | "ON_TRACK" | "AT_RISK" | "EXCEEDED";
+  budgetAmount: number | null;
+  currentMonthSpend: number;
+  projectedMonthlySpend: number;
+  daysUntilExhaustion: number | null;
+  recommendedLimit: number | null;
+}
+
+function fallbackSuggestion(i: BudgetSuggestionInput): string {
+  const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
+  switch (i.status) {
+    case "EXCEEDED":
+      return `${i.departmentName}이(가) 이번 달 예산을 이미 초과했습니다. 한도를 ${
+        i.recommendedLimit ? won(i.recommendedLimit) : "재검토"
+      }(으)로 조정을 검토하세요.`;
+    case "AT_RISK":
+      return `현재 속도면 ${
+        i.daysUntilExhaustion != null ? `약 ${i.daysUntilExhaustion}일 후` : "이번 달 안에"
+      } 예산이 소진됩니다. 한도를 ${i.recommendedLimit ? won(i.recommendedLimit) : "상향"}(으)로 조정을 검토하세요.`;
+    case "NO_BUDGET":
+      return `${i.departmentName}에 예산이 설정되어 있지 않습니다. 예상 소비액 ${won(
+        i.projectedMonthlySpend
+      )} 기준으로 한도 설정을 권장합니다.`;
+    default:
+      return `${i.departmentName}의 소비 속도는 예산 내에서 안정적입니다.`;
+  }
+}
+
+/**
+ * 결정론적으로 계산된 Burn Rate 수치를 받아 사람이 읽는 제안 문장만 LLM으로 표현.
+ * Fail-open: AI 비활성/오류 시 템플릿 문장으로 폴백 (수치는 항상 결정론적).
+ */
+export async function phraseBudgetSuggestion(i: BudgetSuggestionInput): Promise<string> {
+  if (!client) return fallbackSuggestion(i);
+
+  try {
+    const resp = await client.chat.completions.create({
+      model: CLASSIFY_MODEL,
+      temperature: 0.3,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: BUDGET_SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: JSON.stringify({
+            부서: i.departmentName,
+            상태: i.status,
+            이번달예산: i.budgetAmount,
+            이번달소비: Math.round(i.currentMonthSpend),
+            예상월소비: Math.round(i.projectedMonthlySpend),
+            소진까지남은일수: i.daysUntilExhaustion,
+            추천한도: i.recommendedLimit,
+          }),
+        },
+      ],
+    });
+    const raw = resp.choices[0]?.message?.content;
+    if (!raw) return fallbackSuggestion(i);
+    const parsed = JSON.parse(raw) as { suggestion?: unknown };
+    const s = typeof parsed.suggestion === "string" ? parsed.suggestion.trim() : "";
+    return s ? s.slice(0, 200) : fallbackSuggestion(i);
+  } catch (err) {
+    logger.error({ err }, "예산 제안 문장 생성 실패 (fail-open: 템플릿 사용)");
+    return fallbackSuggestion(i);
+  }
+}

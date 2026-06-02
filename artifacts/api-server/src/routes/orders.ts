@@ -70,6 +70,14 @@ router.post("/orders", requireAuth, async (req, res) => {
   const userId = req.sessionUserId!;
   const companyId = req.sessionCompanyId!;
 
+  // 주문에 사용자의 부서를 연결 (부서 예산 Burn Rate 분석용). 부서 미배정이면 null.
+  const [orderUser] = await db
+    .select({ departmentId: usersTable.departmentId })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+  const departmentId = orderUser?.departmentId ?? null;
+
   // Calculate totals
   const itemsWithNumbers = items.map((item) => ({
     ...item,
@@ -125,6 +133,7 @@ router.post("/orders", requireAuth, async (req, res) => {
           orderNumber,
           userId,
           companyId,
+          departmentId,
           totalAmount: totalAmount.toString(),
           logipickAmount: logipickAmount.toString(),
           status: "PENDING",

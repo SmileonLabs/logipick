@@ -752,6 +752,55 @@ paths:
         "403":
           description: 권한 없음
 
+  /departments/insights:
+    get:
+      operationId: getDepartmentInsights
+      tags: [departments]
+      summary: 부서별 예산 소진 속도(Burn Rate) 분석 + 추천 (구매팀장/관리자)
+      description: 같은 회사의 부서별 이번 달 소비·일평균 소진속도·소진 예상일·추천 한도를 반환. 추천 적용은 수동(PATCH budget).
+      responses:
+        "200":
+          description: 부서 인사이트 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DepartmentInsight"
+        "403":
+          description: 권한 없음
+
+  /departments/{id}/budget:
+    patch:
+      operationId: updateDepartmentBudget
+      tags: [departments]
+      summary: 부서 월 예산 한도 조정 (구매팀장/관리자, 추천 수동 승인)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDepartmentBudgetInput"
+      responses:
+        "200":
+          description: 조정된 부서 인사이트
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DepartmentInsight"
+        "400":
+          description: 유효성 오류
+        "403":
+          description: 권한 없음
+        "404":
+          description: 부서 없음
+
 components:
   schemas:
     HealthStatus:
@@ -1068,6 +1117,68 @@ components:
         decision:
           type: string
           enum: [APPROVE, REJECT]
+
+    DepartmentInsight:
+      type: object
+      required:
+        [
+          departmentId,
+          departmentName,
+          period,
+          currentMonthSpend,
+          dailyBurnRate,
+          projectedMonthlySpend,
+          status,
+          suggestion,
+        ]
+      properties:
+        departmentId:
+          type: integer
+        departmentName:
+          type: string
+        period:
+          type: string
+          description: "YYYY-MM"
+        budgetAmount:
+          type: number
+          nullable: true
+          description: 이번 달 예산 한도 (미설정 시 null)
+        currentMonthSpend:
+          type: number
+        dailyBurnRate:
+          type: number
+          description: 최근 90일 기준 일평균 소비액
+        projectedMonthlySpend:
+          type: number
+          description: 현재 속도 기준 이번 달 예상 총 소비액
+        daysUntilExhaustion:
+          type: integer
+          nullable: true
+        exhaustionDate:
+          type: string
+          nullable: true
+          description: 예산 소진 예상일 (ISO date)
+        status:
+          type: string
+          enum: [NO_BUDGET, ON_TRACK, AT_RISK, EXCEEDED]
+        recommendedLimit:
+          type: number
+          nullable: true
+          description: 추천 한도 (수동 승인 대상, 없으면 null)
+        suggestion:
+          type: string
+          description: 사람이 읽는 제안 문장
+
+    UpdateDepartmentBudgetInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+          description: 새 월 예산 한도 (원, 양수)
+        period:
+          type: string
+          description: "YYYY-MM (생략 시 이번 달)"
 
     DashboardSummary:
       type: object

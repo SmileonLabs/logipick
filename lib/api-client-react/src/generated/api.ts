@@ -34,6 +34,7 @@ import type {
   ChangePasswordInput,
   Company,
   DashboardSummary,
+  DepartmentInsight,
   EventBanner,
   ExtractedProduct,
   GetMonthlyStatementParams,
@@ -53,6 +54,7 @@ import type {
   Product,
   ProductDetail,
   ProductExtractInput,
+  UpdateDepartmentBudgetInput,
   UserWithCompany
 } from './api.schemas';
 
@@ -2761,5 +2763,155 @@ export const useUpdateAdminOrderStatus = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateAdminOrderStatusMutationOptions(options));
+    }
+
+export const getGetDepartmentInsightsUrl = () => {
+
+
+
+
+  return `/api/departments/insights`
+}
+
+/**
+ * 같은 회사의 부서별 이번 달 소비·일평균 소진속도·소진 예상일·추천 한도를 반환. 추천 적용은 수동(PATCH budget).
+ * @summary 부서별 예산 소진 속도(Burn Rate) 분석 + 추천 (구매팀장/관리자)
+ */
+export const getDepartmentInsights = async ( options?: RequestInit): Promise<DepartmentInsight[]> => {
+
+  return customFetch<DepartmentInsight[]>(getGetDepartmentInsightsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDepartmentInsightsQueryKey = () => {
+    return [
+    `/api/departments/insights`
+    ] as const;
+    }
+
+
+export const getGetDepartmentInsightsQueryOptions = <TData = Awaited<ReturnType<typeof getDepartmentInsights>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDepartmentInsights>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDepartmentInsightsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDepartmentInsights>>> = ({ signal }) => getDepartmentInsights({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDepartmentInsights>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDepartmentInsightsQueryResult = NonNullable<Awaited<ReturnType<typeof getDepartmentInsights>>>
+export type GetDepartmentInsightsQueryError = ErrorType<void>
+
+
+/**
+ * @summary 부서별 예산 소진 속도(Burn Rate) 분석 + 추천 (구매팀장/관리자)
+ */
+
+export function useGetDepartmentInsights<TData = Awaited<ReturnType<typeof getDepartmentInsights>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDepartmentInsights>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDepartmentInsightsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateDepartmentBudgetUrl = (id: number,) => {
+
+
+
+
+  return `/api/departments/${id}/budget`
+}
+
+/**
+ * @summary 부서 월 예산 한도 조정 (구매팀장/관리자, 추천 수동 승인)
+ */
+export const updateDepartmentBudget = async (id: number,
+    updateDepartmentBudgetInput: UpdateDepartmentBudgetInput, options?: RequestInit): Promise<DepartmentInsight> => {
+
+  return customFetch<DepartmentInsight>(getUpdateDepartmentBudgetUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateDepartmentBudgetInput,)
+  }
+);}
+
+
+
+
+export const getUpdateDepartmentBudgetMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDepartmentBudget>>, TError,{id: number;data: BodyType<UpdateDepartmentBudgetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDepartmentBudget>>, TError,{id: number;data: BodyType<UpdateDepartmentBudgetInput>}, TContext> => {
+
+const mutationKey = ['updateDepartmentBudget'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDepartmentBudget>>, {id: number;data: BodyType<UpdateDepartmentBudgetInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDepartmentBudget(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDepartmentBudgetMutationResult = NonNullable<Awaited<ReturnType<typeof updateDepartmentBudget>>>
+    export type UpdateDepartmentBudgetMutationBody = BodyType<UpdateDepartmentBudgetInput>
+    export type UpdateDepartmentBudgetMutationError = ErrorType<void>
+
+    /**
+ * @summary 부서 월 예산 한도 조정 (구매팀장/관리자, 추천 수동 승인)
+ */
+export const useUpdateDepartmentBudget = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDepartmentBudget>>, TError,{id: number;data: BodyType<UpdateDepartmentBudgetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDepartmentBudget>>,
+        TError,
+        {id: number;data: BodyType<UpdateDepartmentBudgetInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateDepartmentBudgetMutationOptions(options));
     }
 

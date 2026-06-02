@@ -267,6 +267,45 @@ export interface OrderReviewInput {
   decision: OrderReviewInputDecision;
 }
 
+export type DepartmentInsightStatus = typeof DepartmentInsightStatus[keyof typeof DepartmentInsightStatus];
+
+
+export const DepartmentInsightStatus = {
+  NO_BUDGET: 'NO_BUDGET',
+  ON_TRACK: 'ON_TRACK',
+  AT_RISK: 'AT_RISK',
+  EXCEEDED: 'EXCEEDED',
+} as const;
+
+export interface DepartmentInsight {
+  departmentId: number;
+  departmentName: string;
+  /** YYYY-MM */
+  period: string;
+  /** 이번 달 예산 한도 (미설정 시 null) */
+  budgetAmount?: number | null;
+  currentMonthSpend: number;
+  /** 최근 90일 기준 일평균 소비액 */
+  dailyBurnRate: number;
+  /** 현재 속도 기준 이번 달 예상 총 소비액 */
+  projectedMonthlySpend: number;
+  daysUntilExhaustion?: number | null;
+  /** 예산 소진 예상일 (ISO date) */
+  exhaustionDate?: string | null;
+  status: DepartmentInsightStatus;
+  /** 추천 한도 (수동 승인 대상, 없으면 null) */
+  recommendedLimit?: number | null;
+  /** 사람이 읽는 제안 문장 */
+  suggestion: string;
+}
+
+export interface UpdateDepartmentBudgetInput {
+  /** 새 월 예산 한도 (원, 양수) */
+  amount: number;
+  /** YYYY-MM (생략 시 이번 달) */
+  period?: string;
+}
+
 export interface DashboardSummary {
   creditLimit: number;
   availableCredit: number;
