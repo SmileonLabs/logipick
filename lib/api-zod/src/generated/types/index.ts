@@ -29,6 +29,8 @@ export * from './extractedProduct';
 export * from './extractedProductSource';
 export * from './getMonthlyStatementParams';
 export * from './healthStatus';
+export * from './importProductInput';
+export * from './importProductInputSource';
 export * from './listAdminOrdersParams';
 export * from './listAdminOrdersStatus';
 export * from './listOrdersParams';

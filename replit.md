@@ -31,8 +31,10 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
 - `artifacts/api-server/src/lib/` — session, margin, orderNumber 유틸리티
 - `artifacts/logipick/public/catalog/` — 시드 상품 이미지 (`{slug}_1..6.jpg`)
-- `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지 (스토어프론트 Home/Category/ProductDetail/Cart + Admin*)
-- `artifacts/logipick/src/context/CartContext.tsx` — 장바구니 클라이언트 상태 (localStorage)
+- `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지 (스토어프론트 Home/Category/ProductDetail/Cart + Import + Admin*)
+- `artifacts/logipick/src/pages/Import.tsx` — 상품 가져오기 수신 페이지 (북마크릿 `#data=` / 공유·붙여넣기 `?url`/`?text` 처리 + 미리보기 + 북마크릿 설치 카드)
+- `artifacts/logipick/public/manifest.webmanifest`, `public/sw.js`, `public/icon-{192,512}.png` — PWA (설치 + Web Share Target)
+- `artifacts/logipick/src/context/CartContext.tsx` — 장바구니 클라이언트 상태 (localStorage, key 기반 식별)
 - `artifacts/logipick/src/lib/format.ts` — formatWon, assetUrl (상대 경로에 BASE_URL prepend)
 - `artifacts/logipick/src/components/` — Layout, AdminLayout, ProductCard, shadcn/ui 컴포넌트
 
@@ -50,6 +52,9 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **큐레이션 스토어프론트**: URL 붙여넣기 방식 대신 로지픽이 선별한 상품을 진열(네이버 쇼핑 스타일). `categories`/`products`/`events` 테이블. 공개 조회는 `routes/catalog.ts`(GET /categories, /products[필터·정렬·검색], /products/:id[연관상품], /events), 활성(`isActive`) 상품만 노출.
 - **체크아웃 = 기존 주문 재사용**: 큐레이션 상품도 `source`+`externalUrl`+`price`를 저장 → 장바구니 체크아웃은 **백엔드 변경 없이** 기존 `POST /orders`(items[].originalPrice)로 제출. 5% 마진·여신 차감·CANCELLED terminal 로직이 한 곳(orders.ts)에 유지됨. `optionInfo`에 brand 전달.
 - **관리자 카탈로그 CRUD (PATCH=전체 교체)**: `/admin/catalog/{products,categories,events}` (requireSuperAdmin). PATCH는 부분 갱신이 아니라 **전체 교체** — 보내지 않은 필드는 null/기본값으로 덮어씀(프론트 폼은 항상 전체 객체 전송). 무결성 가드: 상품 생성·수정 시 categoryId 존재 검증(400), 카테고리 slug 유니크 검증(생성·수정 양쪽, 400), 상품 남은 카테고리 삭제 거부(400).
+- **상품 가져오기 (외부 → 장바구니)**: 사용자가 쿠팡/네이버에서 보던 상품을 로지픽 장바구니로 가져오기. (A) 데스크톱 **북마크릿** — 현재 페이지 DOM(JSON-LD `Product`/OG/meta) 스크랩 → `/import#data=<urlencoded base64 JSON>` 새 탭. (B) 모바일 **PWA Web Share Target**(Android/Chrome) + 수동 URL 붙여넣기 폴백(iOS). 백엔드 주문 로직 무변경: 가져온 항목은 기존 `OrderItemInput`(items[].originalPrice)으로 매핑되어 기존 `POST /orders`(5% 마진·여신 차감) 재사용.
+  - `POST /products/import` (requireAuth): 클라이언트가 이미 스크랩한 데이터 검증 전용(**서버 fetch 없음**). `detectSource`로 url 호스트 검증 + source/url 일치 가드(400) + `calculateLogipickPrice`(5%) 서버 재계산. `ExtractedProduct` 형태 반환. `imageUrl` 누락 시 `""`로 정규화(스키마가 non-null string이라 null 금지).
+  - 수동 붙여넣기/공유 url은 기존 `POST /products/extract`(실제 fetch + 파싱) 사용.
 
 ## Product
 
@@ -57,6 +62,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **스토어프론트(홈 `/`)**: 이벤트 배너, 카테고리 그리드, 추천/신상품 진열 (네이버 쇼핑 스타일)
 - **카테고리(`/category/:slug`)**: 상품 목록 + 검색 + 정렬, **상품 상세(`/product/:id`)**: 이미지/가격/평점/연관상품, **장바구니(`/cart`)**: 수량 조절 → 여신 한도 검증 후 주문 제출
 - **현황/MY(`/dashboard`)**: 여신 한도 게이지, 이번 달 결제 예정액, 상태별 주문 카운트, 최근 주문 목록 (기존 대시보드 이동)
+- **상품 가져오기(`/import`)**: 데스크톱 북마크릿(쿠팡/네이버 상품 페이지에서 클릭 → 새 탭으로 미리보기) + 모바일 공유(Web Share Target)/URL 붙여넣기 → 수량·옵션 지정 → 장바구니 담기. 인입 데이터 없으면 북마크릿 설치 카드 + 모바일 공유 가이드 표시.
 - **주문 신청(레거시 `/order/new`)**: 쿠팡/네이버 URL 입력 → 상품 자동 추출 → 장바구니 → 주문 제출 (여신 한도 검증)
 - **주문 관리**: 상태 필터(전체/승인대기/구매중/배송중/완료/취소), 주문 상세, 진행 상태 트래커, 취소 기능
 - **정산**: 월별 세금계산서 모의 뷰 (공급가액/세액/수수료/합계), 월 이동 네비게이션
@@ -77,6 +83,9 @@ _명시적으로 요청된 선호사항은 아직 없음._
 - 쿠키 서명 방식이라 `SESSION_SECRET` 변경/세션 포맷 변경 시 기존 로그인 쿠키 전부 무효화 → 재로그인 필요. `SESSION_SECRET` 미설정 시 api-server 시작 실패(throw).
 - DB 비밀번호는 bcrypt 해시. 테스트 계정: `su@technosolution.kr`/`pass1234`(EMPLOYEE), `ops@logipick.kr`/`logipick1234`(SUPER_ADMIN). 새 계정 시드 시 평문 금지 → `hashPassword` 사용.
 - TanStack Query 기본값에 `retryOnMount: false` 필수 — AuthGuard가 `/auth/me`(401 시 error) 관찰 + 자식이 같은 쿼리 재관찰 → 기본 `retryOnMount:true`면 무한 재요청 루프(로그인 페이지 진입 불가). `App.tsx` `queryClient` 참고.
+- 북마크릿 설치 링크의 `href="javascript:..."`는 React가 sanitize로 제거함 → ref/`setAttribute`로 직접 설정해야 동작 (Import.tsx BookmarkletCard).
+- PWA Web Share Target은 Android/Chrome 전용(iOS Safari 미지원) → iOS는 URL 붙여넣기 폴백 사용. SW(`public/sw.js`)는 prod에서만 등록(`main.tsx`), `/api/`는 절대 캐시 안 함.
+- 장바구니 식별은 key 기반: catalog=`catalog:{id}`, imported=`imported:{url}::{optionInfo}`(옵션 다르면 별도 항목). localStorage `logipick_cart_v1` 구버전(productId)은 로드 시 key 도출 마이그레이션.
 
 ## Pointers
 

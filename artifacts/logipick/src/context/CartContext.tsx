@@ -2,7 +2,9 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { Product } from "@workspace/api-client-react";
 
 export type CartItem = {
-  productId: number;
+  key: string;
+  kind: "catalog" | "imported";
+  productId: number | null;
   name: string;
   brand: string | null;
   price: number;
@@ -10,7 +12,18 @@ export type CartItem = {
   imageUrl: string;
   source: Product["source"];
   externalUrl: string;
+  optionInfo: string | null;
   quantity: number;
+};
+
+export type ImportedProduct = {
+  name: string;
+  price: number;
+  logipickPrice: number;
+  imageUrl: string;
+  source: Product["source"];
+  externalUrl: string;
+  optionInfo?: string | null;
 };
 
 type CartContextValue = {
@@ -20,8 +33,9 @@ type CartContextValue = {
   logipickTotal: number;
   marginTotal: number;
   addItem: (product: Product, quantity?: number) => void;
-  removeItem: (productId: number) => void;
-  updateQty: (productId: number, quantity: number) => void;
+  addImported: (product: ImportedProduct, quantity?: number) => void;
+  removeItem: (key: string) => void;
+  updateQty: (key: string, quantity: number) => void;
   clear: () => void;
 };
 
@@ -29,15 +43,59 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "logipick_cart_v1";
 
+function catalogKey(id: number): string {
+  return `catalog:${id}`;
+}
+
+function importedKey(externalUrl: string, optionInfo?: string | null): string {
+  return `imported:${externalUrl}::${(optionInfo ?? "").trim()}`;
+}
+
+// Migrates older cart entries (pre key/kind) to the current shape.
 function loadCart(): CartItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (i) => i && typeof i.productId === "number" && typeof i.quantity === "number",
-    );
+    return parsed
+      .filter((i) => i && typeof i.quantity === "number")
+      .map((i): CartItem | null => {
+        if (typeof i.key === "string" && (i.kind === "catalog" || i.kind === "imported")) {
+          return {
+            key: i.key,
+            kind: i.kind,
+            productId: typeof i.productId === "number" ? i.productId : null,
+            name: String(i.name ?? ""),
+            brand: i.brand ?? null,
+            price: Number(i.price) || 0,
+            logipickPrice: Number(i.logipickPrice) || 0,
+            imageUrl: String(i.imageUrl ?? ""),
+            source: i.source,
+            externalUrl: String(i.externalUrl ?? ""),
+            optionInfo: i.optionInfo ?? null,
+            quantity: i.quantity,
+          };
+        }
+        if (typeof i.productId === "number") {
+          return {
+            key: catalogKey(i.productId),
+            kind: "catalog",
+            productId: i.productId,
+            name: String(i.name ?? ""),
+            brand: i.brand ?? null,
+            price: Number(i.price) || 0,
+            logipickPrice: Number(i.logipickPrice) || 0,
+            imageUrl: String(i.imageUrl ?? ""),
+            source: i.source,
+            externalUrl: String(i.externalUrl ?? ""),
+            optionInfo: i.optionInfo ?? null,
+            quantity: i.quantity,
+          };
+        }
+        return null;
+      })
+      .filter((i): i is CartItem => i !== null);
   } catch {
     return [];
   }
@@ -54,17 +112,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items]);
 
-  const addItem = useCallback((product: Product, quantity = 1) => {
+  const bump = useCallback((key: string, makeItem: () => CartItem, quantity: number) => {
     setItems((prev) => {
-      const existing = prev.find((i) => i.productId === product.id);
+      const existing = prev.find((i) => i.key === key);
       if (existing) {
         return prev.map((i) =>
-          i.productId === product.id ? { ...i, quantity: i.quantity + quantity } : i,
+          i.key === key ? { ...i, quantity: i.quantity + quantity } : i,
         );
       }
-      return [
-        ...prev,
-        {
+      return [...prev, makeItem()];
+    });
+  }, []);
+
+  const addItem = useCallback(
+    (product: Product, quantity = 1) => {
+      const key = catalogKey(product.id);
+      bump(
+        key,
+        () => ({
+          key,
+          kind: "catalog",
           productId: product.id,
           name: product.name,
           brand: product.brand ?? null,
@@ -73,21 +140,47 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           imageUrl: product.imageUrl,
           source: product.source,
           externalUrl: product.externalUrl,
+          optionInfo: null,
           quantity,
-        },
-      ];
-    });
+        }),
+        quantity,
+      );
+    },
+    [bump],
+  );
+
+  const addImported = useCallback(
+    (product: ImportedProduct, quantity = 1) => {
+      const key = importedKey(product.externalUrl, product.optionInfo);
+      bump(
+        key,
+        () => ({
+          key,
+          kind: "imported",
+          productId: null,
+          name: product.name,
+          brand: null,
+          price: product.price,
+          logipickPrice: product.logipickPrice,
+          imageUrl: product.imageUrl,
+          source: product.source,
+          externalUrl: product.externalUrl,
+          optionInfo: product.optionInfo ?? null,
+          quantity,
+        }),
+        quantity,
+      );
+    },
+    [bump],
+  );
+
+  const removeItem = useCallback((key: string) => {
+    setItems((prev) => prev.filter((i) => i.key !== key));
   }, []);
 
-  const removeItem = useCallback((productId: number) => {
-    setItems((prev) => prev.filter((i) => i.productId !== productId));
-  }, []);
-
-  const updateQty = useCallback((productId: number, quantity: number) => {
+  const updateQty = useCallback((key: string, quantity: number) => {
     if (quantity < 1) return;
-    setItems((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, quantity } : i)),
-    );
+    setItems((prev) => prev.map((i) => (i.key === key ? { ...i, quantity } : i)));
   }, []);
 
   const clear = useCallback(() => setItems([]), []);
@@ -99,7 +192,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, count, subtotal, logipickTotal, marginTotal, addItem, removeItem, updateQty, clear }}
+      value={{ items, count, subtotal, logipickTotal, marginTotal, addItem, addImported, removeItem, updateQty, clear }}
     >
       {children}
     </CartContext.Provider>

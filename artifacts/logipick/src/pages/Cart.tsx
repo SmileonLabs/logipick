@@ -32,7 +32,7 @@ export default function CartPage() {
             originalUrl: item.externalUrl,
             originalPrice: item.price,
             imageUrl: item.imageUrl.startsWith("http") ? item.imageUrl : assetUrl(item.imageUrl),
-            optionInfo: item.brand || undefined,
+            optionInfo: item.optionInfo || item.brand || undefined,
           })),
         },
       },
@@ -75,7 +75,7 @@ export default function CartPage() {
 
         <div className="space-y-3">
           {items.map((item) => (
-            <div key={item.productId} data-testid={`cart-item-${item.productId}`} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div key={item.key} data-testid={`cart-item-${item.key}`} className="bg-white rounded-2xl shadow-sm overflow-hidden">
               <div className="flex gap-3 p-4">
                 <img src={assetUrl(item.imageUrl)} alt={item.name} className="w-20 h-20 rounded-xl object-cover shrink-0 bg-gray-100" />
                 <div className="flex-1 min-w-0">
@@ -86,8 +86,8 @@ export default function CartPage() {
                       {item.source === "COUPANG" ? "쿠팡" : "네이버"}
                     </span>
                     <button
-                      onClick={() => removeItem(item.productId)}
-                      data-testid={`button-remove-${item.productId}`}
+                      onClick={() => removeItem(item.key)}
+                      data-testid={`button-remove-${item.key}`}
                       className="text-gray-300 hover:text-red-400 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -99,11 +99,11 @@ export default function CartPage() {
               </div>
               <div className="border-t border-gray-50 px-4 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <button onClick={() => updateQty(item.productId, item.quantity - 1)} className="w-8 h-8 rounded-full border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-50">
+                  <button onClick={() => updateQty(item.key, item.quantity - 1)} className="w-8 h-8 rounded-full border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-50">
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <span className="w-8 text-center text-sm font-bold text-gray-900">{item.quantity}</span>
-                  <button onClick={() => updateQty(item.productId, item.quantity + 1)} className="w-8 h-8 rounded-full border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-50">
+                  <button onClick={() => updateQty(item.key, item.quantity + 1)} className="w-8 h-8 rounded-full border border-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-50">
                     <Plus className="w-3.5 h-3.5" />
                   </button>
                 </div>

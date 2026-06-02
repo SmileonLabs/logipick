@@ -267,6 +267,32 @@ export const ExtractProductInfoResponse = zod.object({
 
 
 /**
+ * @summary 클라이언트가 추출한 상품 데이터로 가져오기 (북마클릿/공유)
+ */
+
+
+
+
+export const ImportProductDataBody = zod.object({
+  "productName": zod.string().min(1),
+  "originalPrice": zod.number().min(1),
+  "imageUrl": zod.string().nullish(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "url": zod.string(),
+  "optionInfo": zod.string().optional()
+})
+
+export const ImportProductDataResponse = zod.object({
+  "productName": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "imageUrl": zod.string(),
+  "optionInfo": zod.string().nullish()
+})
+
+
+/**
  * @summary 카테고리 목록 조회
  */
 export const ListCategoriesResponseItem = zod.object({

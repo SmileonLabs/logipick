@@ -257,6 +257,26 @@ export interface ProductExtractInput {
   optionInfo?: string;
 }
 
+export type ImportProductInputSource = typeof ImportProductInputSource[keyof typeof ImportProductInputSource];
+
+
+export const ImportProductInputSource = {
+  COUPANG: 'COUPANG',
+  NAVER: 'NAVER',
+} as const;
+
+export interface ImportProductInput {
+  /** @minLength 1 */
+  productName: string;
+  /** @minimum 1 */
+  originalPrice: number;
+  /** @nullable */
+  imageUrl?: string | null;
+  source: ImportProductInputSource;
+  url: string;
+  optionInfo?: string;
+}
+
 export type ExtractedProductSource = typeof ExtractedProductSource[keyof typeof ExtractedProductSource];
 
 

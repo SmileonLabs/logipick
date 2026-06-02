@@ -38,6 +38,7 @@ import type {
   ExtractedProduct,
   GetMonthlyStatementParams,
   HealthStatus,
+  ImportProductInput,
   ListAdminOrdersParams,
   ListOrdersParams,
   ListProductsParams,
@@ -1043,6 +1044,77 @@ export const useExtractProductInfo = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getExtractProductInfoMutationOptions(options));
+    }
+
+export const getImportProductDataUrl = () => {
+
+
+
+
+  return `/api/products/import`
+}
+
+/**
+ * @summary 클라이언트가 추출한 상품 데이터로 가져오기 (북마클릿/공유)
+ */
+export const importProductData = async (importProductInput: ImportProductInput, options?: RequestInit): Promise<ExtractedProduct> => {
+
+  return customFetch<ExtractedProduct>(getImportProductDataUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      importProductInput,)
+  }
+);}
+
+
+
+
+export const getImportProductDataMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProductData>>, TError,{data: BodyType<ImportProductInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importProductData>>, TError,{data: BodyType<ImportProductInput>}, TContext> => {
+
+const mutationKey = ['importProductData'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importProductData>>, {data: BodyType<ImportProductInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importProductData(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportProductDataMutationResult = NonNullable<Awaited<ReturnType<typeof importProductData>>>
+    export type ImportProductDataMutationBody = BodyType<ImportProductInput>
+    export type ImportProductDataMutationError = ErrorType<void>
+
+    /**
+ * @summary 클라이언트가 추출한 상품 데이터로 가져오기 (북마클릿/공유)
+ */
+export const useImportProductData = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProductData>>, TError,{data: BodyType<ImportProductInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importProductData>>,
+        TError,
+        {data: BodyType<ImportProductInput>},
+        TContext
+      > => {
+      return useMutation(getImportProductDataMutationOptions(options));
     }
 
 export const getListCategoriesUrl = () => {

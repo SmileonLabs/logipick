@@ -1,0 +1,352 @@
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
+import {
+  useImportProductData,
+  useExtractProductInfo,
+  type ExtractedProduct,
+  type ImportProductInputSource,
+} from "@workspace/api-client-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Loader2,
+  Search,
+  AlertCircle,
+  ShoppingCart,
+  DownloadCloud,
+  Smartphone,
+  MousePointerClick,
+  CheckCircle2,
+} from "lucide-react";
+import { useCart } from "@/context/CartContext";
+import { formatWon } from "@/lib/format";
+import { useToast } from "@/hooks/use-toast";
+
+type Preview = {
+  productName: string;
+  originalPrice: number;
+  logipickPrice: number;
+  source: ImportProductInputSource;
+  imageUrl: string | null;
+  url: string;
+};
+
+const SUPPORTED_HOST = /(^|\.)(coupang\.com|naver\.com)$/;
+
+function hostOf(raw: string): string | null {
+  try {
+    return new URL(raw).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function firstUrlIn(text: string): string | null {
+  const m = text.match(/https?:\/\/[^\s"']+/);
+  return m ? m[0] : null;
+}
+
+function decodeHashData(): unknown | null {
+  const hash = window.location.hash;
+  if (!hash.startsWith("#")) return null;
+  const params = new URLSearchParams(hash.slice(1));
+  const data = params.get("data");
+  if (!data) return null;
+  try {
+    const json = decodeURIComponent(escape(atob(decodeURIComponent(data))));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function clearLocationExtras() {
+  // Strip hash/query so a refresh doesn't re-import.
+  window.history.replaceState(null, "", window.location.pathname);
+}
+
+export default function ImportPage() {
+  const { addImported } = useCart();
+  const importData = useImportProductData();
+  const extractInfo = useExtractProductInfo();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [optionInfo, setOptionInfo] = useState("");
+  const [error, setError] = useState("");
+
+  const [pasteUrl, setPasteUrl] = useState("");
+  const ranIncoming = useRef(false);
+
+  function setPreviewFromExtracted(e: ExtractedProduct, url: string) {
+    setPreview({
+      productName: e.productName,
+      originalPrice: e.originalPrice,
+      logipickPrice: e.logipickPrice,
+      source: e.source as ImportProductInputSource,
+      imageUrl: e.imageUrl ?? null,
+      url,
+    });
+  }
+
+  function importFromUrl(rawUrl: string) {
+    const trimmed = rawUrl.trim();
+    const host = hostOf(trimmed);
+    if (!host || !SUPPORTED_HOST.test(host)) {
+      setError("쿠팡 또는 네이버 상품 URL만 지원합니다");
+      return;
+    }
+    setError("");
+    extractInfo.mutate(
+      { data: { url: trimmed } },
+      {
+        onSuccess: (data) => setPreviewFromExtracted(data, trimmed),
+        onError: () =>
+          setError("상품 정보를 가져오지 못했습니다. URL을 확인하거나, 데스크톱에서는 '담기 버튼'을 사용해보세요."),
+      },
+    );
+  }
+
+  // Handle incoming data from bookmarklet (#data=) or share target / paste (?url=/?text=).
+  useEffect(() => {
+    if (ranIncoming.current) return;
+    ranIncoming.current = true;
+
+    const hashData = decodeHashData();
+    if (hashData && typeof hashData === "object") {
+      const d = hashData as Record<string, unknown>;
+      const url = typeof d.url === "string" ? d.url : "";
+      const productName = typeof d.productName === "string" ? d.productName : "";
+      const originalPrice = typeof d.originalPrice === "number" ? d.originalPrice : Number(d.originalPrice);
+      const source = d.source === "COUPANG" || d.source === "NAVER" ? d.source : null;
+      const imageUrl = typeof d.imageUrl === "string" ? d.imageUrl : null;
+      clearLocationExtras();
+      if (!url || !productName || !originalPrice || !source) {
+        setError("가져온 상품 정보가 올바르지 않습니다. 다시 시도해주세요.");
+        return;
+      }
+      importData.mutate(
+        { data: { productName, originalPrice, imageUrl, source, url } },
+        {
+          onSuccess: (data) => setPreviewFromExtracted(data, url),
+          onError: () => setError("상품 가져오기에 실패했습니다. 다시 시도해주세요."),
+        },
+      );
+      return;
+    }
+
+    const search = new URLSearchParams(window.location.search);
+    const shared = search.get("url") || search.get("shared") || search.get("text") || "";
+    if (shared) {
+      const candidate = firstUrlIn(shared) || shared;
+      clearLocationExtras();
+      importFromUrl(candidate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleAddToCart() {
+    if (!preview) return;
+    addImported(
+      {
+        name: preview.productName,
+        price: preview.originalPrice,
+        logipickPrice: preview.logipickPrice,
+        imageUrl: preview.imageUrl ?? "",
+        source: preview.source,
+        externalUrl: preview.url,
+        optionInfo: optionInfo.trim() || null,
+      },
+      quantity,
+    );
+    toast({ title: "장바구니에 담았습니다", description: preview.productName });
+    setLocation("/cart");
+  }
+
+  const busy = importData.isPending || extractInfo.isPending;
+
+  return (
+    <div className="bg-gray-50 min-h-full pb-28">
+      <div className="bg-white px-4 sm:px-6 pt-5 pb-5 shadow-sm">
+        <h1 className="text-lg font-bold text-gray-900">상품 가져오기</h1>
+        <p className="text-sm text-gray-500 mt-1">
+          쿠팡·네이버에서 보고 있는 상품을 로지픽 장바구니로 가져옵니다.
+        </p>
+      </div>
+
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
+        {/* Loading incoming */}
+        {busy && !preview && (
+          <div className="bg-white rounded-2xl shadow-sm p-8 text-center text-gray-500">
+            <Loader2 className="w-8 h-8 mx-auto mb-3 animate-spin text-[#03C75A]" />
+            <p className="text-sm">상품 정보를 가져오는 중...</p>
+          </div>
+        )}
+
+        {/* Error */}
+        {error && !preview && (
+          <div className="bg-red-50 border border-red-100 rounded-2xl p-4 text-sm text-red-600 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Preview card */}
+        {preview && (
+          <div className="bg-white rounded-2xl shadow-sm overflow-hidden" data-testid="import-preview">
+            <div className="px-4 pt-4 pb-2 flex items-center gap-1.5 text-[#03C75A] text-sm font-semibold">
+              <CheckCircle2 className="w-4 h-4" /> 가져온 상품
+            </div>
+            <div className="flex gap-3 px-4 pb-4">
+              {preview.imageUrl ? (
+                <img src={preview.imageUrl} alt={preview.productName} className="w-24 h-24 rounded-xl object-cover shrink-0 bg-gray-100" />
+              ) : (
+                <div className="w-24 h-24 rounded-xl bg-gray-100 shrink-0" />
+              )}
+              <div className="flex-1 min-w-0">
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                  preview.source === "COUPANG" ? "bg-orange-100 text-orange-600" : "bg-green-100 text-green-600"
+                }`}>
+                  {preview.source === "COUPANG" ? "쿠팡" : "네이버"}
+                </span>
+                <p className="text-sm font-medium text-gray-900 line-clamp-2 mt-1">{preview.productName}</p>
+                <div className="mt-1">
+                  {preview.originalPrice !== preview.logipickPrice && (
+                    <span className="text-xs text-gray-300 line-through mr-1.5">{formatWon(preview.originalPrice)}</span>
+                  )}
+                  <span className="text-base font-bold text-gray-900">{formatWon(preview.logipickPrice)}</span>
+                  <span className="text-[11px] text-gray-400 ml-1">(수수료 5% 포함)</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-gray-50 px-4 py-3 grid grid-cols-2 gap-2">
+              <div>
+                <Label htmlFor="opt" className="text-xs text-gray-500 mb-1 block">옵션 (선택)</Label>
+                <Input
+                  id="opt"
+                  data-testid="input-option"
+                  placeholder="예: 블랙, XL"
+                  value={optionInfo}
+                  onChange={(e) => setOptionInfo(e.target.value)}
+                  className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
+                />
+              </div>
+              <div>
+                <Label htmlFor="qty" className="text-xs text-gray-500 mb-1 block">수량</Label>
+                <Input
+                  id="qty"
+                  data-testid="input-qty"
+                  type="number"
+                  min={1}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="px-4 pb-4">
+              <button
+                data-testid="button-add-to-cart"
+                onClick={handleAddToCart}
+                className="w-full h-12 rounded-2xl bg-[#03C75A] text-white font-bold text-base flex items-center justify-center gap-2 hover:bg-[#02b350] active:scale-[0.98] transition-all"
+              >
+                <ShoppingCart className="w-5 h-5" /> 장바구니에 담기
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Manual paste */}
+        <div className="bg-white rounded-2xl shadow-sm p-4">
+          <p className="text-sm font-semibold text-gray-800 mb-2">URL 붙여넣기</p>
+          <div className="flex gap-2">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Input
+                data-testid="input-paste-url"
+                placeholder="쿠팡 / 네이버 상품 URL"
+                value={pasteUrl}
+                onChange={(e) => setPasteUrl(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && pasteUrl.trim() && importFromUrl(pasteUrl)}
+                className="pl-9 border-gray-200 bg-gray-50 focus:bg-white text-sm h-11 rounded-xl"
+              />
+            </div>
+            <button
+              data-testid="button-paste-import"
+              onClick={() => pasteUrl.trim() && importFromUrl(pasteUrl)}
+              disabled={busy || !pasteUrl.trim()}
+              className="px-4 h-11 rounded-xl bg-gray-900 text-white text-sm font-semibold shrink-0 hover:bg-gray-800 active:scale-95 transition-all disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "가져오기"}
+            </button>
+          </div>
+          <p className="text-[11px] text-gray-400 mt-2">
+            모바일은 쿠팡·네이버 앱의 <b>공유</b> → 로지픽으로 보내거나, 위에 URL을 붙여넣으세요.
+          </p>
+        </div>
+
+        {/* Bookmarklet install (desktop) */}
+        <BookmarkletCard />
+
+        {/* Mobile share guide */}
+        <div className="bg-white rounded-2xl shadow-sm p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Smartphone className="w-4 h-4 text-gray-500" />
+            <p className="text-sm font-semibold text-gray-800">모바일에서 사용하기</p>
+          </div>
+          <ol className="text-xs text-gray-500 space-y-1.5 list-decimal list-inside">
+            <li>홈 화면에 로지픽을 설치하세요 (브라우저 메뉴 → 홈 화면에 추가).</li>
+            <li>쿠팡·네이버 앱/웹에서 상품의 <b>공유</b> 버튼을 누르세요.</li>
+            <li>공유 대상에서 <b>로지픽</b>을 선택하면 자동으로 가져옵니다. (Android/Chrome)</li>
+            <li>iOS 등 미지원 환경은 공유 → URL 복사 후 위 입력창에 붙여넣으세요.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BookmarkletCard() {
+  const linkRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL; // ends with "/"
+    const importUrl = `${window.location.origin}${base}import`;
+    const code = `(function(){function m(p){var e=document.querySelector('meta[property="'+p+'"],meta[name="'+p+'"]');return e?e.content:null}function L(){var s=document.querySelectorAll('script[type="application/ld+json"]');for(var i=0;i<s.length;i++){try{var d=JSON.parse(s[i].textContent);var a=Array.isArray(d)?d:[d];if(d&&d['@graph'])a=a.concat(d['@graph']);for(var j=0;j<a.length;j++){var c=a[j];if(!c)continue;var t=c['@type'];var p=t==='Product'||(Array.isArray(t)&&t.indexOf('Product')>=0);if(!p)continue;var pr=null,im=null;if(c.offers){var o=Array.isArray(c.offers)?c.offers[0]:c.offers;if(o)pr=o.price}if(c.image)im=Array.isArray(c.image)?c.image[0]:c.image;return{name:c.name,price:pr,image:im}}}catch(e){}}return null}var h=location.hostname;var src=/(^|\\.)coupang\\.com$/.test(h)?'COUPANG':(/(^|\\.)naver\\.com$/.test(h)?'NAVER':null);if(!src){alert('쿠팡 또는 네이버 상품 페이지에서 실행해주세요');return}var l=L()||{};var n=l.name||m('og:title')||document.title;var pr=l.price||m('product:price:amount')||m('og:price:amount');var im=l.image||m('og:image')||'';pr=pr?parseInt(String(pr).replace(/[^0-9]/g,''),10):0;if(!n||!pr){alert('상품 정보를 찾지 못했습니다');return}var pl={productName:n,originalPrice:pr,imageUrl:im,source:src,url:location.href};var dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));window.open('${importUrl}#data='+encodeURIComponent(dt),'_blank')})();`;
+    const href = "javascript:" + encodeURIComponent(code);
+    if (linkRef.current) {
+      // Set via DOM to bypass React's javascript: href sanitization.
+      linkRef.current.setAttribute("href", href);
+    }
+  }, []);
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-4">
+      <div className="flex items-center gap-2 mb-2">
+        <DownloadCloud className="w-4 h-4 text-gray-500" />
+        <p className="text-sm font-semibold text-gray-800">데스크톱: 담기 버튼 설치</p>
+      </div>
+      <p className="text-xs text-gray-500 mb-3">
+        아래 버튼을 브라우저 <b>북마크바로 드래그</b>해 설치하세요. 쿠팡·네이버 상품 페이지에서
+        클릭하면 그 상품을 바로 가져옵니다.
+      </p>
+      <a
+        ref={linkRef}
+        data-testid="bookmarklet-link"
+        href="#"
+        onClick={(e) => e.preventDefault()}
+        draggable
+        className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#03C75A] text-white text-sm font-bold cursor-grab active:cursor-grabbing select-none"
+      >
+        <MousePointerClick className="w-4 h-4" /> 로지픽에 담기
+      </a>
+      <p className="text-[11px] text-gray-400 mt-2">
+        클릭이 아니라 <b>드래그</b>해서 북마크바에 놓아야 합니다.
+      </p>
+    </div>
+  );
+}

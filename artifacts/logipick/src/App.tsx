@@ -17,6 +17,7 @@ import HomePage from "./pages/Home";
 import CategoryPage from "./pages/Category";
 import ProductDetailPage from "./pages/ProductDetail";
 import CartPage from "./pages/Cart";
+import ImportPage from "./pages/Import";
 import DashboardPage from "./pages/Dashboard";
 import NewOrderPage from "./pages/NewOrder";
 import OrdersPage from "./pages/Orders";
@@ -99,6 +100,7 @@ function Router() {
               <Route path="/category/:slug" component={CategoryPage} />
               <Route path="/product/:id" component={ProductDetailPage} />
               <Route path="/cart" component={CartPage} />
+              <Route path="/import" component={ImportPage} />
               <Route path="/dashboard" component={DashboardPage} />
               <Route path="/order/new" component={NewOrderPage} />
               <Route path="/orders" component={OrdersPage} />
