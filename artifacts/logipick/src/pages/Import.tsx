@@ -17,6 +17,7 @@ import {
   Smartphone,
   MousePointerClick,
   CheckCircle2,
+  Star,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon } from "@/lib/format";
@@ -29,6 +30,10 @@ type Preview = {
   source: ImportProductInputSource;
   imageUrl: string | null;
   url: string;
+  brand: string | null;
+  description: string | null;
+  rating: number | null;
+  reviewCount: number | null;
 };
 
 const SUPPORTED_HOST = /(^|\.)(coupang\.com|naver\.com)$/;
@@ -88,6 +93,10 @@ export default function ImportPage() {
       source: e.source as ImportProductInputSource,
       imageUrl: e.imageUrl ?? null,
       url,
+      brand: e.brand ?? null,
+      description: e.description ?? null,
+      rating: e.rating ?? null,
+      reviewCount: e.reviewCount ?? null,
     });
   }
 
@@ -122,13 +131,23 @@ export default function ImportPage() {
       const originalPrice = typeof d.originalPrice === "number" ? d.originalPrice : Number(d.originalPrice);
       const source = d.source === "COUPANG" || d.source === "NAVER" ? d.source : null;
       const imageUrl = typeof d.imageUrl === "string" ? d.imageUrl : null;
+      const brand = typeof d.brand === "string" ? d.brand : null;
+      const description = typeof d.description === "string" ? d.description : null;
+      const rating =
+        typeof d.rating === "number" ? d.rating : d.rating != null && !isNaN(Number(d.rating)) ? Number(d.rating) : null;
+      const reviewCount =
+        typeof d.reviewCount === "number"
+          ? d.reviewCount
+          : d.reviewCount != null && !isNaN(Number(d.reviewCount))
+            ? Number(d.reviewCount)
+            : null;
       clearLocationExtras();
       if (!url || !productName || !originalPrice || !source) {
         setError("가져온 상품 정보가 올바르지 않습니다. 다시 시도해주세요.");
         return;
       }
       importData.mutate(
-        { data: { productName, originalPrice, imageUrl, source, url } },
+        { data: { productName, originalPrice, imageUrl, source, url, brand, description, rating, reviewCount } },
         {
           onSuccess: (data) => setPreviewFromExtracted(data, url),
           onError: () => setError("상품 가져오기에 실패했습니다. 다시 시도해주세요."),
@@ -206,12 +225,24 @@ export default function ImportPage() {
                 <div className="w-24 h-24 rounded-xl bg-gray-100 shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                  preview.source === "COUPANG" ? "bg-orange-100 text-orange-600" : "bg-green-100 text-green-600"
-                }`}>
-                  {preview.source === "COUPANG" ? "쿠팡" : "네이버"}
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                    preview.source === "COUPANG" ? "bg-orange-100 text-orange-600" : "bg-green-100 text-green-600"
+                  }`}>
+                    {preview.source === "COUPANG" ? "쿠팡" : "네이버"}
+                  </span>
+                  {preview.brand && <span className="text-[11px] text-gray-500">{preview.brand}</span>}
+                </div>
                 <p className="text-sm font-medium text-gray-900 line-clamp-2 mt-1">{preview.productName}</p>
+                {preview.rating != null && preview.rating > 0 && (
+                  <div className="flex items-center gap-1 mt-1 text-[11px]">
+                    <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                    <span className="font-semibold text-gray-700">{preview.rating.toFixed(1)}</span>
+                    {preview.reviewCount != null && preview.reviewCount > 0 && (
+                      <span className="text-gray-400">리뷰 {preview.reviewCount.toLocaleString("ko-KR")}개</span>
+                    )}
+                  </div>
+                )}
                 <div className="mt-1">
                   {preview.originalPrice !== preview.logipickPrice && (
                     <span className="text-xs text-gray-300 line-through mr-1.5">{formatWon(preview.originalPrice)}</span>
@@ -221,6 +252,12 @@ export default function ImportPage() {
                 </div>
               </div>
             </div>
+
+            {preview.description && (
+              <div className="px-4 pb-3 -mt-1">
+                <p className="text-xs text-gray-500 leading-relaxed line-clamp-3">{preview.description}</p>
+              </div>
+            )}
 
             <div className="border-t border-gray-50 px-4 py-3 grid grid-cols-2 gap-2">
               <div>
@@ -316,7 +353,7 @@ function BookmarkletCard() {
   useEffect(() => {
     const base = import.meta.env.BASE_URL; // ends with "/"
     const importUrl = `${window.location.origin}${base}import`;
-    const code = `(function(){function m(p){var e=document.querySelector('meta[property="'+p+'"],meta[name="'+p+'"]');return e?e.content:null}function L(){var s=document.querySelectorAll('script[type="application/ld+json"]');for(var i=0;i<s.length;i++){try{var d=JSON.parse(s[i].textContent);var a=Array.isArray(d)?d:[d];if(d&&d['@graph'])a=a.concat(d['@graph']);for(var j=0;j<a.length;j++){var c=a[j];if(!c)continue;var t=c['@type'];var p=t==='Product'||(Array.isArray(t)&&t.indexOf('Product')>=0);if(!p)continue;var pr=null,im=null;if(c.offers){var o=Array.isArray(c.offers)?c.offers[0]:c.offers;if(o)pr=o.price}if(c.image)im=Array.isArray(c.image)?c.image[0]:c.image;return{name:c.name,price:pr,image:im}}}catch(e){}}return null}var h=location.hostname;var src=/(^|\\.)coupang\\.com$/.test(h)?'COUPANG':(/(^|\\.)naver\\.com$/.test(h)?'NAVER':null);if(!src){alert('쿠팡 또는 네이버 상품 페이지에서 실행해주세요');return}var l=L()||{};var n=l.name||m('og:title')||document.title;var pr=l.price||m('product:price:amount')||m('og:price:amount');var im=l.image||m('og:image')||'';pr=pr?parseInt(String(pr).replace(/[^0-9]/g,''),10):0;if(!n||!pr){alert('상품 정보를 찾지 못했습니다');return}var pl={productName:n,originalPrice:pr,imageUrl:im,source:src,url:location.href};var dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));window.open('${importUrl}#data='+encodeURIComponent(dt),'_blank')})();`;
+    const code = `(function(){function m(p){var e=document.querySelector('meta[property="'+p+'"],meta[name="'+p+'"]');return e?e.content:null}function B(b){if(!b)return null;if(typeof b==='string')return b;if(b.name)return b.name;return null}function L(){var s=document.querySelectorAll('script[type="application/ld+json"]');for(var i=0;i<s.length;i++){try{var d=JSON.parse(s[i].textContent);var a=Array.isArray(d)?d:[d];if(d&&d['@graph'])a=a.concat(d['@graph']);for(var j=0;j<a.length;j++){var c=a[j];if(!c)continue;var t=c['@type'];var p=t==='Product'||(Array.isArray(t)&&t.indexOf('Product')>=0);if(!p)continue;var pr=null,im=null;if(c.offers){var o=Array.isArray(c.offers)?c.offers[0]:c.offers;if(o)pr=o.price}if(c.image)im=Array.isArray(c.image)?c.image[0]:c.image;var rt=null,rc=null;if(c.aggregateRating){rt=c.aggregateRating.ratingValue;rc=c.aggregateRating.reviewCount||c.aggregateRating.ratingCount}return{name:c.name,price:pr,image:im,brand:B(c.brand),desc:c.description||null,rating:rt,reviewCount:rc}}}catch(e){}}return null}var h=location.hostname;var src=/(^|\\.)coupang\\.com$/.test(h)?'COUPANG':(/(^|\\.)naver\\.com$/.test(h)?'NAVER':null);if(!src){alert('쿠팡 또는 네이버 상품 페이지에서 실행해주세요');return}var l=L()||{};var n=l.name||m('og:title')||document.title;var pr=l.price||m('product:price:amount')||m('og:price:amount');var im=l.image||m('og:image')||'';pr=pr?parseInt(String(pr).replace(/[^0-9]/g,''),10):0;if(!n||!pr){alert('상품 정보를 찾지 못했습니다');return}var br=l.brand||m('product:brand')||null;var ds=l.desc||m('og:description')||m('description')||null;var rt=l.rating!=null?parseFloat(l.rating):null;var rc=l.reviewCount!=null?parseInt(String(l.reviewCount).replace(/[^0-9]/g,''),10):null;var pl={productName:n,originalPrice:pr,imageUrl:im,source:src,url:location.href,brand:br,description:ds,rating:(rt!=null&&!isNaN(rt))?rt:null,reviewCount:(rc!=null&&!isNaN(rc))?rc:null};var dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));window.open('${importUrl}#data='+encodeURIComponent(dt),'_blank')})();`;
     const href = "javascript:" + encodeURIComponent(code);
     if (linkRef.current) {
       // Set via DOM to bypass React's javascript: href sanitization.

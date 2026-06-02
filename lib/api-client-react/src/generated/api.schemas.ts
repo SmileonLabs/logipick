@@ -275,6 +275,14 @@ export interface ImportProductInput {
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  reviewCount?: number | null;
 }
 
 export type ExtractedProductSource = typeof ExtractedProductSource[keyof typeof ExtractedProductSource];
@@ -293,6 +301,14 @@ export interface ExtractedProduct {
   imageUrl: string;
   /** @nullable */
   optionInfo?: string | null;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  reviewCount?: number | null;
 }
 
 export interface Category {

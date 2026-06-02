@@ -5,6 +5,10 @@ export interface ExtractedProduct {
   originalPrice: number;
   imageUrl: string | null;
   source: ProductSource;
+  brand: string | null;
+  description: string | null;
+  rating: number | null;
+  reviewCount: number | null;
 }
 
 export class ProductExtractError extends Error {
@@ -139,10 +143,52 @@ interface JsonLdProduct {
   name?: string;
   image?: string | string[];
   offers?: unknown;
+  brand?: unknown;
+  description?: string;
+  aggregateRating?: unknown;
 }
 
-function findProductInJsonLd(html: string): { name: string | null; image: string | null; price: number | null } {
-  const result = { name: null as string | null, image: null as string | null, price: null as number | null };
+interface JsonLdResult {
+  name: string | null;
+  image: string | null;
+  price: number | null;
+  brand: string | null;
+  description: string | null;
+  rating: number | null;
+  reviewCount: number | null;
+}
+
+function parseBrand(raw: unknown): string | null {
+  if (typeof raw === "string") return decodeEntities(raw) || null;
+  if (raw && typeof raw === "object") {
+    const name = (raw as { name?: unknown }).name;
+    if (typeof name === "string") return decodeEntities(name) || null;
+  }
+  return null;
+}
+
+function parseRating(raw: unknown): number | null {
+  const n = typeof raw === "number" ? raw : typeof raw === "string" ? parseFloat(raw) : NaN;
+  if (!Number.isFinite(n)) return null;
+  return Math.min(5, Math.max(0, n));
+}
+
+function parseCount(raw: unknown): number | null {
+  const n = typeof raw === "number" ? raw : typeof raw === "string" ? parseInt(raw.replace(/[^0-9]/g, ""), 10) : NaN;
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n);
+}
+
+function findProductInJsonLd(html: string): JsonLdResult {
+  const result: JsonLdResult = {
+    name: null,
+    image: null,
+    price: null,
+    brand: null,
+    description: null,
+    rating: null,
+    reviewCount: null,
+  };
   const blocks = html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
 
   for (const block of blocks) {
@@ -177,6 +223,13 @@ function findProductInJsonLd(html: string): { name: string | null; image: string
           result.price = parsePrice((offers as { price?: unknown }).price);
         }
       }
+      if (!result.brand) result.brand = parseBrand(p.brand);
+      if (!result.description && p.description) result.description = decodeEntities(String(p.description)) || null;
+      if (p.aggregateRating && typeof p.aggregateRating === "object") {
+        const ar = p.aggregateRating as { ratingValue?: unknown; reviewCount?: unknown; ratingCount?: unknown };
+        if (result.rating === null) result.rating = parseRating(ar.ratingValue);
+        if (result.reviewCount === null) result.reviewCount = parseCount(ar.reviewCount ?? ar.ratingCount);
+      }
       if (result.name && result.price) return result;
     }
   }
@@ -207,10 +260,16 @@ export async function extractProduct(url: string): Promise<ExtractedProduct> {
     throw new ProductExtractError("상품 가격을 추출하지 못했습니다. URL을 확인해주세요", 422);
   }
 
+  const description = ld.description ?? getMeta(html, "og:description") ?? getMeta(html, "description");
+
   return {
     productName,
     originalPrice,
     imageUrl: imageUrl ?? null,
     source,
+    brand: ld.brand,
+    description: description ?? null,
+    rating: ld.rating,
+    reviewCount: ld.reviewCount,
   };
 }

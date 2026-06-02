@@ -17,4 +17,12 @@ export interface ImportProductInput {
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  reviewCount?: number | null;
 }

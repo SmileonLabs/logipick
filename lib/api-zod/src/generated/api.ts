@@ -262,7 +262,11 @@ export const ExtractProductInfoResponse = zod.object({
   "logipickPrice": zod.number(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "imageUrl": zod.string(),
-  "optionInfo": zod.string().nullish()
+  "optionInfo": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "reviewCount": zod.number().nullish()
 })
 
 
@@ -279,7 +283,11 @@ export const ImportProductDataBody = zod.object({
   "imageUrl": zod.string().nullish(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "url": zod.string(),
-  "optionInfo": zod.string().optional()
+  "optionInfo": zod.string().optional(),
+  "brand": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "reviewCount": zod.number().nullish()
 })
 
 export const ImportProductDataResponse = zod.object({
@@ -288,7 +296,11 @@ export const ImportProductDataResponse = zod.object({
   "logipickPrice": zod.number(),
   "source": zod.enum(['COUPANG', 'NAVER']),
   "imageUrl": zod.string(),
-  "optionInfo": zod.string().nullish()
+  "optionInfo": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "reviewCount": zod.number().nullish()
 })
 
 

@@ -43,6 +43,10 @@ async function upsertImportedProduct(input: {
   imageUrl: string;
   source: ProductSource;
   externalUrl: string;
+  brand: string | null;
+  description: string | null;
+  rating: number;
+  reviewCount: number;
 }): Promise<void> {
   const categoryId = await getImportedCategoryId();
   // externalUrl 유니크 제약 기반 원자적 upsert: 신규는 활성 상품으로 추가,
@@ -56,6 +60,10 @@ async function upsertImportedProduct(input: {
       imageUrl: input.imageUrl,
       source: input.source,
       externalUrl: input.externalUrl,
+      brand: input.brand,
+      description: input.description,
+      rating: input.rating.toFixed(1),
+      reviewCount: input.reviewCount,
       isNew: true,
       isActive: true,
     })
@@ -66,9 +74,31 @@ async function upsertImportedProduct(input: {
         price: input.originalPrice.toString(),
         imageUrl: input.imageUrl,
         source: input.source,
+        brand: input.brand,
+        description: input.description,
+        rating: input.rating.toFixed(1),
+        reviewCount: input.reviewCount,
         updatedAt: new Date(),
       },
     });
+}
+
+// 스크랩 값 정규화: 길이 제한 + 범위 클램프 (외부 입력 방어).
+function cleanText(raw: string | null | undefined, maxLen: number): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+function clampRating(raw: number | null | undefined): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return 0;
+  return Math.min(5, Math.max(0, raw));
+}
+
+function clampCount(raw: number | null | undefined): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return 0;
+  return Math.min(99_999_999, Math.round(raw));
 }
 
 router.post("/products/extract", requireAuth, async (req, res) => {
@@ -91,6 +121,10 @@ router.post("/products/extract", requireAuth, async (req, res) => {
       source: product.source,
       imageUrl: product.imageUrl,
       optionInfo: optionInfo || null,
+      brand: product.brand,
+      description: product.description,
+      rating: product.rating,
+      reviewCount: product.reviewCount,
     });
   } catch (err) {
     if (err instanceof ProductExtractError) {
@@ -111,7 +145,8 @@ router.post("/products/import", requireAuth, async (req, res) => {
     return;
   }
 
-  const { productName, originalPrice, imageUrl, source, url, optionInfo } = parsed.data;
+  const { productName, originalPrice, imageUrl, source, url, optionInfo, brand, description, rating, reviewCount } =
+    parsed.data;
 
   const detected = detectSource(url);
   if (!detected) {
@@ -124,6 +159,10 @@ router.post("/products/import", requireAuth, async (req, res) => {
   }
 
   const normalizedImageUrl = imageUrl ?? "";
+  const cleanBrand = cleanText(brand, 120);
+  const cleanDescription = cleanText(description, 2000);
+  const cleanRating = clampRating(rating);
+  const cleanReviewCount = clampCount(reviewCount);
 
   // 가져온 상품을 카탈로그에 적재(즉시 노출, externalUrl 기준 dedup). 관리자가 이후 조정 가능.
   await upsertImportedProduct({
@@ -132,6 +171,10 @@ router.post("/products/import", requireAuth, async (req, res) => {
     imageUrl: normalizedImageUrl,
     source: detected,
     externalUrl: url,
+    brand: cleanBrand,
+    description: cleanDescription,
+    rating: cleanRating,
+    reviewCount: cleanReviewCount,
   });
 
   const logipickPrice = calculateLogipickPrice(originalPrice);
@@ -143,6 +186,10 @@ router.post("/products/import", requireAuth, async (req, res) => {
     source: detected,
     imageUrl: normalizedImageUrl,
     optionInfo: optionInfo ?? null,
+    brand: cleanBrand,
+    description: cleanDescription,
+    rating: cleanRating,
+    reviewCount: cleanReviewCount,
   });
 });
 

@@ -15,4 +15,12 @@ export interface ExtractedProduct {
   imageUrl: string;
   /** @nullable */
   optionInfo?: string | null;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  rating?: number | null;
+  /** @nullable */
+  reviewCount?: number | null;
 }
