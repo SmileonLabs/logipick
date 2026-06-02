@@ -10,6 +10,10 @@ export type OrderStatus = (typeof orderStatusEnum)[number];
 export const sourcePlatformEnum = ["COUPANG", "NAVER"] as const;
 export type SourcePlatform = (typeof sourcePlatformEnum)[number];
 
+// 이상 지출 검수 상태. NORMAL=정상, FLAGGED=AI가 사내 소모품 부적합 의심으로 보류, APPROVED=구매팀장 승인 완료.
+export const orderReviewStatusEnum = ["NORMAL", "FLAGGED", "APPROVED"] as const;
+export type OrderReviewStatus = (typeof orderReviewStatusEnum)[number];
+
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),
   orderNumber: text("order_number").notNull().unique(),
@@ -18,6 +22,8 @@ export const ordersTable = pgTable("orders", {
   totalAmount: numeric("total_amount", { precision: 15, scale: 2 }).notNull(),
   logipickAmount: numeric("logipick_amount", { precision: 15, scale: 2 }).notNull(),
   status: text("status").$type<OrderStatus>().notNull().default("PENDING"),
+  reviewStatus: text("review_status").$type<OrderReviewStatus>().notNull().default("NORMAL"),
+  flagReason: text("flag_reason"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
