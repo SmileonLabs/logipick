@@ -36,3 +36,13 @@ SELECT check.
 POST /sourcing/items/:itemId/source re-searches Naver by keyword server-side and
 matches the chosen `link` in server results; stores the SERVER price. Client-sent
 price is never trusted (same pattern as POST /sourcing/records).
+
+## Testing the atomic PENDING guard deterministically
+api-server uses vitest + supertest (DB-backed integration tests, `vitest run`,
+`fileParallelism:false`). To hit the 0-row race branch deterministically, mock
+`searchNaverShopping` so its implementation flips the order to PURCHASING *during*
+the call — the route's initial SELECT saw PENDING, but the exists-guarded UPDATE
+then matches 0 rows → 400. This exercises the TOCTOU window without real threads.
+Naver is always mocked (keep real `NaverShoppingError` via importOriginal for the
+route's instanceof check); session cookie is hand-signed HMAC, not a cookie-parser
+signed cookie.
