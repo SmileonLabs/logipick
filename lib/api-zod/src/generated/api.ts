@@ -1163,3 +1163,37 @@ export const SourceOrderItemResponse = zod.object({
 })
 
 
+/**
+ * 주문 상품의 소싱 결과를 집계해 총 절감액·실마진율·소싱 커버리지를 보여줌. 취소(CANCELLED) 주문은 제외. companyId/period(YYYY-MM)로 필터.
+ * @summary 소싱 마진 리포트 (운영자)
+ */
+
+export const getSourcingMarginReportQueryPeriodRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+
+
+export const GetSourcingMarginReportQueryParams = zod.object({
+  "companyId": zod.coerce.number().min(1).optional().describe('특정 회사로 필터 (미지정 시 전체)'),
+  "period": zod.coerce.string().regex(getSourcingMarginReportQueryPeriodRegExp).optional().describe('YYYY-MM 형식, 주문 생성 월로 필터 (미지정 시 전체)')
+})
+
+export const GetSourcingMarginReportResponse = zod.object({
+  "totalItems": zod.number().describe('집계 대상 주문 상품 라인 수 (취소 제외)'),
+  "sourcedItems": zod.number().describe('소싱이 기록된 주문 상품 라인 수'),
+  "coverageRate": zod.number().describe('소싱 커버리지 % (sourcedItems \/ totalItems × 100)'),
+  "totalSales": zod.number().describe('총 판매액 (logipickPrice × quantity 합)'),
+  "baseMargin": zod.number().describe('소싱 전 기본 마진 (판매가 − 원가)'),
+  "sourcedMargin": zod.number().describe('소싱 반영 실마진 (판매가 − 실제 원가, 미소싱은 원가 사용)'),
+  "totalSavings": zod.number().describe('소싱으로 절감한 총액 (원가 − 소싱원가)'),
+  "baseMarginRate": zod.number().describe('기본 마진율 %'),
+  "sourcedMarginRate": zod.number().describe('실마진율 %'),
+  "byMonth": zod.array(zod.object({
+  "period": zod.string().describe('YYYY-MM'),
+  "totalItems": zod.number(),
+  "sourcedItems": zod.number(),
+  "totalSales": zod.number(),
+  "sourcedMargin": zod.number(),
+  "savings": zod.number()
+}))
+})
+
+

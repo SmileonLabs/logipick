@@ -5,8 +5,12 @@ import {
   useCreateSourcingRecord,
   useGetPendingSourcingItems,
   useSourceOrderItem,
+  useGetSourcingMarginReport,
+  useListAdminCompanies,
   getListSourcingRecordsQueryKey,
   getGetPendingSourcingItemsQueryKey,
+  getGetSourcingMarginReportQueryKey,
+  getListAdminCompaniesQueryKey,
 } from "@workspace/api-client-react";
 import type { PendingSourcingItem } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,9 +28,13 @@ import {
   X,
   Check,
   ClipboardList,
+  BarChart3,
+  PiggyBank,
+  Percent,
+  Gauge,
 } from "lucide-react";
 
-type Tab = "pending" | "search";
+type Tab = "pending" | "search" | "report";
 
 export default function AdminSourcingPage() {
   const { toast } = useToast();
@@ -72,12 +80,26 @@ export default function AdminSourcingPage() {
           <Search className="w-4 h-4" />
           직접 검색
         </button>
+        <button
+          data-testid="tab-report"
+          onClick={() => setTab("report")}
+          className={`px-4 py-2 text-sm font-medium -mb-px border-b-2 transition-colors flex items-center gap-1.5 ${
+            tab === "report"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          마진 리포트
+        </button>
       </div>
 
       {tab === "pending" ? (
         <PendingTab onSource={setSourcingItem} />
-      ) : (
+      ) : tab === "search" ? (
         <KeywordSearchTab />
+      ) : (
+        <MarginReportTab />
       )}
 
       {sourcingItem && (
@@ -556,6 +578,182 @@ function KeywordSearchTab() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// ── 마진 리포트 탭 (소싱 절감액·실마진율·커버리지) ──
+function MarginReportTab() {
+  const [companyId, setCompanyId] = useState<string>("");
+  const [period, setPeriod] = useState<string>("");
+
+  const companies = useListAdminCompanies({ query: { queryKey: getListAdminCompaniesQueryKey() } });
+
+  const params = {
+    ...(companyId ? { companyId: Number(companyId) } : {}),
+    ...(period ? { period } : {}),
+  };
+  const report = useGetSourcingMarginReport(params, {
+    query: { queryKey: getGetSourcingMarginReportQueryKey(params) },
+  });
+
+  const r = report.data;
+  const marginGain = r ? r.sourcedMarginRate - r.baseMarginRate : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2">
+        <select
+          data-testid="select-report-company"
+          value={companyId}
+          onChange={(e) => setCompanyId(e.target.value)}
+          className="px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <option value="">전체 기업</option>
+          {companies.data?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <input
+          data-testid="input-report-period"
+          type="month"
+          value={period}
+          onChange={(e) => setPeriod(e.target.value)}
+          className="px-3 py-2 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+        {(companyId || period) && (
+          <button
+            data-testid="button-report-reset"
+            onClick={() => {
+              setCompanyId("");
+              setPeriod("");
+            }}
+            className="px-3 py-2 rounded-md border border-border text-sm text-muted-foreground hover:text-foreground"
+          >
+            필터 초기화
+          </button>
+        )}
+      </div>
+
+      {report.isLoading ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
+          <Loader2 className="w-4 h-4 animate-spin" /> 불러오는 중...
+        </div>
+      ) : report.isError ? (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          리포트를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
+        </div>
+      ) : !r ? null : (
+        <>
+          {/* Summary cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div data-testid="card-savings" className="rounded-lg border border-border p-4">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <PiggyBank className="w-3.5 h-3.5" /> 총 소싱 절감액
+              </div>
+              <p
+                className={`text-xl md:text-2xl font-bold mt-1.5 ${
+                  r.totalSavings >= 0 ? "text-emerald-600" : "text-destructive"
+                }`}
+              >
+                {r.totalSavings < 0 ? "−" : ""}
+                {formatWon(Math.abs(r.totalSavings))}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">원가 대비 소싱으로 절감</p>
+            </div>
+
+            <div data-testid="card-margin-rate" className="rounded-lg border border-border p-4">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Percent className="w-3.5 h-3.5" /> 실마진율
+              </div>
+              <p className="text-xl md:text-2xl font-bold text-foreground mt-1.5">{r.sourcedMarginRate.toFixed(1)}%</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                기본 {r.baseMarginRate.toFixed(1)}%
+                {marginGain !== 0 && (
+                  <span className={marginGain > 0 ? "text-emerald-600" : "text-destructive"}>
+                    {" "}
+                    ({marginGain > 0 ? "+" : ""}
+                    {marginGain.toFixed(1)}p)
+                  </span>
+                )}
+              </p>
+            </div>
+
+            <div data-testid="card-coverage" className="rounded-lg border border-border p-4">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Gauge className="w-3.5 h-3.5" /> 소싱 커버리지
+              </div>
+              <p className="text-xl md:text-2xl font-bold text-foreground mt-1.5">{r.coverageRate.toFixed(1)}%</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {r.sourcedItems} / {r.totalItems}개 상품 소싱됨
+              </p>
+            </div>
+
+            <div data-testid="card-margin-amount" className="rounded-lg border border-border p-4">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <TrendingUp className="w-3.5 h-3.5" /> 실마진 총액
+              </div>
+              <p className="text-xl md:text-2xl font-bold text-foreground mt-1.5">{formatWon(r.sourcedMargin)}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">판매액 {formatWon(r.totalSales)}</p>
+            </div>
+          </div>
+
+          {/* Monthly breakdown */}
+          <div>
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-3">
+              <BarChart3 className="w-4 h-4 text-muted-foreground" />
+              월별 추이
+              {companyId && <span className="text-xs font-normal text-muted-foreground">(선택 기업)</span>}
+            </h2>
+            {r.byMonth.length === 0 ? (
+              <div className="rounded-md border border-border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
+                집계할 주문 데이터가 없습니다.
+              </div>
+            ) : (
+              <div className="rounded-lg border border-border overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-muted-foreground">
+                    <tr>
+                      <th className="text-left font-medium px-3 py-2">월</th>
+                      <th className="text-right font-medium px-3 py-2">절감액</th>
+                      <th className="text-right font-medium px-3 py-2 hidden md:table-cell">실마진</th>
+                      <th className="text-right font-medium px-3 py-2 hidden md:table-cell">판매액</th>
+                      <th className="text-right font-medium px-3 py-2">소싱</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {r.byMonth.map((m) => (
+                      <tr key={m.period} data-testid={`report-month-${m.period}`} className="hover:bg-muted/30">
+                        <td className="px-3 py-2 font-medium text-foreground whitespace-nowrap">{m.period}</td>
+                        <td
+                          className={`px-3 py-2 text-right whitespace-nowrap font-medium ${
+                            m.savings >= 0 ? "text-emerald-600" : "text-destructive"
+                          }`}
+                        >
+                          {m.savings < 0 ? "−" : ""}
+                          {formatWon(Math.abs(m.savings))}
+                        </td>
+                        <td className="px-3 py-2 text-right text-foreground whitespace-nowrap hidden md:table-cell">
+                          {formatWon(m.sourcedMargin)}
+                        </td>
+                        <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap hidden md:table-cell">
+                          {formatWon(m.totalSales)}
+                        </td>
+                        <td className="px-3 py-2 text-right text-muted-foreground whitespace-nowrap">
+                          {m.sourcedItems}/{m.totalItems}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -953,6 +953,37 @@ paths:
         "503":
           description: 네이버 API 자격 미설정
 
+  /sourcing/margin-report:
+    get:
+      operationId: getSourcingMarginReport
+      tags: [sourcing]
+      summary: 소싱 마진 리포트 (운영자)
+      description: 주문 상품의 소싱 결과를 집계해 총 절감액·실마진율·소싱 커버리지를 보여줌. 취소(CANCELLED) 주문은 제외. companyId/period(YYYY-MM)로 필터.
+      parameters:
+        - name: companyId
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+          description: 특정 회사로 필터 (미지정 시 전체)
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          description: 'YYYY-MM 형식, 주문 생성 월로 필터 (미지정 시 전체)'
+      responses:
+        "200":
+          description: 소싱 마진 리포트
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcingMarginReport"
+        "403":
+          description: 권한 없음
+
 components:
   schemas:
     HealthStatus:
@@ -1533,6 +1564,72 @@ components:
         link:
           type: string
           description: 운영자가 선택한 공급처 링크 (서버가 재검색 결과에서 매칭해 서버 가격으로 저장)
+
+    SourcingMarginReportMonth:
+      type: object
+      required: [period, totalItems, sourcedItems, totalSales, sourcedMargin, savings]
+      properties:
+        period:
+          type: string
+          description: 'YYYY-MM'
+        totalItems:
+          type: integer
+        sourcedItems:
+          type: integer
+        totalSales:
+          type: number
+        sourcedMargin:
+          type: number
+        savings:
+          type: number
+
+    SourcingMarginReport:
+      type: object
+      required:
+        [
+          totalItems,
+          sourcedItems,
+          coverageRate,
+          totalSales,
+          baseMargin,
+          sourcedMargin,
+          totalSavings,
+          baseMarginRate,
+          sourcedMarginRate,
+          byMonth,
+        ]
+      properties:
+        totalItems:
+          type: integer
+          description: 집계 대상 주문 상품 라인 수 (취소 제외)
+        sourcedItems:
+          type: integer
+          description: 소싱이 기록된 주문 상품 라인 수
+        coverageRate:
+          type: number
+          description: 소싱 커버리지 % (sourcedItems / totalItems × 100)
+        totalSales:
+          type: number
+          description: 총 판매액 (logipickPrice × quantity 합)
+        baseMargin:
+          type: number
+          description: 소싱 전 기본 마진 (판매가 − 원가)
+        sourcedMargin:
+          type: number
+          description: 소싱 반영 실마진 (판매가 − 실제 원가, 미소싱은 원가 사용)
+        totalSavings:
+          type: number
+          description: 소싱으로 절감한 총액 (원가 − 소싱원가)
+        baseMarginRate:
+          type: number
+          description: 기본 마진율 %
+        sourcedMarginRate:
+          type: number
+          description: 실마진율 %
+        byMonth:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourcingMarginReportMonth"
 
     DashboardSummary:
       type: object

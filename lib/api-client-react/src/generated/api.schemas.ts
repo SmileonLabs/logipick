@@ -421,6 +421,38 @@ export interface SourceOrderItemInput {
   link: string;
 }
 
+export interface SourcingMarginReportMonth {
+  /** YYYY-MM */
+  period: string;
+  totalItems: number;
+  sourcedItems: number;
+  totalSales: number;
+  sourcedMargin: number;
+  savings: number;
+}
+
+export interface SourcingMarginReport {
+  /** 집계 대상 주문 상품 라인 수 (취소 제외) */
+  totalItems: number;
+  /** 소싱이 기록된 주문 상품 라인 수 */
+  sourcedItems: number;
+  /** 소싱 커버리지 % (sourcedItems / totalItems × 100) */
+  coverageRate: number;
+  /** 총 판매액 (logipickPrice × quantity 합) */
+  totalSales: number;
+  /** 소싱 전 기본 마진 (판매가 − 원가) */
+  baseMargin: number;
+  /** 소싱 반영 실마진 (판매가 − 실제 원가, 미소싱은 원가 사용) */
+  sourcedMargin: number;
+  /** 소싱으로 절감한 총액 (원가 − 소싱원가) */
+  totalSavings: number;
+  /** 기본 마진율 % */
+  baseMarginRate: number;
+  /** 실마진율 % */
+  sourcedMarginRate: number;
+  byMonth: SourcingMarginReportMonth[];
+}
+
 export interface DashboardSummary {
   creditLimit: number;
   availableCredit: number;
@@ -750,5 +782,18 @@ export const ListAdminOrdersStatus = {
 export type SearchSourcingParams = {
 query: string;
 productId?: number;
+};
+
+export type GetSourcingMarginReportParams = {
+/**
+ * 특정 회사로 필터 (미지정 시 전체)
+ * @minimum 1
+ */
+companyId?: number;
+/**
+ * YYYY-MM 형식, 주문 생성 월로 필터 (미지정 시 전체)
+ * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+ */
+period?: string;
 };
 

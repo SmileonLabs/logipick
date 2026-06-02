@@ -31,8 +31,8 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `artifacts/api-server/src/lib/burnRate.ts` — 부서 예산 Burn Rate **결정론적** 계산(`analyzeBurnRate`). 수치는 전부 여기서, AI는 표현만.
 - `artifacts/api-server/src/routes/departments.ts` — GET /departments/insights, PATCH /departments/:id/budget (requireCompanyManager).
 - `artifacts/api-server/src/lib/naverShopping.ts` — 네이버 쇼핑 검색 클라이언트(`searchNaverShopping`). shop.json fetch → `<b>`/엔티티 제거 + lprice→number + 가격 오름차순 정렬 + 최저가. 자격 없음/오류 시 **명시적 에러**(`NaverShoppingError` httpStatus, 랜덤 fallback 없음). sort=sim 고정(asc는 무관 저가 노이즈).
-- `artifacts/api-server/src/routes/sourcing.ts` — GET /sourcing/search(미저장 미리보기), GET/POST /sourcing/records, **GET /sourcing/pending-items**(PENDING 주문 상품 목록), **POST /sourcing/items/:itemId/source**(주문 상품에 공급처·원가 기록) (전부 requireSuperAdmin — 로지픽 운영 기능).
-- `artifacts/logipick/src/pages/AdminSourcing.tsx` — 소싱·최저가 비교 페이지(`/admin/sourcing`, AdminLayout nav). **2탭**: 「구매 예정 주문」(기본) = PENDING 주문 상품 목록 + 행별 「소싱」 → 모달(상품명으로 네이버 검색 → 결과 선택 시 같은 상품 공급처·원가 기록, 절감/실마진 표시); 「직접 검색」 = 기존 키워드 검색 → 최저가 카드 + 결과 표 + 소싱 기록 저장/목록.
+- `artifacts/api-server/src/routes/sourcing.ts` — GET /sourcing/search(미저장 미리보기), GET/POST /sourcing/records, **GET /sourcing/pending-items**(PENDING 주문 상품 목록), **POST /sourcing/items/:itemId/source**(주문 상품에 공급처·원가 기록), **GET /sourcing/margin-report**(소싱 결과 집계 — 절감액·실마진율·커버리지·월별 추이, companyId/period 필터) (전부 requireSuperAdmin — 로지픽 운영 기능).
+- `artifacts/logipick/src/pages/AdminSourcing.tsx` — 소싱·최저가 비교 페이지(`/admin/sourcing`, AdminLayout nav). **3탭**: 「구매 예정 주문」(기본) = PENDING 주문 상품 목록 + 행별 「소싱」 → 모달(상품명으로 네이버 검색 → 결과 선택 시 같은 상품 공급처·원가 기록, 절감/실마진 표시); 「직접 검색」 = 기존 키워드 검색 → 최저가 카드 + 결과 표 + 소싱 기록 저장/목록; 「마진 리포트」 = 요약 카드(절감액·실마진율·커버리지·실마진총액) + 월별 추이 표 + 기업/월 필터.
 - `artifacts/logipick/src/pages/BudgetInsights.tsx` — 부서 예산 현황 페이지(`/budget`, ADMIN 전용 nav). 상태별 카드 + AI 제안 + 한도 조정 다이얼로그.
 - `lib/db/src/seed.ts` — 카탈로그 시드 (카테고리/상품/이벤트). 실행: `pnpm --filter @workspace/db run seed`
 - `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
@@ -92,7 +92,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **설정**: 비밀번호 변경 (현재 비밀번호 검증 → 신규 해시 저장)
 - **관리자 운영 패널 (SUPER_ADMIN)**: 전체 통계, 기업 목록, 전 기업 주문 조회(상태/기업 필터), 주문 상세, 주문 상태 변경. 로그인 시 role에 따라 자동 라우팅(AdminLayout).
 - **관리자 카탈로그 큐레이션 (SUPER_ADMIN)**: 상품/카테고리/이벤트 등록·수정·삭제 (Dialog 폼 + AlertDialog 삭제 확인 + toast). AdminLayout 네비에 상품 관리/카테고리/이벤트 추가.
-- **관리자 소싱·최저가 비교 (SUPER_ADMIN, `/admin/sourcing`)**: 「구매 예정 주문」 탭 = PENDING 주문 상품을 행별 「소싱」 → 모달에서 같은 상품을 네이버 검색·선택 → 공급처·원가 기록(절감/실마진 표시, 고객 가격 불변). 「직접 검색」 탭 = 키워드로 네이버 쇼핑 최저가 검색 → 최저가 카드 + 결과 표 + 「소싱 기록 저장」(서버 재검색·스냅샷) + 소싱 기록 목록(스프레드 표시). 관리자 주문 상세에도 소싱 공급처·실마진 표시. 자동 발주 없음(매니저 판단용).
+- **관리자 소싱·최저가 비교 (SUPER_ADMIN, `/admin/sourcing`)**: 「구매 예정 주문」 탭 = PENDING 주문 상품을 행별 「소싱」 → 모달에서 같은 상품을 네이버 검색·선택 → 공급처·원가 기록(절감/실마진 표시, 고객 가격 불변). 「직접 검색」 탭 = 키워드로 네이버 쇼핑 최저가 검색 → 최저가 카드 + 결과 표 + 「소싱 기록 저장」(서버 재검색·스냅샷) + 소싱 기록 목록(스프레드 표시). 「마진 리포트」 탭 = 소싱 결과 집계(총 절감액·실마진율 vs 기본마진율·소싱 커버리지 카드 + 월별 추이 표, 기업/월 필터). 관리자 주문 상세에도 소싱 공급처·실마진 표시. 자동 발주 없음(매니저 판단용).
 
 ## User preferences
 

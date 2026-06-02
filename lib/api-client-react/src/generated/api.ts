@@ -39,6 +39,7 @@ import type {
   EventBanner,
   ExtractedProduct,
   GetMonthlyStatementParams,
+  GetSourcingMarginReportParams,
   HealthStatus,
   ImportProductInput,
   ListAdminOrdersParams,
@@ -59,6 +60,7 @@ import type {
   ProductExtractInput,
   SearchSourcingParams,
   SourceOrderItemInput,
+  SourcingMarginReport,
   SourcingRecord,
   SourcingSearchResult,
   UpdateDepartmentBudgetInput,
@@ -3384,4 +3386,89 @@ export const useSourceOrderItem = <TError = ErrorType<void>,
       > => {
       return useMutation(getSourceOrderItemMutationOptions(options));
     }
+
+export const getGetSourcingMarginReportUrl = (params?: GetSourcingMarginReportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sourcing/margin-report?${stringifiedParams}` : `/api/sourcing/margin-report`
+}
+
+/**
+ * 주문 상품의 소싱 결과를 집계해 총 절감액·실마진율·소싱 커버리지를 보여줌. 취소(CANCELLED) 주문은 제외. companyId/period(YYYY-MM)로 필터.
+ * @summary 소싱 마진 리포트 (운영자)
+ */
+export const getSourcingMarginReport = async (params?: GetSourcingMarginReportParams, options?: RequestInit): Promise<SourcingMarginReport> => {
+
+  return customFetch<SourcingMarginReport>(getGetSourcingMarginReportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSourcingMarginReportQueryKey = (params?: GetSourcingMarginReportParams,) => {
+    return [
+    `/api/sourcing/margin-report`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSourcingMarginReportQueryOptions = <TData = Awaited<ReturnType<typeof getSourcingMarginReport>>, TError = ErrorType<void>>(params?: GetSourcingMarginReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSourcingMarginReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSourcingMarginReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSourcingMarginReport>>> = ({ signal }) => getSourcingMarginReport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSourcingMarginReport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSourcingMarginReportQueryResult = NonNullable<Awaited<ReturnType<typeof getSourcingMarginReport>>>
+export type GetSourcingMarginReportQueryError = ErrorType<void>
+
+
+/**
+ * @summary 소싱 마진 리포트 (운영자)
+ */
+
+export function useGetSourcingMarginReport<TData = Awaited<ReturnType<typeof getSourcingMarginReport>>, TError = ErrorType<void>>(
+ params?: GetSourcingMarginReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSourcingMarginReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSourcingMarginReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 

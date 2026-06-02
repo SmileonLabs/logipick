@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, productsTable, usersTable, sourcingRecordsTable, ordersTable, orderItemsTable, companiesTable } from "@workspace/db";
 import type { NaverShoppingItem } from "@workspace/db";
-import { eq, desc, and, exists } from "drizzle-orm";
+import { eq, desc, and, exists, ne, sql } from "drizzle-orm";
 import { requireSuperAdmin } from "../lib/session";
 import { CreateSourcingRecordBody, SourceOrderItemBody } from "@workspace/api-zod";
 import { searchNaverShopping, NaverShoppingError } from "../lib/naverShopping";
@@ -330,6 +330,109 @@ router.post("/sourcing/items/:itemId/source", requireSuperAdmin, async (req, res
       companyName: row.companyName,
     })
   );
+});
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+// GET /sourcing/margin-report — 소싱 결과 집계 (총 절감액·실마진율·커버리지). 취소 주문 제외.
+router.get("/sourcing/margin-report", requireSuperAdmin, async (req, res) => {
+  // 잘못된 필터는 조용히 무시하지 않고 명시적 400 — 오해를 부르는 전체 집계 폴백 방지.
+  const companyIdRaw = req.query.companyId;
+  let companyId: number | null = null;
+  if (companyIdRaw !== undefined) {
+    const n = Number(companyIdRaw);
+    if (typeof companyIdRaw !== "string" || companyIdRaw.trim() === "" || !Number.isInteger(n) || n <= 0) {
+      res.status(400).json({ error: "companyId는 양의 정수여야 합니다." });
+      return;
+    }
+    companyId = n;
+  }
+
+  const periodRaw = req.query.period;
+  let period: string | null = null;
+  if (periodRaw !== undefined) {
+    if (typeof periodRaw !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodRaw)) {
+      res.status(400).json({ error: "period는 YYYY-MM 형식이어야 합니다." });
+      return;
+    }
+    period = periodRaw;
+  }
+
+  // 단가 × 수량 집계. 미소싱 라인은 원가(originalPrice)를 실제 원가로 사용.
+  const qty = orderItemsTable.quantity;
+  const sales = sql`${orderItemsTable.logipickPrice} * ${qty}`;
+  const baseMarginExpr = sql`(${orderItemsTable.logipickPrice} - ${orderItemsTable.originalPrice}) * ${qty}`;
+  const effectiveCost = sql`coalesce(${orderItemsTable.sourcedCost}, ${orderItemsTable.originalPrice})`;
+  const sourcedMarginExpr = sql`(${orderItemsTable.logipickPrice} - ${effectiveCost}) * ${qty}`;
+  const savingsExpr = sql`(${orderItemsTable.originalPrice} - ${orderItemsTable.sourcedCost}) * ${qty}`;
+  const sourcedFilter = sql`filter (where ${orderItemsTable.sourcedCost} is not null)`;
+
+  const summaryFilters = [ne(ordersTable.status, "CANCELLED")];
+  if (companyId != null) summaryFilters.push(eq(ordersTable.companyId, companyId));
+  if (period != null) summaryFilters.push(sql`to_char(${ordersTable.createdAt}, 'YYYY-MM') = ${period}`);
+
+  const [summary] = await db
+    .select({
+      totalItems: sql<number>`count(*)::int`,
+      sourcedItems: sql<number>`count(*) ${sourcedFilter}::int`,
+      totalSales: sql<number>`coalesce(sum(${sales}), 0)::float8`,
+      baseMargin: sql<number>`coalesce(sum(${baseMarginExpr}), 0)::float8`,
+      sourcedMargin: sql<number>`coalesce(sum(${sourcedMarginExpr}), 0)::float8`,
+      totalSavings: sql<number>`coalesce(sum(${savingsExpr}) ${sourcedFilter}, 0)::float8`,
+    })
+    .from(orderItemsTable)
+    .innerJoin(ordersTable, eq(orderItemsTable.orderId, ordersTable.id))
+    .where(and(...summaryFilters));
+
+  // 월별 추이 (회사 필터만 반영, 최근 12개월). 기간 필터와 무관하게 추세 제공.
+  const monthFilters = [ne(ordersTable.status, "CANCELLED")];
+  if (companyId != null) monthFilters.push(eq(ordersTable.companyId, companyId));
+  const periodExpr = sql<string>`to_char(${ordersTable.createdAt}, 'YYYY-MM')`;
+
+  const byMonthRows = await db
+    .select({
+      period: periodExpr,
+      totalItems: sql<number>`count(*)::int`,
+      sourcedItems: sql<number>`count(*) ${sourcedFilter}::int`,
+      totalSales: sql<number>`coalesce(sum(${sales}), 0)::float8`,
+      sourcedMargin: sql<number>`coalesce(sum(${sourcedMarginExpr}), 0)::float8`,
+      savings: sql<number>`coalesce(sum(${savingsExpr}) ${sourcedFilter}, 0)::float8`,
+    })
+    .from(orderItemsTable)
+    .innerJoin(ordersTable, eq(orderItemsTable.orderId, ordersTable.id))
+    .where(and(...monthFilters))
+    .groupBy(periodExpr)
+    .orderBy(sql`to_char(${ordersTable.createdAt}, 'YYYY-MM') desc`)
+    .limit(12);
+
+  const totalItems = summary?.totalItems ?? 0;
+  const sourcedItems = summary?.sourcedItems ?? 0;
+  const totalSales = round2(summary?.totalSales ?? 0);
+  const baseMargin = round2(summary?.baseMargin ?? 0);
+  const sourcedMargin = round2(summary?.sourcedMargin ?? 0);
+  const totalSavings = round2(summary?.totalSavings ?? 0);
+
+  res.json({
+    totalItems,
+    sourcedItems,
+    coverageRate: totalItems > 0 ? round1((sourcedItems / totalItems) * 100) : 0,
+    totalSales,
+    baseMargin,
+    sourcedMargin,
+    totalSavings,
+    baseMarginRate: totalSales > 0 ? round1((baseMargin / totalSales) * 100) : 0,
+    sourcedMarginRate: totalSales > 0 ? round1((sourcedMargin / totalSales) * 100) : 0,
+    byMonth: byMonthRows.map((m) => ({
+      period: m.period,
+      totalItems: m.totalItems,
+      sourcedItems: m.sourcedItems,
+      totalSales: round2(m.totalSales),
+      sourcedMargin: round2(m.sourcedMargin),
+      savings: round2(m.savings),
+    })),
+  });
 });
 
 export default router;
