@@ -1,5 +1,6 @@
 - [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a> (don't nest <a>); also: layout outer route must be a pathless catch-all <Route>, not path="/" or "/:rest*" (blank-page trap).
 - [Logipick admin catalog PATCH](logipick-admin-catalog.md) — /admin/catalog/* PATCH is full-replace (unsent fields → null/default); UI always sends full object.
+- [Logipick Naver sourcing](logipick-naver-sourcing.md) — Naver shop.json sort=sim not asc; server re-searches (don't trust client prices); spread=ceil(price×1.05)−lowest; creds missing→503; curl needs --data-urlencode for Korean.
 - [Logipick budget burn-rate](logipick-budget-burnrate.md) — numbers deterministic (burnRate.ts), AI phrases suggestion only (fail-open); manual manager approval, company-scoped, current-month only.
 - [Credit atomicity](credit-atomicity.md) — all credit-mutating order paths use db.transaction + .for("update") row lock + relative SQL (±); throw {httpStatus,body} for rollback. Reuse for budget paths.
 - [Coupang/Naver import scraping](coupang-naver-import-scrape.md) — bookmarklet = thin loader of server parser + bundled CSP fallback; window.open avoids CSP; Coupang variant options have no inline price; server fetch = 403.

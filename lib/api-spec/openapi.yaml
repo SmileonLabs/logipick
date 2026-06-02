@@ -801,6 +801,82 @@ paths:
         "404":
           description: 부서 없음
 
+  /sourcing/search:
+    get:
+      operationId: searchSourcing
+      tags: [sourcing]
+      summary: 네이버 쇼핑 키워드 최저가 검색 (운영자) — 미저장 미리보기
+      description: 키워드로 네이버 쇼핑을 검색해 가격 오름차순 결과 + 최저가를 반환. productId 지정 시 자사 카탈로그가와의 스프레드도 계산. 저장하지 않음.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 검색 결과 + 최저가/스프레드
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcingSearchResult"
+        "400":
+          description: 유효성 오류
+        "403":
+          description: 권한 없음
+        "502":
+          description: 네이버 API 오류
+        "503":
+          description: 네이버 API 자격 미설정
+
+  /sourcing/records:
+    get:
+      operationId: listSourcingRecords
+      tags: [sourcing]
+      summary: 소싱 기록 목록 (운영자)
+      responses:
+        "200":
+          description: 최근 소싱 기록 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SourcingRecord"
+        "403":
+          description: 권한 없음
+    post:
+      operationId: createSourcingRecord
+      tags: [sourcing]
+      summary: 소싱 기록 저장 (운영자) — 서버가 검색·계산 후 스냅샷 저장
+      description: 키워드(+선택 productId)로 서버가 네이버 쇼핑을 재검색해 최저가·스프레드를 계산하고 스냅샷으로 저장. 자동 발주 없음.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSourcingRecordInput"
+      responses:
+        "201":
+          description: 저장된 소싱 기록
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourcingRecord"
+        "400":
+          description: 유효성 오류
+        "403":
+          description: 권한 없음
+        "502":
+          description: 네이버 API 오류
+        "503":
+          description: 네이버 API 자격 미설정
+
 components:
   schemas:
     HealthStatus:
@@ -1179,6 +1255,109 @@ components:
         period:
           type: string
           description: "YYYY-MM (생략 시 이번 달)"
+
+    NaverShoppingItem:
+      type: object
+      required: [title, price, mallName, link, image, brand, maker]
+      properties:
+        title:
+          type: string
+        price:
+          type: number
+          description: 최저가 (원)
+        mallName:
+          type: string
+        link:
+          type: string
+        image:
+          type: string
+        brand:
+          type: string
+        maker:
+          type: string
+
+    SourcingSearchResult:
+      type: object
+      required: [query, total, results]
+      properties:
+        query:
+          type: string
+        total:
+          type: integer
+          description: 네이버 전체 검색 결과 수
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/NaverShoppingItem"
+        lowest:
+          $ref: "#/components/schemas/NaverShoppingItem"
+          nullable: true
+        catalogPrice:
+          type: number
+          nullable: true
+          description: 연결 상품 자사 판매가 (productId 지정 시)
+        spread:
+          type: number
+          nullable: true
+          description: 자사가 − 최저가 (양수면 자사가 더 비쌈)
+        spreadRate:
+          type: number
+          nullable: true
+          description: 스프레드 비율 (%) = spread / catalogPrice × 100
+
+    CreateSourcingRecordInput:
+      type: object
+      required: [keyword]
+      properties:
+        keyword:
+          type: string
+        productId:
+          type: integer
+          nullable: true
+          description: 연결할 자사 카탈로그 상품 (선택)
+
+    SourcingRecord:
+      type: object
+      required: [id, keyword, lowestPrice, resultCount, results, createdAt]
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+          nullable: true
+        productName:
+          type: string
+          nullable: true
+        keyword:
+          type: string
+        catalogPrice:
+          type: number
+          nullable: true
+        lowestPrice:
+          type: number
+        lowestTitle:
+          type: string
+          nullable: true
+        lowestMall:
+          type: string
+          nullable: true
+        lowestLink:
+          type: string
+          nullable: true
+        spread:
+          type: number
+          nullable: true
+        spreadRate:
+          type: number
+          nullable: true
+        resultCount:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/NaverShoppingItem"
+        createdAt:
+          type: string
 
     DashboardSummary:
       type: object

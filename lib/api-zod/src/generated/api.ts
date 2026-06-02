@@ -973,3 +973,79 @@ export const UpdateDepartmentBudgetResponse = zod.object({
 })
 
 
+/**
+ * 키워드로 네이버 쇼핑을 검색해 가격 오름차순 결과 + 최저가를 반환. productId 지정 시 자사 카탈로그가와의 스프레드도 계산. 저장하지 않음.
+ * @summary 네이버 쇼핑 키워드 최저가 검색 (운영자) — 미저장 미리보기
+ */
+export const SearchSourcingQueryParams = zod.object({
+  "query": zod.coerce.string(),
+  "productId": zod.coerce.number().optional()
+})
+
+export const SearchSourcingResponse = zod.object({
+  "query": zod.string(),
+  "total": zod.number().describe('네이버 전체 검색 결과 수'),
+  "results": zod.array(zod.object({
+  "title": zod.string(),
+  "price": zod.number().describe('최저가 (원)'),
+  "mallName": zod.string(),
+  "link": zod.string(),
+  "image": zod.string(),
+  "brand": zod.string(),
+  "maker": zod.string()
+})),
+  "lowest": zod.object({
+  "title": zod.string(),
+  "price": zod.number().describe('최저가 (원)'),
+  "mallName": zod.string(),
+  "link": zod.string(),
+  "image": zod.string(),
+  "brand": zod.string(),
+  "maker": zod.string()
+}).nullish(),
+  "catalogPrice": zod.number().nullish().describe('연결 상품 자사 판매가 (productId 지정 시)'),
+  "spread": zod.number().nullish().describe('자사가 − 최저가 (양수면 자사가 더 비쌈)'),
+  "spreadRate": zod.number().nullish().describe('스프레드 비율 (%) = spread \/ catalogPrice × 100')
+})
+
+
+/**
+ * @summary 소싱 기록 목록 (운영자)
+ */
+export const ListSourcingRecordsResponseItem = zod.object({
+  "id": zod.number(),
+  "productId": zod.number().nullish(),
+  "productName": zod.string().nullish(),
+  "keyword": zod.string(),
+  "catalogPrice": zod.number().nullish(),
+  "lowestPrice": zod.number(),
+  "lowestTitle": zod.string().nullish(),
+  "lowestMall": zod.string().nullish(),
+  "lowestLink": zod.string().nullish(),
+  "spread": zod.number().nullish(),
+  "spreadRate": zod.number().nullish(),
+  "resultCount": zod.number(),
+  "results": zod.array(zod.object({
+  "title": zod.string(),
+  "price": zod.number().describe('최저가 (원)'),
+  "mallName": zod.string(),
+  "link": zod.string(),
+  "image": zod.string(),
+  "brand": zod.string(),
+  "maker": zod.string()
+})),
+  "createdAt": zod.string()
+})
+export const ListSourcingRecordsResponse = zod.array(ListSourcingRecordsResponseItem)
+
+
+/**
+ * 키워드(+선택 productId)로 서버가 네이버 쇼핑을 재검색해 최저가·스프레드를 계산하고 스냅샷으로 저장. 자동 발주 없음.
+ * @summary 소싱 기록 저장 (운영자) — 서버가 검색·계산 후 스냅샷 저장
+ */
+export const CreateSourcingRecordBody = zod.object({
+  "keyword": zod.string(),
+  "productId": zod.number().nullish().describe('연결할 자사 카탈로그 상품 (선택)')
+})
+
+

@@ -33,6 +33,7 @@ import type {
   Category,
   ChangePasswordInput,
   Company,
+  CreateSourcingRecordInput,
   DashboardSummary,
   DepartmentInsight,
   EventBanner,
@@ -54,6 +55,9 @@ import type {
   Product,
   ProductDetail,
   ProductExtractInput,
+  SearchSourcingParams,
+  SourcingRecord,
+  SourcingSearchResult,
   UpdateDepartmentBudgetInput,
   UserWithCompany
 } from './api.schemas';
@@ -2913,5 +2917,239 @@ export const useUpdateDepartmentBudget = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateDepartmentBudgetMutationOptions(options));
+    }
+
+export const getSearchSourcingUrl = (params: SearchSourcingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sourcing/search?${stringifiedParams}` : `/api/sourcing/search`
+}
+
+/**
+ * 키워드로 네이버 쇼핑을 검색해 가격 오름차순 결과 + 최저가를 반환. productId 지정 시 자사 카탈로그가와의 스프레드도 계산. 저장하지 않음.
+ * @summary 네이버 쇼핑 키워드 최저가 검색 (운영자) — 미저장 미리보기
+ */
+export const searchSourcing = async (params: SearchSourcingParams, options?: RequestInit): Promise<SourcingSearchResult> => {
+
+  return customFetch<SourcingSearchResult>(getSearchSourcingUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchSourcingQueryKey = (params?: SearchSourcingParams,) => {
+    return [
+    `/api/sourcing/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchSourcingQueryOptions = <TData = Awaited<ReturnType<typeof searchSourcing>>, TError = ErrorType<void>>(params: SearchSourcingParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchSourcing>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchSourcingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchSourcing>>> = ({ signal }) => searchSourcing(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchSourcing>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchSourcingQueryResult = NonNullable<Awaited<ReturnType<typeof searchSourcing>>>
+export type SearchSourcingQueryError = ErrorType<void>
+
+
+/**
+ * @summary 네이버 쇼핑 키워드 최저가 검색 (운영자) — 미저장 미리보기
+ */
+
+export function useSearchSourcing<TData = Awaited<ReturnType<typeof searchSourcing>>, TError = ErrorType<void>>(
+ params: SearchSourcingParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchSourcing>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchSourcingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListSourcingRecordsUrl = () => {
+
+
+
+
+  return `/api/sourcing/records`
+}
+
+/**
+ * @summary 소싱 기록 목록 (운영자)
+ */
+export const listSourcingRecords = async ( options?: RequestInit): Promise<SourcingRecord[]> => {
+
+  return customFetch<SourcingRecord[]>(getListSourcingRecordsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSourcingRecordsQueryKey = () => {
+    return [
+    `/api/sourcing/records`
+    ] as const;
+    }
+
+
+export const getListSourcingRecordsQueryOptions = <TData = Awaited<ReturnType<typeof listSourcingRecords>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSourcingRecords>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSourcingRecordsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSourcingRecords>>> = ({ signal }) => listSourcingRecords({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSourcingRecords>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSourcingRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof listSourcingRecords>>>
+export type ListSourcingRecordsQueryError = ErrorType<void>
+
+
+/**
+ * @summary 소싱 기록 목록 (운영자)
+ */
+
+export function useListSourcingRecords<TData = Awaited<ReturnType<typeof listSourcingRecords>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSourcingRecords>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSourcingRecordsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSourcingRecordUrl = () => {
+
+
+
+
+  return `/api/sourcing/records`
+}
+
+/**
+ * 키워드(+선택 productId)로 서버가 네이버 쇼핑을 재검색해 최저가·스프레드를 계산하고 스냅샷으로 저장. 자동 발주 없음.
+ * @summary 소싱 기록 저장 (운영자) — 서버가 검색·계산 후 스냅샷 저장
+ */
+export const createSourcingRecord = async (createSourcingRecordInput: CreateSourcingRecordInput, options?: RequestInit): Promise<SourcingRecord> => {
+
+  return customFetch<SourcingRecord>(getCreateSourcingRecordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createSourcingRecordInput,)
+  }
+);}
+
+
+
+
+export const getCreateSourcingRecordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSourcingRecord>>, TError,{data: BodyType<CreateSourcingRecordInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSourcingRecord>>, TError,{data: BodyType<CreateSourcingRecordInput>}, TContext> => {
+
+const mutationKey = ['createSourcingRecord'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSourcingRecord>>, {data: BodyType<CreateSourcingRecordInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSourcingRecord(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSourcingRecordMutationResult = NonNullable<Awaited<ReturnType<typeof createSourcingRecord>>>
+    export type CreateSourcingRecordMutationBody = BodyType<CreateSourcingRecordInput>
+    export type CreateSourcingRecordMutationError = ErrorType<void>
+
+    /**
+ * @summary 소싱 기록 저장 (운영자) — 서버가 검색·계산 후 스냅샷 저장
+ */
+export const useCreateSourcingRecord = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSourcingRecord>>, TError,{data: BodyType<CreateSourcingRecordInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSourcingRecord>>,
+        TError,
+        {data: BodyType<CreateSourcingRecordInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSourcingRecordMutationOptions(options));
     }
 

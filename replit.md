@@ -26,10 +26,13 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 
 - `lib/api-spec/openapi.yaml` — OpenAPI 스펙 (single source of truth)
 - `lib/api-client-react/src/generated/` — Orval 생성 훅 & Zod 스키마
-- `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users[`departmentId` nullable FK], orders[`departmentId` nullable FK, `reviewStatus`/`flagReason`], order_items, categories, products[`images text[]`, `options jsonb` = `ProductOption[]{label,price}`, `specs jsonb` = `ProductSpec[]{label,value}`], events, departments[unique(companyId,name)], department_budgets[period 'YYYY-MM' + amount, unique(departmentId,period)])
+- `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users[`departmentId` nullable FK], orders[`departmentId` nullable FK, `reviewStatus`/`flagReason`], order_items, categories, products[`images text[]`, `options jsonb` = `ProductOption[]{label,price}`, `specs jsonb` = `ProductSpec[]{label,value}`], events, departments[unique(companyId,name)], department_budgets[period 'YYYY-MM' + amount, unique(departmentId,period)], sourcing_records[keyword/lowest*/spread*/results jsonb=`NaverShoppingItem[]`])
 - `artifacts/api-server/src/lib/ai.ts` — OpenAI 클라이언트 + `classifySpending`(이상 지출 탐색) + `phraseBudgetSuggestion`(예산 제안 문장). 둘 다 fail-open(키 없음/오류 시 안전 기본값). model gpt-4o-mini.
 - `artifacts/api-server/src/lib/burnRate.ts` — 부서 예산 Burn Rate **결정론적** 계산(`analyzeBurnRate`). 수치는 전부 여기서, AI는 표현만.
 - `artifacts/api-server/src/routes/departments.ts` — GET /departments/insights, PATCH /departments/:id/budget (requireCompanyManager).
+- `artifacts/api-server/src/lib/naverShopping.ts` — 네이버 쇼핑 검색 클라이언트(`searchNaverShopping`). shop.json fetch → `<b>`/엔티티 제거 + lprice→number + 가격 오름차순 정렬 + 최저가. 자격 없음/오류 시 **명시적 에러**(`NaverShoppingError` httpStatus, 랜덤 fallback 없음). sort=sim 고정(asc는 무관 저가 노이즈).
+- `artifacts/api-server/src/routes/sourcing.ts` — GET /sourcing/search(미저장 미리보기), GET/POST /sourcing/records (전부 requireSuperAdmin — 로지픽 운영 기능).
+- `artifacts/logipick/src/pages/AdminSourcing.tsx` — 소싱·최저가 비교 페이지(`/admin/sourcing`, AdminLayout nav). 키워드 검색 → 최저가 카드 + 결과 표 + 소싱 기록 저장/목록.
 - `artifacts/logipick/src/pages/BudgetInsights.tsx` — 부서 예산 현황 페이지(`/budget`, ADMIN 전용 nav). 상태별 카드 + AI 제안 + 한도 조정 다이얼로그.
 - `lib/db/src/seed.ts` — 카탈로그 시드 (카테고리/상품/이벤트). 실행: `pnpm --filter @workspace/db run seed`
 - `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
@@ -57,6 +60,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **권한 (RBAC)**: `userRoleEnum`에 `SUPER_ADMIN` 포함. `requireSuperAdmin` 미들웨어가 DB에서 role 조회·검증. `/admin/*` 라우트 보호. `requireCompanyManager`(ADMIN/SUPER_ADMIN)는 회사 매니저 전용 라우트(부서 예산) 보호.
 - **이상 지출 탐색 (AI 검수)**: orders에 `reviewStatus`(NORMAL/FLAGGED/APPROVED)+`flagReason`. POST /orders 생성 시 `classifySpending`(LLM, fail-open NORMAL)으로 사내 소모품 부적합 판정 → FLAGGED면 사유 저장(여신 차감·PENDING은 유지). 상태변경 가드(orders.ts+admin.ts): FLAGGED는 진행(PURCHASING+) 거부·CANCELLED만 허용. POST /orders/:id/review(ADMIN/SUPER_ADMIN, 같은 회사) {APPROVE→APPROVED | REJECT→CANCELLED+여신복원(원자적 tx)}.
 - **부서 예산 + Burn Rate (AI 제안, 수동 승인)**: `departments`+`users.departmentId`+`orders.departmentId`+`department_budgets`(period 'YYYY-MM'). **수치는 전부 결정론적**(`lib/burnRate.ts` `analyzeBurnRate`: 최근 90일 소비/90=일평균→월 예상→remaining≤0 EXCEEDED / 소진예상일≤월말 AT_RISK / else ON_TRACK / budget null NO_BUDGET; recommendedLimit=ceil(projected×1.1,1만)). **LLM은 제안 문장 표현만**(`phraseBudgetSuggestion`, fail-open 템플릿). GET /departments/insights(회사 부서로 스코프), PATCH /departments/:id/budget(같은 회사 검증+**현재 달만**+upsert). **자동 조정 없음** — 매니저가 다이얼로그로 수동 승인.
+- **네이버 쇼핑 최저가 소싱 (반자동, 자동발주 없음)**: `sourcing_records` 테이블 + `lib/naverShopping.ts` + `routes/sourcing.ts`(전부 requireSuperAdmin). GET /sourcing/search는 미저장 미리보기, POST /sourcing/records는 **서버가 키워드로 재검색**해 최저가·스프레드를 직접 계산·스냅샷 저장(**클라이언트 가격 불신**). 스프레드 = `catalogPrice − lowestPrice`(productId 지정 시 `catalogPrice = ceil(product.price×1.05)` = 자사 마진 포함가), spreadRate = spread/catalogPrice×100. 검색 정렬 sort=sim 고정(asc는 인쇄대행 등 무관 저가 노이즈) → 관련 상품 중 최저가 직접 계산. **주문/발주 로직과 완전 분리** — 매니저가 보고 판단만(자동 발주 없음). 자격(`NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET`) 없으면 503, 업스트림 오류 502.
 - `/auth/me`는 `UserWithCompany` 직접 반환 (래핑 없음), `/auth/login`은 `AuthResponse { user }` 반환.
 - **큐레이션 스토어프론트**: URL 붙여넣기 방식 대신 로지픽이 선별한 상품을 진열(네이버 쇼핑 스타일). `categories`/`products`/`events` 테이블. 공개 조회는 `routes/catalog.ts`(GET /categories, /products[필터·정렬·검색], /products/:id[연관상품], /events), 활성(`isActive`) 상품만 노출.
 - **체크아웃 = 기존 주문 재사용**: 큐레이션 상품도 `source`+`externalUrl`+`price`를 저장 → 장바구니 체크아웃은 **백엔드 변경 없이** 기존 `POST /orders`(items[].originalPrice)로 제출. 5% 마진·여신 차감·CANCELLED terminal 로직이 한 곳(orders.ts)에 유지됨. `optionInfo`에 brand 전달.
@@ -86,6 +90,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **설정**: 비밀번호 변경 (현재 비밀번호 검증 → 신규 해시 저장)
 - **관리자 운영 패널 (SUPER_ADMIN)**: 전체 통계, 기업 목록, 전 기업 주문 조회(상태/기업 필터), 주문 상세, 주문 상태 변경. 로그인 시 role에 따라 자동 라우팅(AdminLayout).
 - **관리자 카탈로그 큐레이션 (SUPER_ADMIN)**: 상품/카테고리/이벤트 등록·수정·삭제 (Dialog 폼 + AlertDialog 삭제 확인 + toast). AdminLayout 네비에 상품 관리/카테고리/이벤트 추가.
+- **관리자 소싱·최저가 비교 (SUPER_ADMIN, `/admin/sourcing`)**: 키워드로 네이버 쇼핑 최저가 검색 → 최저가 카드 + 결과 표 + 「소싱 기록 저장」(서버 재검색·스냅샷). 소싱 기록 목록에 최저가·스프레드(절감/역마진) 표시. 자동 발주 없음(매니저 판단용).
 
 ## User preferences
 
@@ -106,6 +111,7 @@ _명시적으로 요청된 선호사항은 아직 없음._
 - PWA Web Share Target은 Android/Chrome 전용(iOS Safari 미지원) → iOS는 URL 붙여넣기 폴백 사용. SW(`public/sw.js`)는 prod에서만 등록(`main.tsx`), `/api/`는 절대 캐시 안 함.
 - 장바구니 식별은 key 기반: catalog=`catalog:{id}`(옵션 선택 시 `catalog:{id}::{label}`), imported=`imported:{url}::{optionInfo}`(옵션 다르면 별도 항목). localStorage `logipick_cart_v1` 구버전(productId)은 로드 시 key 도출 마이그레이션.
 - `products.images`(text[], 기본 `'{}'`)·`products.options`(jsonb, 기본 `'[]'`)는 기본값이 있어 `drizzle-kit push`로 안전하게 추가됨(truncate 프롬프트 없음). **prod 배포 시 prod DB에도 동일 컬럼 적용 필요**.
+- 네이버 쇼핑 소싱: `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET` 필요(없으면 search/save 503). `sourcing_records` 테이블은 **prod 배포 시 prod DB에도 push 필요**. curl 검증 시 한글 검색어는 `--data-urlencode "query=..." -G`로 인코딩해야 함(미인코딩 시 400).
 - 데이터가 있는 테이블에 유니크 제약 추가 시 `drizzle-kit push`는 "truncate?" 인터랙티브 프롬프트 → TTY 없으면 실패. 데이터가 이미 유니크하면 psql로 직접 `ALTER TABLE <t> ADD CONSTRAINT <t>_<col>_unique UNIQUE (<col>);`(drizzle 네이밍 규칙 그대로) 적용 → 이후 push는 "No changes detected". **prod 배포 시 prod DB에도 동일 제약 수동 적용 필요**(database 스킬 참고).
 
 ## Pointers

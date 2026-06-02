@@ -33,6 +33,7 @@ import AdminOrderDetailPage from "./pages/AdminOrderDetail";
 import AdminProductsPage from "./pages/AdminProducts";
 import AdminCategoriesPage from "./pages/AdminCategories";
 import AdminEventsPage from "./pages/AdminEvents";
+import AdminSourcingPage from "./pages/AdminSourcing";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -92,6 +93,7 @@ function Router() {
               <Route path="/admin/products" component={AdminProductsPage} />
               <Route path="/admin/categories" component={AdminCategoriesPage} />
               <Route path="/admin/events" component={AdminEventsPage} />
+              <Route path="/admin/sourcing" component={AdminSourcingPage} />
               <Route component={AdminRedirect} />
             </Switch>
           </AdminLayout>

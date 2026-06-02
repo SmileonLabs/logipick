@@ -306,6 +306,54 @@ export interface UpdateDepartmentBudgetInput {
   period?: string;
 }
 
+export interface NaverShoppingItem {
+  title: string;
+  /** 최저가 (원) */
+  price: number;
+  mallName: string;
+  link: string;
+  image: string;
+  brand: string;
+  maker: string;
+}
+
+export interface SourcingSearchResult {
+  query: string;
+  /** 네이버 전체 검색 결과 수 */
+  total: number;
+  results: NaverShoppingItem[];
+  lowest?: NaverShoppingItem | null;
+  /** 연결 상품 자사 판매가 (productId 지정 시) */
+  catalogPrice?: number | null;
+  /** 자사가 − 최저가 (양수면 자사가 더 비쌈) */
+  spread?: number | null;
+  /** 스프레드 비율 (%) = spread / catalogPrice × 100 */
+  spreadRate?: number | null;
+}
+
+export interface CreateSourcingRecordInput {
+  keyword: string;
+  /** 연결할 자사 카탈로그 상품 (선택) */
+  productId?: number | null;
+}
+
+export interface SourcingRecord {
+  id: number;
+  productId?: number | null;
+  productName?: string | null;
+  keyword: string;
+  catalogPrice?: number | null;
+  lowestPrice: number;
+  lowestTitle?: string | null;
+  lowestMall?: string | null;
+  lowestLink?: string | null;
+  spread?: number | null;
+  spreadRate?: number | null;
+  resultCount: number;
+  results: NaverShoppingItem[];
+  createdAt: string;
+}
+
 export interface DashboardSummary {
   creditLimit: number;
   availableCredit: number;
@@ -613,4 +661,9 @@ export const ListAdminOrdersStatus = {
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
 } as const;
+
+export type SearchSourcingParams = {
+query: string;
+productId?: number;
+};
 

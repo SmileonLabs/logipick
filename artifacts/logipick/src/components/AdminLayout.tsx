@@ -1,5 +1,5 @@
 import { Link, useLocation, useRoute } from "wouter";
-import { LayoutDashboard, ClipboardList, LogOut, ShieldCheck, Menu, X, Package, FolderTree, Megaphone } from "lucide-react";
+import { LayoutDashboard, ClipboardList, LogOut, ShieldCheck, Menu, X, Package, FolderTree, Megaphone, Search } from "lucide-react";
 import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -10,6 +10,7 @@ const navItems = [
   { href: "/admin/products", label: "상품 관리", icon: Package },
   { href: "/admin/categories", label: "카테고리", icon: FolderTree },
   { href: "/admin/events", label: "이벤트", icon: Megaphone },
+  { href: "/admin/sourcing", label: "소싱", icon: Search },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
