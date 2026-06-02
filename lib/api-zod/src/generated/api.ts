@@ -267,6 +267,370 @@ export const ExtractProductInfoResponse = zod.object({
 
 
 /**
+ * @summary 카테고리 목록 조회
+ */
+export const ListCategoriesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "icon": zod.string().nullish(),
+  "productCount": zod.number()
+})
+export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
+
+
+/**
+ * @summary 상품 목록 조회 (필터/정렬/검색)
+ */
+export const ListProductsQueryParams = zod.object({
+  "categoryId": zod.coerce.number().optional(),
+  "categorySlug": zod.coerce.string().optional(),
+  "search": zod.coerce.string().optional(),
+  "sort": zod.enum(['popular', 'price_asc', 'price_desc', 'rating', 'newest']).optional(),
+  "featured": zod.coerce.boolean().optional(),
+  "isNew": zod.coerce.boolean().optional(),
+  "onSale": zod.coerce.boolean().optional(),
+  "limit": zod.coerce.number().optional()
+})
+
+export const ListProductsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string().nullish(),
+  "categorySlug": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "price": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number(),
+  "reviewCount": zod.number(),
+  "discountRate": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isNew": zod.boolean()
+})
+export const ListProductsResponse = zod.array(ListProductsResponseItem)
+
+
+/**
+ * @summary 상품 상세 조회
+ */
+export const GetProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetProductResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string().nullish(),
+  "categorySlug": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "price": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number(),
+  "reviewCount": zod.number(),
+  "discountRate": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isNew": zod.boolean()
+}).and(zod.object({
+  "related": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string().nullish(),
+  "categorySlug": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "price": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number(),
+  "reviewCount": zod.number(),
+  "discountRate": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isNew": zod.boolean()
+}))
+}))
+
+
+/**
+ * @summary 진행 중인 이벤트/프로모션 배너 목록
+ */
+export const ListEventsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "bgColor": zod.string(),
+  "linkUrl": zod.string().nullish()
+})
+export const ListEventsResponse = zod.array(ListEventsResponseItem)
+
+
+/**
+ * @summary (관리자) 전체 상품 목록 (비활성 포함)
+ */
+export const AdminListProductsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string().nullish(),
+  "categorySlug": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "price": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number(),
+  "reviewCount": zod.number(),
+  "discountRate": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isNew": zod.boolean()
+}).and(zod.object({
+  "isActive": zod.boolean(),
+  "sortOrder": zod.number().optional()
+}))
+export const AdminListProductsResponse = zod.array(AdminListProductsResponseItem)
+
+
+/**
+ * @summary (관리자) 상품 등록
+ */
+export const adminCreateProductBodyPriceMin = 0;
+
+export const adminCreateProductBodyRatingMin = 0;
+export const adminCreateProductBodyRatingMax = 5;
+
+export const adminCreateProductBodyReviewCountMin = 0;
+
+export const adminCreateProductBodyDiscountRateMin = 0;
+export const adminCreateProductBodyDiscountRateMax = 100;
+
+
+
+export const AdminCreateProductBody = zod.object({
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "brand": zod.string().nullish(),
+  "price": zod.number().min(adminCreateProductBodyPriceMin),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number().min(adminCreateProductBodyRatingMin).max(adminCreateProductBodyRatingMax).optional(),
+  "reviewCount": zod.number().min(adminCreateProductBodyReviewCountMin).optional(),
+  "discountRate": zod.number().min(adminCreateProductBodyDiscountRateMin).max(adminCreateProductBodyDiscountRateMax).optional(),
+  "isFeatured": zod.boolean().optional(),
+  "isNew": zod.boolean().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+
+/**
+ * @summary (관리자) 상품 수정
+ */
+export const AdminUpdateProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const adminUpdateProductBodyPriceMin = 0;
+
+export const adminUpdateProductBodyRatingMin = 0;
+export const adminUpdateProductBodyRatingMax = 5;
+
+export const adminUpdateProductBodyReviewCountMin = 0;
+
+export const adminUpdateProductBodyDiscountRateMin = 0;
+export const adminUpdateProductBodyDiscountRateMax = 100;
+
+
+
+export const AdminUpdateProductBody = zod.object({
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "brand": zod.string().nullish(),
+  "price": zod.number().min(adminUpdateProductBodyPriceMin),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number().min(adminUpdateProductBodyRatingMin).max(adminUpdateProductBodyRatingMax).optional(),
+  "reviewCount": zod.number().min(adminUpdateProductBodyReviewCountMin).optional(),
+  "discountRate": zod.number().min(adminUpdateProductBodyDiscountRateMin).max(adminUpdateProductBodyDiscountRateMax).optional(),
+  "isFeatured": zod.boolean().optional(),
+  "isNew": zod.boolean().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const AdminUpdateProductResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string().nullish(),
+  "categorySlug": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "price": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number(),
+  "reviewCount": zod.number(),
+  "discountRate": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isNew": zod.boolean()
+}).and(zod.object({
+  "isActive": zod.boolean(),
+  "sortOrder": zod.number().optional()
+}))
+
+
+/**
+ * @summary (관리자) 상품 삭제
+ */
+export const AdminDeleteProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary (관리자) 카테고리 목록
+ */
+export const AdminListCategoriesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "icon": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "productCount": zod.number()
+})
+export const AdminListCategoriesResponse = zod.array(AdminListCategoriesResponseItem)
+
+
+/**
+ * @summary (관리자) 카테고리 등록
+ */
+export const AdminCreateCategoryBody = zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "icon": zod.string().nullish(),
+  "sortOrder": zod.number().optional()
+})
+
+
+/**
+ * @summary (관리자) 카테고리 수정
+ */
+export const AdminUpdateCategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminUpdateCategoryBody = zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "icon": zod.string().nullish(),
+  "sortOrder": zod.number().optional()
+})
+
+export const AdminUpdateCategoryResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "icon": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "productCount": zod.number()
+})
+
+
+/**
+ * @summary (관리자) 카테고리 삭제
+ */
+export const AdminDeleteCategoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary (관리자) 이벤트 목록 (비활성 포함)
+ */
+export const AdminListEventsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "bgColor": zod.string(),
+  "linkUrl": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "isActive": zod.boolean()
+})
+export const AdminListEventsResponse = zod.array(AdminListEventsResponseItem)
+
+
+/**
+ * @summary (관리자) 이벤트 등록
+ */
+export const AdminCreateEventBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "bgColor": zod.string().optional(),
+  "linkUrl": zod.string().nullish(),
+  "sortOrder": zod.number().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+
+/**
+ * @summary (관리자) 이벤트 수정
+ */
+export const AdminUpdateEventParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminUpdateEventBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "bgColor": zod.string().optional(),
+  "linkUrl": zod.string().nullish(),
+  "sortOrder": zod.number().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const AdminUpdateEventResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "imageUrl": zod.string().nullish(),
+  "bgColor": zod.string(),
+  "linkUrl": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "isActive": zod.boolean()
+})
+
+
+/**
+ * @summary (관리자) 이벤트 삭제
+ */
+export const AdminDeleteEventParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+/**
  * @summary 관리자 통계 (전체 주문/회사 현황)
  */
 export const GetAdminStatsResponse = zod.object({

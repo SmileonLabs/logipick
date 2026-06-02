@@ -1,1 +1,2 @@
 - [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a> (don't nest <a>); also: layout outer route must be a pathless catch-all <Route>, not path="/" or "/:rest*" (blank-page trap).
+- [Logipick admin catalog PATCH](logipick-admin-catalog.md) — /admin/catalog/* PATCH is full-replace (unsent fields → null/default); UI always sends full object.

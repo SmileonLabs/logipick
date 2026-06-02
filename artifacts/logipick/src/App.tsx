@@ -9,9 +9,14 @@ import React, { useEffect } from "react";
 // Components
 import Layout from "./components/Layout";
 import AdminLayout from "./components/AdminLayout";
+import { CartProvider } from "./context/CartContext";
 
 // Pages
 import LoginPage from "./pages/Login";
+import HomePage from "./pages/Home";
+import CategoryPage from "./pages/Category";
+import ProductDetailPage from "./pages/ProductDetail";
+import CartPage from "./pages/Cart";
 import DashboardPage from "./pages/Dashboard";
 import NewOrderPage from "./pages/NewOrder";
 import OrdersPage from "./pages/Orders";
@@ -22,6 +27,9 @@ import NotFoundPage from "./pages/not-found";
 import AdminDashboardPage from "./pages/AdminDashboard";
 import AdminOrdersPage from "./pages/AdminOrders";
 import AdminOrderDetailPage from "./pages/AdminOrderDetail";
+import AdminProductsPage from "./pages/AdminProducts";
+import AdminCategoriesPage from "./pages/AdminCategories";
+import AdminEventsPage from "./pages/AdminEvents";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -78,13 +86,20 @@ function Router() {
               <Route path="/admin" component={AdminDashboardPage} />
               <Route path="/admin/orders" component={AdminOrdersPage} />
               <Route path="/admin/orders/:id" component={AdminOrderDetailPage} />
+              <Route path="/admin/products" component={AdminProductsPage} />
+              <Route path="/admin/categories" component={AdminCategoriesPage} />
+              <Route path="/admin/events" component={AdminEventsPage} />
               <Route component={AdminRedirect} />
             </Switch>
           </AdminLayout>
         ) : (
           <Layout>
             <Switch>
-              <Route path="/" component={DashboardPage} />
+              <Route path="/" component={HomePage} />
+              <Route path="/category/:slug" component={CategoryPage} />
+              <Route path="/product/:id" component={ProductDetailPage} />
+              <Route path="/cart" component={CartPage} />
+              <Route path="/dashboard" component={DashboardPage} />
               <Route path="/order/new" component={NewOrderPage} />
               <Route path="/orders" component={OrdersPage} />
               <Route path="/orders/:id" component={OrderDetailPage} />
@@ -111,11 +126,13 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <AuthGuard>
-            <Router />
-          </AuthGuard>
-        </WouterRouter>
+        <CartProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <AuthGuard>
+              <Router />
+            </AuthGuard>
+          </WouterRouter>
+        </CartProvider>
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

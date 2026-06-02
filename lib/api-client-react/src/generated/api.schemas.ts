@@ -275,6 +275,150 @@ export interface ExtractedProduct {
   optionInfo?: string | null;
 }
 
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  /** @nullable */
+  icon?: string | null;
+  productCount: number;
+}
+
+export type ProductSource = typeof ProductSource[keyof typeof ProductSource];
+
+
+export const ProductSource = {
+  COUPANG: 'COUPANG',
+  NAVER: 'NAVER',
+} as const;
+
+export interface Product {
+  id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  categoryId: number;
+  /** @nullable */
+  categoryName?: string | null;
+  /** @nullable */
+  categorySlug?: string | null;
+  /** @nullable */
+  brand?: string | null;
+  price: number;
+  logipickPrice: number;
+  imageUrl: string;
+  source: ProductSource;
+  externalUrl: string;
+  rating: number;
+  reviewCount: number;
+  discountRate: number;
+  isFeatured: boolean;
+  isNew: boolean;
+}
+
+export type ProductDetail = Product & {
+  related: Product[];
+};
+
+export interface EventBanner {
+  id: number;
+  title: string;
+  /** @nullable */
+  subtitle?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  bgColor: string;
+  /** @nullable */
+  linkUrl?: string | null;
+}
+
+export type AdminProduct = Product & {
+  isActive: boolean;
+  sortOrder?: number;
+};
+
+export type AdminProductInputSource = typeof AdminProductInputSource[keyof typeof AdminProductInputSource];
+
+
+export const AdminProductInputSource = {
+  COUPANG: 'COUPANG',
+  NAVER: 'NAVER',
+} as const;
+
+export interface AdminProductInput {
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  categoryId: number;
+  /** @nullable */
+  brand?: string | null;
+  /** @minimum 0 */
+  price: number;
+  imageUrl: string;
+  source: AdminProductInputSource;
+  externalUrl: string;
+  /**
+     * @minimum 0
+     * @maximum 5
+     */
+  rating?: number;
+  /** @minimum 0 */
+  reviewCount?: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  discountRate?: number;
+  isFeatured?: boolean;
+  isNew?: boolean;
+  isActive?: boolean;
+}
+
+export interface AdminCategory {
+  id: number;
+  name: string;
+  slug: string;
+  /** @nullable */
+  icon?: string | null;
+  sortOrder: number;
+  productCount: number;
+}
+
+export interface AdminCategoryInput {
+  name: string;
+  slug: string;
+  /** @nullable */
+  icon?: string | null;
+  sortOrder?: number;
+}
+
+export interface AdminEvent {
+  id: number;
+  title: string;
+  /** @nullable */
+  subtitle?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  bgColor: string;
+  /** @nullable */
+  linkUrl?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface AdminEventInput {
+  title: string;
+  /** @nullable */
+  subtitle?: string | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  bgColor?: string;
+  /** @nullable */
+  linkUrl?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
 export type ListOrdersParams = {
 status?: ListOrdersStatus;
 /**
@@ -300,6 +444,28 @@ export type GetMonthlyStatementParams = {
  */
 month: string;
 };
+
+export type ListProductsParams = {
+categoryId?: number;
+categorySlug?: string;
+search?: string;
+sort?: ListProductsSort;
+featured?: boolean;
+isNew?: boolean;
+onSale?: boolean;
+limit?: number;
+};
+
+export type ListProductsSort = typeof ListProductsSort[keyof typeof ListProductsSort];
+
+
+export const ListProductsSort = {
+  popular: 'popular',
+  price_asc: 'price_asc',
+  price_desc: 'price_desc',
+  rating: 'rating',
+  newest: 'newest',
+} as const;
 
 export type ListAdminOrdersParams = {
 status?: ListAdminOrdersStatus;

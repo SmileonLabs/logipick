@@ -18,6 +18,8 @@ tags:
     description: Order management
   - name: products
     description: Product info extraction
+  - name: catalog
+    description: Curated storefront catalog (categories, products, events)
   - name: dashboard
     description: Dashboard summary data
   - name: admin
@@ -263,6 +265,330 @@ paths:
                 $ref: "#/components/schemas/ExtractedProduct"
         "400":
           description: 지원하지 않는 URL
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [catalog]
+      summary: 카테고리 목록 조회
+      responses:
+        "200":
+          description: 카테고리 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [catalog]
+      summary: 상품 목록 조회 (필터/정렬/검색)
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: categorySlug
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [popular, price_asc, price_desc, rating, newest]
+        - name: featured
+          in: query
+          schema:
+            type: boolean
+        - name: isNew
+          in: query
+          schema:
+            type: boolean
+        - name: onSale
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 상품 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [catalog]
+      summary: 상품 상세 조회
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 상품 상세
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetail"
+        "404":
+          description: 상품 없음
+
+  /events:
+    get:
+      operationId: listEvents
+      tags: [catalog]
+      summary: 진행 중인 이벤트/프로모션 배너 목록
+      responses:
+        "200":
+          description: 이벤트 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventBanner"
+
+  /admin/catalog/products:
+    get:
+      operationId: adminListProducts
+      tags: [admin]
+      summary: (관리자) 전체 상품 목록 (비활성 포함)
+      responses:
+        "200":
+          description: 상품 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminProduct"
+    post:
+      operationId: adminCreateProduct
+      tags: [admin]
+      summary: (관리자) 상품 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminProductInput"
+      responses:
+        "201":
+          description: 생성된 상품
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+
+  /admin/catalog/products/{id}:
+    patch:
+      operationId: adminUpdateProduct
+      tags: [admin]
+      summary: (관리자) 상품 수정
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminProductInput"
+      responses:
+        "200":
+          description: 수정된 상품
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "404":
+          description: 상품 없음
+    delete:
+      operationId: adminDeleteProduct
+      tags: [admin]
+      summary: (관리자) 상품 삭제
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: 삭제됨
+        "404":
+          description: 상품 없음
+
+  /admin/catalog/categories:
+    get:
+      operationId: adminListCategories
+      tags: [admin]
+      summary: (관리자) 카테고리 목록
+      responses:
+        "200":
+          description: 카테고리 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminCategory"
+    post:
+      operationId: adminCreateCategory
+      tags: [admin]
+      summary: (관리자) 카테고리 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCategoryInput"
+      responses:
+        "201":
+          description: 생성된 카테고리
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCategory"
+
+  /admin/catalog/categories/{id}:
+    patch:
+      operationId: adminUpdateCategory
+      tags: [admin]
+      summary: (관리자) 카테고리 수정
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCategoryInput"
+      responses:
+        "200":
+          description: 수정된 카테고리
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCategory"
+        "404":
+          description: 카테고리 없음
+    delete:
+      operationId: adminDeleteCategory
+      tags: [admin]
+      summary: (관리자) 카테고리 삭제
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: 삭제됨
+        "400":
+          description: 상품이 남아있어 삭제 불가
+        "404":
+          description: 카테고리 없음
+
+  /admin/catalog/events:
+    get:
+      operationId: adminListEvents
+      tags: [admin]
+      summary: (관리자) 이벤트 목록 (비활성 포함)
+      responses:
+        "200":
+          description: 이벤트 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminEvent"
+    post:
+      operationId: adminCreateEvent
+      tags: [admin]
+      summary: (관리자) 이벤트 등록
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminEventInput"
+      responses:
+        "201":
+          description: 생성된 이벤트
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminEvent"
+
+  /admin/catalog/events/{id}:
+    patch:
+      operationId: adminUpdateEvent
+      tags: [admin]
+      summary: (관리자) 이벤트 수정
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminEventInput"
+      responses:
+        "200":
+          description: 수정된 이벤트
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminEvent"
+        "404":
+          description: 이벤트 없음
+    delete:
+      operationId: adminDeleteEvent
+      tags: [admin]
+      summary: (관리자) 이벤트 삭제
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: 삭제됨
+        "404":
+          description: 이벤트 없음
 
   /admin/stats:
     get:
@@ -726,3 +1052,207 @@ components:
           type: string
         optionInfo:
           type: ["string", "null"]
+
+    Category:
+      type: object
+      required: [id, name, slug, productCount]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: ["string", "null"]
+        productCount:
+          type: integer
+
+    Product:
+      type: object
+      required: [id, name, categoryId, price, logipickPrice, imageUrl, source, externalUrl, rating, reviewCount, discountRate, isFeatured, isNew]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        categoryId:
+          type: integer
+        categoryName:
+          type: ["string", "null"]
+        categorySlug:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        price:
+          type: number
+        logipickPrice:
+          type: number
+        imageUrl:
+          type: string
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        externalUrl:
+          type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        discountRate:
+          type: integer
+        isFeatured:
+          type: boolean
+        isNew:
+          type: boolean
+
+    ProductDetail:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+        - type: object
+          required: [related]
+          properties:
+            related:
+              type: array
+              items:
+                $ref: "#/components/schemas/Product"
+
+    EventBanner:
+      type: object
+      required: [id, title, bgColor]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        bgColor:
+          type: string
+        linkUrl:
+          type: ["string", "null"]
+
+    AdminProduct:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+        - type: object
+          required: [isActive]
+          properties:
+            isActive:
+              type: boolean
+            sortOrder:
+              type: integer
+
+    AdminProductInput:
+      type: object
+      required: [name, categoryId, price, imageUrl, source, externalUrl]
+      properties:
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        categoryId:
+          type: integer
+        brand:
+          type: ["string", "null"]
+        price:
+          type: number
+          minimum: 0
+        imageUrl:
+          type: string
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        externalUrl:
+          type: string
+        rating:
+          type: number
+          minimum: 0
+          maximum: 5
+        reviewCount:
+          type: integer
+          minimum: 0
+        discountRate:
+          type: integer
+          minimum: 0
+          maximum: 100
+        isFeatured:
+          type: boolean
+        isNew:
+          type: boolean
+        isActive:
+          type: boolean
+
+    AdminCategory:
+      type: object
+      required: [id, name, slug, sortOrder, productCount]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        productCount:
+          type: integer
+
+    AdminCategoryInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+
+    AdminEvent:
+      type: object
+      required: [id, title, bgColor, sortOrder, isActive]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        bgColor:
+          type: string
+        linkUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+
+    AdminEventInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        bgColor:
+          type: string
+        linkUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean

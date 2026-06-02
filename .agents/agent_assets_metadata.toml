@@ -1,0 +1,230 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "QtqWuFmOFAMvrFkbXWfS4"
+uri = "file://attached_assets/stock_images/electronics_1.jpg"
+type = "image"
+title = "laptop computer electronic gadgets"
+
+[[outputs]]
+id = "2A54r9W8MOZS6x9zukkNm"
+uri = "file://attached_assets/stock_images/office_1.jpg"
+type = "image"
+title = "office supplies stationery on desk"
+
+[[outputs]]
+id = "QlZz3l27MLQ86cK54ZVw_"
+uri = "file://attached_assets/stock_images/electronics_2.jpg"
+type = "image"
+title = "laptop computer electronic gadgets"
+
+[[outputs]]
+id = "_T2S4vp279njdlYz4D9Ql"
+uri = "file://attached_assets/stock_images/electronics_3.jpg"
+type = "image"
+title = "laptop computer electronic gadgets"
+
+[[outputs]]
+id = "cSf5vtLOgZZj-D8pcrqcY"
+uri = "file://attached_assets/stock_images/office_4.jpg"
+type = "image"
+title = "office supplies stationery on desk"
+
+[[outputs]]
+id = "JeJD-EuMlDmScpnLsxMAW"
+uri = "file://attached_assets/stock_images/appliances_1.jpg"
+type = "image"
+title = "small home appliances kitchen"
+
+[[outputs]]
+id = "9nTFCSaZyJ_VbnF92cvHq"
+uri = "file://attached_assets/stock_images/electronics_5.jpg"
+type = "image"
+title = "laptop computer electronic gadgets"
+
+[[outputs]]
+id = "1kjPLQ_qj7eIQB0jixIfQ"
+uri = "file://attached_assets/stock_images/electronics_6.jpg"
+type = "image"
+title = "laptop computer electronic gadgets"
+
+[[outputs]]
+id = "EQ26VNEw0gM0oUX8Sc3x6"
+uri = "file://attached_assets/stock_images/appliances_3.jpg"
+type = "image"
+title = "small home appliances kitchen"
+
+[[outputs]]
+id = "Xi4lfk_XkWxzCcNxLge7j"
+uri = "file://attached_assets/stock_images/appliances_4.jpg"
+type = "image"
+title = "small home appliances kitchen"
+
+[[outputs]]
+id = "oInDkp69elgXC4AUYS1nI"
+uri = "file://attached_assets/stock_images/appliances_5.jpg"
+type = "image"
+title = "small home appliances kitchen"
+
+[[outputs]]
+id = "235x8YrwqktKwjdsA0CNi"
+uri = "file://attached_assets/stock_images/appliances_6.jpg"
+type = "image"
+title = "small home appliances kitchen"
+
+[[outputs]]
+id = "m1HoJrO5QUc_SxlWut8Kn"
+uri = "file://attached_assets/stock_images/living_1.jpg"
+type = "image"
+title = "household daily necessities products"
+
+[[outputs]]
+id = "OG177JxGmSNN50Yp2jn-k"
+uri = "file://attached_assets/stock_images/living_2.jpg"
+type = "image"
+title = "household daily necessities products"
+
+[[outputs]]
+id = "9YhPjcEei48_KdNNayvIk"
+uri = "file://attached_assets/stock_images/food_1.jpg"
+type = "image"
+title = "coffee beverages snacks pantry"
+
+[[outputs]]
+id = "5CVDsNwGLekM-DcQffw74"
+uri = "file://attached_assets/stock_images/living_3.jpg"
+type = "image"
+title = "household daily necessities products"
+
+[[outputs]]
+id = "s6js0tO4l9dEhrRlkXc2B"
+uri = "file://attached_assets/stock_images/food_2.jpg"
+type = "image"
+title = "coffee beverages snacks pantry"
+
+[[outputs]]
+id = "8Lkd9tW1I_4shiob2gjEY"
+uri = "file://attached_assets/stock_images/living_4.jpg"
+type = "image"
+title = "household daily necessities products"
+
+[[outputs]]
+id = "x3nIroolw3l9HJ_S_7Dtj"
+uri = "file://attached_assets/stock_images/food_3.jpg"
+type = "image"
+title = "coffee beverages snacks pantry"
+
+[[outputs]]
+id = "LE_aIqM9saaFmWc8wGBsF"
+uri = "file://attached_assets/stock_images/furniture_1.jpg"
+type = "image"
+title = "modern office furniture chair desk"
+
+[[outputs]]
+id = "kbry6-GwcKniuRS7vXwS9"
+uri = "file://attached_assets/stock_images/living_5.jpg"
+type = "image"
+title = "household daily necessities products"
+
+[[outputs]]
+id = "mGL4LGiplx9dEDlYcsFFB"
+uri = "file://attached_assets/stock_images/furniture_2.jpg"
+type = "image"
+title = "modern office furniture chair desk"
+
+[[outputs]]
+id = "uKrQWbHHt_jjem6Uh35bP"
+uri = "file://attached_assets/stock_images/food_5.jpg"
+type = "image"
+title = "coffee beverages snacks pantry"
+
+[[outputs]]
+id = "VTp34JgnnpVcw0-DqwNLk"
+uri = "file://attached_assets/stock_images/furniture_4.jpg"
+type = "image"
+title = "modern office furniture chair desk"
+
+[[outputs]]
+id = "YL6OeeHMEhMHhNiAlD9to"
+uri = "file://attached_assets/stock_images/furniture_5.jpg"
+type = "image"
+title = "modern office furniture chair desk"
+
+[[outputs]]
+id = "Jt_LsSSS9HJ3Fr1L8sktE"
+uri = "file://attached_assets/stock_images/furniture_6.jpg"
+type = "image"
+title = "modern office furniture chair desk"
+
+[[outputs]]
+id = "JYpINj02nl2dkOUG8PgoX"
+uri = "file://attached_assets/stock_images/cleaning_1.jpg"
+type = "image"
+title = "cleaning supplies spray bottles"
+
+[[outputs]]
+id = "M6AQKmevztxAT52xX1Lnf"
+uri = "file://attached_assets/stock_images/safety_1.jpg"
+type = "image"
+title = "industrial safety equipment gloves helmet"
+
+[[outputs]]
+id = "xT0v2JcOD7PfWLqd8JIU6"
+uri = "file://attached_assets/stock_images/cleaning_2.jpg"
+type = "image"
+title = "cleaning supplies spray bottles"
+
+[[outputs]]
+id = "t-2OJ6YEWp_sF4oAVuK54"
+uri = "file://attached_assets/stock_images/safety_2.jpg"
+type = "image"
+title = "industrial safety equipment gloves helmet"
+
+[[outputs]]
+id = "VWPDsicyKHjFsWC3ZywVU"
+uri = "file://attached_assets/stock_images/cleaning_3.jpg"
+type = "image"
+title = "cleaning supplies spray bottles"
+
+[[outputs]]
+id = "zBZ9PyQs8RfshCht6mgnv"
+uri = "file://attached_assets/stock_images/safety_3.jpg"
+type = "image"
+title = "industrial safety equipment gloves helmet"
+
+[[outputs]]
+id = "JedkBlt-zxZ02vDMzPxIO"
+uri = "file://attached_assets/stock_images/cleaning_4.jpg"
+type = "image"
+title = "cleaning supplies spray bottles"
+
+[[outputs]]
+id = "Vnsww0MeHxjDKvSdbfCG8"
+uri = "file://attached_assets/stock_images/safety_4.jpg"
+type = "image"
+title = "industrial safety equipment gloves helmet"
+
+[[outputs]]
+id = "xMI1xTI46Pk7yCBrn7qCk"
+uri = "file://attached_assets/stock_images/cleaning_5.jpg"
+type = "image"
+title = "cleaning supplies spray bottles"
+
+[[outputs]]
+id = "_q0u7nhe0D49ByHP8PYZ2"
+uri = "file://attached_assets/stock_images/safety_5.jpg"
+type = "image"
+title = "industrial safety equipment gloves helmet"
+
+[[outputs]]
+id = "gIN_cXsuHtYiJto6N9kYv"
+uri = "file://attached_assets/stock_images/cleaning_6.jpg"
+type = "image"
+title = "cleaning supplies spray bottles"
+
+[[outputs]]
+id = "U7N0Lv9EAWcrsVmvM7JyS"
+uri = "file://attached_assets/stock_images/safety_6.jpg"
+type = "image"
+title = "industrial safety equipment gloves helmet"

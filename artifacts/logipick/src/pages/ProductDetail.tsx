@@ -1,0 +1,164 @@
+import { useParams, useLocation, Link } from "wouter";
+import { useState } from "react";
+import {
+  useGetProduct,
+  getGetProductQueryKey,
+} from "@workspace/api-client-react";
+import { Loader2, Star, Minus, Plus, ShoppingCart, ExternalLink, ChevronLeft, Check } from "lucide-react";
+import { useCart } from "@/context/CartContext";
+import { formatWon, assetUrl } from "@/lib/format";
+import ProductCard from "@/components/ProductCard";
+import { useToast } from "@/hooks/use-toast";
+
+export default function ProductDetailPage() {
+  const params = useParams();
+  const id = Number(params.id);
+  const [, setLocation] = useLocation();
+  const { addItem } = useCart();
+  const { toast } = useToast();
+  const [qty, setQty] = useState(1);
+
+  const { data: product, isLoading, isError } = useGetProduct(id, {
+    query: { queryKey: getGetProductQueryKey(id), enabled: Number.isInteger(id) },
+  });
+
+  if (isLoading) {
+    return <div className="flex justify-center py-24"><Loader2 className="w-7 h-7 animate-spin text-gray-300" /></div>;
+  }
+  if (isError || !product) {
+    return (
+      <div className="text-center py-24 text-gray-400">
+        <p className="text-sm">상품을 찾을 수 없습니다</p>
+        <Link href="/" className="text-[#03C75A] text-sm mt-2 inline-block">홈으로</Link>
+      </div>
+    );
+  }
+
+  function handleAddToCart() {
+    addItem(product!, qty);
+    toast({ title: "장바구니에 담았습니다", description: `${product!.name} ${qty}개` });
+  }
+
+  function handleBuyNow() {
+    addItem(product!, qty);
+    setLocation("/cart");
+  }
+
+  return (
+    <div className="bg-gray-50 min-h-full pb-28">
+      <div className="max-w-4xl mx-auto">
+        {/* Back */}
+        <div className="px-4 sm:px-6 pt-4">
+          <button onClick={() => window.history.back()} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+            <ChevronLeft className="w-4 h-4" /> 뒤로
+          </button>
+        </div>
+
+        <div className="md:flex md:gap-8 px-4 sm:px-6 pt-3">
+          {/* Image */}
+          <div className="md:w-1/2">
+            <div className="aspect-square rounded-2xl overflow-hidden bg-white border border-gray-100">
+              <img src={assetUrl(product.imageUrl)} alt={product.name} className="w-full h-full object-cover" />
+            </div>
+          </div>
+
+          {/* Info */}
+          <div className="md:w-1/2 mt-4 md:mt-0">
+            <div className="flex items-center gap-2 mb-2">
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
+                product.source === "COUPANG" ? "bg-orange-100 text-orange-600" : "bg-green-100 text-green-600"
+              }`}>
+                {product.source === "COUPANG" ? "쿠팡" : "네이버"}
+              </span>
+              {product.brand && <span className="text-sm text-gray-500">{product.brand}</span>}
+              {product.isNew && <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#03C75A] text-white">NEW</span>}
+            </div>
+
+            <h1 className="text-xl font-bold text-gray-900 leading-snug">{product.name}</h1>
+
+            <div className="flex items-center gap-1 mt-2 text-sm">
+              <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+              <span className="font-semibold text-gray-800">{product.rating.toFixed(1)}</span>
+              <span className="text-gray-400">리뷰 {product.reviewCount.toLocaleString("ko-KR")}개</span>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              {product.discountRate > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-red-500 font-bold text-lg">{product.discountRate}%</span>
+                  <span className="text-sm text-gray-300 line-through">{formatWon(product.price)}</span>
+                </div>
+              )}
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-2xl font-extrabold text-gray-900">{formatWon(product.logipickPrice)}</span>
+                <span className="text-xs text-gray-400">(로지픽 수수료 5% 포함)</span>
+              </div>
+            </div>
+
+            {product.description && (
+              <p className="mt-4 text-sm text-gray-600 leading-relaxed">{product.description}</p>
+            )}
+
+            <a
+              href={product.externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600"
+            >
+              원본 상품 페이지 <ExternalLink className="w-3 h-3" />
+            </a>
+
+            {/* Qty */}
+            <div className="mt-5 flex items-center gap-3">
+              <span className="text-sm text-gray-600">수량</span>
+              <div className="flex items-center border border-gray-200 rounded-lg">
+                <button onClick={() => setQty(Math.max(1, qty - 1))} className="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-50">
+                  <Minus className="w-4 h-4" />
+                </button>
+                <span data-testid="text-qty" className="w-10 text-center text-sm font-bold">{qty}</span>
+                <button onClick={() => setQty(qty + 1)} className="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-50">
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+              <span className="ml-auto text-sm text-gray-500">
+                합계 <span className="font-bold text-gray-900">{formatWon(product.logipickPrice * qty)}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Related */}
+        {product.related.length > 0 && (
+          <div className="px-4 sm:px-6 pt-8">
+            <h2 className="text-lg font-bold text-gray-900 mb-3">함께 보면 좋은 상품</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {product.related.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Sticky CTA */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-100 shadow-lg px-4 sm:px-6 py-3">
+        <div className="max-w-4xl mx-auto flex gap-2">
+          <button
+            data-testid="button-add-cart"
+            onClick={handleAddToCart}
+            className="flex-1 h-12 rounded-2xl border-2 border-[#03C75A] text-[#03C75A] font-bold flex items-center justify-center gap-2 hover:bg-[#03C75A]/5 active:scale-[0.98] transition-all"
+          >
+            <ShoppingCart className="w-5 h-5" /> 장바구니
+          </button>
+          <button
+            data-testid="button-buy-now"
+            onClick={handleBuyNow}
+            className="flex-1 h-12 rounded-2xl bg-[#03C75A] text-white font-bold flex items-center justify-center gap-2 hover:bg-[#02b350] active:scale-[0.98] transition-all"
+          >
+            <Check className="w-5 h-5" /> 바로 주문
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

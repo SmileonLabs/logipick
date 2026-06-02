@@ -1,20 +1,27 @@
 import { Link, useLocation, useRoute } from "wouter";
-import { LayoutDashboard, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X } from "lucide-react";
+import { Home, LayoutGrid, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X, LayoutDashboard } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
 import { useState } from "react";
+import { useCart } from "@/context/CartContext";
 
 const navItems = [
-  { href: "/", label: "대시보드", icon: LayoutDashboard },
-  { href: "/order/new", label: "주문 신청", icon: ShoppingCart },
+  { href: "/", label: "홈", icon: Home },
+  { href: "/category/all", label: "카테고리", icon: LayoutGrid },
+  { href: "/cart", label: "장바구니", icon: ShoppingCart },
   { href: "/orders", label: "주문 관리", icon: ClipboardList },
+  { href: "/dashboard", label: "현황", icon: LayoutDashboard },
+];
+
+const moreNavItems = [
   { href: "/settlement", label: "정산", icon: Receipt },
   { href: "/settings", label: "설정", icon: SettingsIcon },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { data: me } = useGetMe({ query: { queryKey: getGetMeQueryKey() } });
+  const { count: cartCount } = useCart();
   const logout = useLogout();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -63,6 +70,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Nav */}
         <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
           {navItems.map(({ href, label, icon: Icon }) => (
+            <DesktopNavItem key={href} href={href} label={label} Icon={Icon} badge={href === "/cart" ? cartCount : 0} />
+          ))}
+          <div className="my-2 border-t border-sidebar-border" />
+          {moreNavItems.map(({ href, label, icon: Icon }) => (
             <DesktopNavItem key={href} href={href} label={label} Icon={Icon} />
           ))}
         </nav>
@@ -168,7 +179,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Mobile bottom tab bar */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border flex">
           {navItems.map(({ href, label, icon: Icon }) => (
-            <MobileTabItem key={href} href={href} label={label} Icon={Icon} />
+            <MobileTabItem key={href} href={href} label={label} Icon={Icon} badge={href === "/cart" ? cartCount : 0} />
           ))}
         </nav>
       </div>
@@ -181,11 +192,13 @@ function DesktopNavItem({
   label,
   Icon,
   onClick,
+  badge = 0,
 }: {
   href: string;
   label: string;
   Icon: React.ElementType;
   onClick?: () => void;
+  badge?: number;
 }) {
   const [isActive] = useRoute(href === "/" ? "/" : href + "/:rest*");
   const exactActive = useLocation()[0] === href;
@@ -204,6 +217,11 @@ function DesktopNavItem({
     >
       <Icon className="w-4 h-4 shrink-0" />
       {label}
+      {badge > 0 && (
+        <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-[#03C75A] text-white text-[10px] font-bold flex items-center justify-center">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
     </Link>
   );
 }
@@ -212,10 +230,12 @@ function MobileTabItem({
   href,
   label,
   Icon,
+  badge = 0,
 }: {
   href: string;
   label: string;
   Icon: React.ElementType;
+  badge?: number;
 }) {
   const [isActive] = useRoute(href === "/" ? "/" : href + "/:rest*");
   const exactActive = useLocation()[0] === href;
@@ -225,11 +245,18 @@ function MobileTabItem({
     <Link
       href={href}
       data-testid={`tab-${label}`}
-      className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
+      className={`relative flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
         active ? "text-primary" : "text-muted-foreground"
       }`}
     >
-      <Icon className="w-5 h-5" />
+      <div className="relative">
+        <Icon className="w-5 h-5" />
+        {badge > 0 && (
+          <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-0.5 rounded-full bg-[#03C75A] text-white text-[9px] font-bold flex items-center justify-center">
+            {badge > 99 ? "99+" : badge}
+          </span>
+        )}
+      </div>
       <span className="text-[10px] font-medium">{label}</span>
     </Link>
   );

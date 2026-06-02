@@ -27,10 +27,14 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `lib/api-spec/openapi.yaml` — OpenAPI 스펙 (single source of truth)
 - `lib/api-client-react/src/generated/` — Orval 생성 훅 & Zod 스키마
 - `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users, orders, order_items)
-- `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products)
+- `lib/db/src/seed.ts` — 카탈로그 시드 (카테고리/상품/이벤트). 실행: `pnpm --filter @workspace/db run seed`
+- `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
 - `artifacts/api-server/src/lib/` — session, margin, orderNumber 유틸리티
-- `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지
-- `artifacts/logipick/src/components/` — Layout, shadcn/ui 컴포넌트
+- `artifacts/logipick/public/catalog/` — 시드 상품 이미지 (`{slug}_1..6.jpg`)
+- `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지 (스토어프론트 Home/Category/ProductDetail/Cart + Admin*)
+- `artifacts/logipick/src/context/CartContext.tsx` — 장바구니 클라이언트 상태 (localStorage)
+- `artifacts/logipick/src/lib/format.ts` — formatWon, assetUrl (상대 경로에 BASE_URL prepend)
+- `artifacts/logipick/src/components/` — Layout, AdminLayout, ProductCard, shadcn/ui 컴포넌트
 
 ## Architecture decisions
 
@@ -43,16 +47,22 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **여신 한도**: 주문 생성 시 `available_credit` 실시간 차감, 취소 시 복원. **CANCELLED는 terminal 상태** — 이미 취소된 주문의 상태 변경은 400 거부 (여신 중복 복원 방지, orders.ts + admin.ts 양쪽).
 - **권한 (RBAC)**: `userRoleEnum`에 `SUPER_ADMIN` 포함. `requireSuperAdmin` 미들웨어가 DB에서 role 조회·검증. `/admin/*` 라우트 보호.
 - `/auth/me`는 `UserWithCompany` 직접 반환 (래핑 없음), `/auth/login`은 `AuthResponse { user }` 반환.
+- **큐레이션 스토어프론트**: URL 붙여넣기 방식 대신 로지픽이 선별한 상품을 진열(네이버 쇼핑 스타일). `categories`/`products`/`events` 테이블. 공개 조회는 `routes/catalog.ts`(GET /categories, /products[필터·정렬·검색], /products/:id[연관상품], /events), 활성(`isActive`) 상품만 노출.
+- **체크아웃 = 기존 주문 재사용**: 큐레이션 상품도 `source`+`externalUrl`+`price`를 저장 → 장바구니 체크아웃은 **백엔드 변경 없이** 기존 `POST /orders`(items[].originalPrice)로 제출. 5% 마진·여신 차감·CANCELLED terminal 로직이 한 곳(orders.ts)에 유지됨. `optionInfo`에 brand 전달.
+- **관리자 카탈로그 CRUD (PATCH=전체 교체)**: `/admin/catalog/{products,categories,events}` (requireSuperAdmin). PATCH는 부분 갱신이 아니라 **전체 교체** — 보내지 않은 필드는 null/기본값으로 덮어씀(프론트 폼은 항상 전체 객체 전송). 무결성 가드: 상품 생성·수정 시 categoryId 존재 검증(400), 카테고리 slug 유니크 검증(생성·수정 양쪽, 400), 상품 남은 카테고리 삭제 거부(400).
 
 ## Product
 
 - **로그인**: 기업 계정 이메일/비밀번호 로그인
-- **대시보드**: 여신 한도 게이지, 이번 달 결제 예정액, 상태별 주문 카운트, 최근 주문 목록
-- **주문 신청**: 쿠팡/네이버 URL 입력 → 상품 자동 추출 → 장바구니 → 주문 제출 (여신 한도 검증)
+- **스토어프론트(홈 `/`)**: 이벤트 배너, 카테고리 그리드, 추천/신상품 진열 (네이버 쇼핑 스타일)
+- **카테고리(`/category/:slug`)**: 상품 목록 + 검색 + 정렬, **상품 상세(`/product/:id`)**: 이미지/가격/평점/연관상품, **장바구니(`/cart`)**: 수량 조절 → 여신 한도 검증 후 주문 제출
+- **현황/MY(`/dashboard`)**: 여신 한도 게이지, 이번 달 결제 예정액, 상태별 주문 카운트, 최근 주문 목록 (기존 대시보드 이동)
+- **주문 신청(레거시 `/order/new`)**: 쿠팡/네이버 URL 입력 → 상품 자동 추출 → 장바구니 → 주문 제출 (여신 한도 검증)
 - **주문 관리**: 상태 필터(전체/승인대기/구매중/배송중/완료/취소), 주문 상세, 진행 상태 트래커, 취소 기능
 - **정산**: 월별 세금계산서 모의 뷰 (공급가액/세액/수수료/합계), 월 이동 네비게이션
 - **설정**: 비밀번호 변경 (현재 비밀번호 검증 → 신규 해시 저장)
 - **관리자 운영 패널 (SUPER_ADMIN)**: 전체 통계, 기업 목록, 전 기업 주문 조회(상태/기업 필터), 주문 상세, 주문 상태 변경. 로그인 시 role에 따라 자동 라우팅(AdminLayout).
+- **관리자 카탈로그 큐레이션 (SUPER_ADMIN)**: 상품/카테고리/이벤트 등록·수정·삭제 (Dialog 폼 + AlertDialog 삭제 확인 + toast). AdminLayout 네비에 상품 관리/카테고리/이벤트 추가.
 
 ## User preferences
 
