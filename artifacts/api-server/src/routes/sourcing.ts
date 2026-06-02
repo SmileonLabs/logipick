@@ -428,6 +428,7 @@ router.get("/sourcing/margin-report", requireSuperAdmin, async (req, res) => {
       period: m.period,
       totalItems: m.totalItems,
       sourcedItems: m.sourcedItems,
+      coverageRate: m.totalItems > 0 ? round1((m.sourcedItems / m.totalItems) * 100) : 0,
       totalSales: round2(m.totalSales),
       sourcedMargin: round2(m.sourcedMargin),
       savings: round2(m.savings),

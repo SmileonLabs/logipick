@@ -11,6 +11,8 @@ export interface SourcingMarginReportMonth {
   period: string;
   totalItems: number;
   sourcedItems: number;
+  /** 해당 월 소싱 커버리지 % (sourcedItems / totalItems × 100) */
+  coverageRate: number;
   totalSales: number;
   sourcedMargin: number;
   savings: number;

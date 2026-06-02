@@ -1749,7 +1749,7 @@ components:
 
     SourcingMarginReportMonth:
       type: object
-      required: [period, totalItems, sourcedItems, totalSales, sourcedMargin, savings]
+      required: [period, totalItems, sourcedItems, coverageRate, totalSales, sourcedMargin, savings]
       properties:
         period:
           type: string
@@ -1758,6 +1758,9 @@ components:
           type: integer
         sourcedItems:
           type: integer
+        coverageRate:
+          type: number
+          description: 해당 월 소싱 커버리지 % (sourcedItems / totalItems × 100)
         totalSales:
           type: number
         sourcedMargin:

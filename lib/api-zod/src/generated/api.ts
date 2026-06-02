@@ -1190,6 +1190,7 @@ export const GetSourcingMarginReportResponse = zod.object({
   "period": zod.string().describe('YYYY-MM'),
   "totalItems": zod.number(),
   "sourcedItems": zod.number(),
+  "coverageRate": zod.number().describe('해당 월 소싱 커버리지 % (sourcedItems \/ totalItems × 100)'),
   "totalSales": zod.number(),
   "sourcedMargin": zod.number(),
   "savings": zod.number()

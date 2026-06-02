@@ -595,6 +595,7 @@ function KeywordSearchTab() {
 const reportChartConfig = {
   savings: { label: "절감액", color: "#059669" },
   sourcedMargin: { label: "실마진", color: "#2563eb" },
+  coverageRate: { label: "커버리지", color: "#f59e0b" },
 } satisfies ChartConfig;
 
 const compactWon = (v: number) => {
@@ -739,8 +740,17 @@ function MarginReportTab() {
                   <ComposedChart data={[...r.byMonth].reverse()} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis dataKey="period" tickLine={false} axisLine={false} tickMargin={8} />
-                    <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={compactWon} />
-                    <ReferenceLine y={0} stroke="hsl(var(--border))" />
+                    <YAxis yAxisId="won" tickLine={false} axisLine={false} width={48} tickFormatter={compactWon} />
+                    <YAxis
+                      yAxisId="pct"
+                      orientation="right"
+                      tickLine={false}
+                      axisLine={false}
+                      width={40}
+                      domain={[0, 100]}
+                      tickFormatter={(v) => `${v}%`}
+                    />
+                    <ReferenceLine yAxisId="won" y={0} stroke="hsl(var(--border))" />
                     <ChartTooltip
                       content={
                         <ChartTooltipContent
@@ -750,8 +760,9 @@ function MarginReportTab() {
                                 {reportChartConfig[name as keyof typeof reportChartConfig]?.label ?? name}
                               </span>
                               <span className="font-medium tabular-nums text-foreground">
-                                {(value as number) < 0 ? "−" : ""}
-                                {formatWon(Math.abs(value as number))}
+                                {name === "coverageRate"
+                                  ? `${(value as number).toFixed(1)}%`
+                                  : `${(value as number) < 0 ? "−" : ""}${formatWon(Math.abs(value as number))}`}
                               </span>
                             </div>
                           )}
@@ -759,17 +770,28 @@ function MarginReportTab() {
                       }
                     />
                     <ChartLegend content={<ChartLegendContent />} />
-                    <Bar dataKey="savings" name="savings" radius={[3, 3, 0, 0]} maxBarSize={36}>
+                    <Bar yAxisId="won" dataKey="savings" name="savings" radius={[3, 3, 0, 0]} maxBarSize={36}>
                       {[...r.byMonth].reverse().map((m) => (
                         <Cell key={m.period} fill={m.savings >= 0 ? "#059669" : "#dc2626"} />
                       ))}
                     </Bar>
                     <Line
+                      yAxisId="won"
                       dataKey="sourcedMargin"
                       name="sourcedMargin"
                       type="monotone"
                       stroke="var(--color-sourcedMargin)"
                       strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                    <Line
+                      yAxisId="pct"
+                      dataKey="coverageRate"
+                      name="coverageRate"
+                      type="monotone"
+                      stroke="var(--color-coverageRate)"
+                      strokeWidth={2}
+                      strokeDasharray="4 3"
                       dot={{ r: 3 }}
                     />
                   </ComposedChart>
