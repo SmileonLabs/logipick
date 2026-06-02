@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import {
   useGetProduct,
   getGetProductQueryKey,
+  useGetProductAlternatives,
+  getGetProductAlternativesQueryKey,
 } from "@workspace/api-client-react";
-import { Loader2, Star, Minus, Plus, ShoppingCart, ExternalLink, ChevronLeft, Check } from "lucide-react";
+import { Loader2, Star, Minus, Plus, ShoppingCart, ExternalLink, ChevronLeft, Check, Sparkles, TrendingDown } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon, assetUrl } from "@/lib/format";
 import ProductCard from "@/components/ProductCard";
@@ -22,6 +24,10 @@ export default function ProductDetailPage() {
 
   const { data: product, isLoading, isError } = useGetProduct(id, {
     query: { queryKey: getGetProductQueryKey(id), enabled: Number.isInteger(id) },
+  });
+
+  const { data: altData, isLoading: altLoading } = useGetProductAlternatives(id, {
+    query: { queryKey: getGetProductAlternativesQueryKey(id), enabled: Number.isInteger(id) },
   });
 
   // 메인 이미지 + 추가 이미지 합쳐 중복 제거 (갤러리/상세 이미지 소스).
@@ -231,6 +237,56 @@ export default function ProductDetailPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {/* AI 대체 상품 추천 */}
+        {(altLoading || (altData && altData.alternatives.length > 0)) && (
+          <div className="px-4 sm:px-6 pt-8">
+            <div className="flex items-center gap-2 mb-3">
+              <Sparkles className="w-5 h-5 text-violet-500" />
+              <h2 className="text-lg font-bold text-gray-900">대체 상품 추천</h2>
+              {altData && (
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-violet-50 text-violet-600">
+                  {altData.aiPowered ? "AI 매칭" : "추천"}
+                </span>
+              )}
+            </div>
+            {altLoading ? (
+              <div className="flex items-center gap-2 text-sm text-gray-400 py-6">
+                <Loader2 className="w-4 h-4 animate-spin" /> 대체 상품을 찾는 중...
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {altData!.alternatives.map((alt) => (
+                  <Link
+                    key={alt.product.id}
+                    href={`/product/${alt.product.id}`}
+                    data-testid={`alt-${alt.product.id}`}
+                    className="flex items-center gap-3 p-2.5 rounded-2xl border border-gray-100 hover:border-violet-200 hover:bg-violet-50/30 transition-colors"
+                  >
+                    <img
+                      src={assetUrl(alt.product.imageUrl)}
+                      alt={alt.product.name}
+                      className="w-16 h-16 rounded-xl object-cover bg-gray-50 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-gray-900 line-clamp-1">{alt.product.name}</p>
+                      <p className="text-xs text-violet-600 line-clamp-1 mt-0.5">{alt.reason}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-sm font-bold text-gray-900">{formatWon(alt.product.logipickPrice)}</span>
+                        {alt.cheaper && alt.priceDiff > 0 && (
+                          <span className="text-[11px] font-semibold text-emerald-600 inline-flex items-center gap-0.5">
+                            <TrendingDown className="w-3 h-3" />
+                            {formatWon(alt.priceDiff)} 절감 ({alt.priceDiffRate}%)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

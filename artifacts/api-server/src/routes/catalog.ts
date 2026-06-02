@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, categoriesTable, productsTable, eventsTable } from "@workspace/db";
 import { eq, and, or, ilike, sql, asc, desc, ne } from "drizzle-orm";
 import { calculateLogipickPrice } from "../lib/margin";
+import { recommendAlternatives } from "../lib/ai";
 
 const router = Router();
 
@@ -172,6 +173,99 @@ router.get("/products/:id", async (req, res) => {
     ...serializeProduct(row as ProductRow),
     related: relatedRows.map((r) => serializeProduct(r as ProductRow)),
   });
+});
+
+// GET /products/:id/alternatives — 같은 분류 내 대체 상품 추천 (AI 유사도 + 결정론적 폴백).
+router.get("/products/:id/alternatives", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(404).json({ error: "상품을 찾을 수 없습니다" });
+    return;
+  }
+
+  const [target] = await db
+    .select({
+      ...getProductColumns(),
+      categoryName: categoriesTable.name,
+      categorySlug: categoriesTable.slug,
+    })
+    .from(productsTable)
+    .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+    .where(and(eq(productsTable.id, id), eq(productsTable.isActive, true)))
+    .limit(1);
+
+  if (!target) {
+    res.status(404).json({ error: "상품을 찾을 수 없습니다" });
+    return;
+  }
+
+  // 후보: 같은 분류의 활성 상품(자기 제외), 리뷰 많은 순 최대 25개.
+  const candidateRows = await db
+    .select({
+      ...getProductColumns(),
+      categoryName: categoriesTable.name,
+      categorySlug: categoriesTable.slug,
+    })
+    .from(productsTable)
+    .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+    .where(
+      and(
+        eq(productsTable.categoryId, target.categoryId),
+        eq(productsTable.isActive, true),
+        ne(productsTable.id, id),
+      ),
+    )
+    .orderBy(desc(productsTable.reviewCount))
+    .limit(25);
+
+  const targetSerialized = serializeProduct(target as ProductRow);
+  const candidates = candidateRows.map((r) => serializeProduct(r as ProductRow));
+  const candidateById = new Map(candidates.map((c) => [c.id, c]));
+
+  function withDiff(alt: ReturnType<typeof serializeProduct>, reason: string) {
+    const base = targetSerialized.logipickPrice;
+    const priceDiff = Math.round(base - alt.logipickPrice);
+    const priceDiffRate = base > 0 ? Math.round((priceDiff / base) * 1000) / 10 : 0;
+    return { product: alt, reason, cheaper: alt.logipickPrice < base, priceDiff, priceDiffRate };
+  }
+
+  if (candidates.length === 0) {
+    res.json({ alternatives: [], aiPowered: false });
+    return;
+  }
+
+  const picks = await recommendAlternatives(
+    {
+      name: targetSerialized.name,
+      brand: targetSerialized.brand,
+      price: targetSerialized.logipickPrice,
+      categoryName: targetSerialized.categoryName,
+    },
+    candidates.map((c) => ({ id: c.id, name: c.name, brand: c.brand, price: c.logipickPrice })),
+  );
+
+  if (picks.length > 0) {
+    const alternatives = picks
+      .map((p) => {
+        const alt = candidateById.get(p.id);
+        return alt ? withDiff(alt, p.reason) : null;
+      })
+      .filter((a): a is NonNullable<typeof a> => a !== null);
+    res.json({ alternatives, aiPowered: true });
+    return;
+  }
+
+  // 폴백: AI 비활성/실패 → 가격 오름차순 정렬. 더 저렴한 후보 우선, 없으면 최저가 순 최대 3개.
+  const byPriceAsc = [...candidates].sort((a, b) => a.logipickPrice - b.logipickPrice);
+  const cheaper = byPriceAsc.filter((c) => c.logipickPrice < targetSerialized.logipickPrice).slice(0, 3);
+  const fallbackList = (cheaper.length > 0 ? cheaper : byPriceAsc.slice(0, 3)).map((c) => {
+    const diff = withDiff(c, "");
+    const reason = diff.cheaper
+      ? `같은 분류에서 ${diff.priceDiffRate}% 더 저렴한 대체 후보입니다.`
+      : "같은 분류의 대체 후보입니다.";
+    return { ...diff, reason };
+  });
+  res.json({ alternatives: fallbackList, aiPowered: false });
 });
 
 router.get("/events", async (_req, res) => {

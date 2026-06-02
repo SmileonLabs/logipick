@@ -27,7 +27,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `lib/api-spec/openapi.yaml` — OpenAPI 스펙 (single source of truth)
 - `lib/api-client-react/src/generated/` — Orval 생성 훅 & Zod 스키마
 - `lib/db/src/schema/` — Drizzle ORM 스키마 (companies, users[`departmentId` nullable FK], orders[`departmentId` nullable FK, `reviewStatus`/`flagReason`], order_items, categories, products[`images text[]`, `options jsonb` = `ProductOption[]{label,price}`, `specs jsonb` = `ProductSpec[]{label,value}`], events, departments[unique(companyId,name)], department_budgets[period 'YYYY-MM' + amount, unique(departmentId,period)], sourcing_records[keyword/lowest*/spread*/results jsonb=`NaverShoppingItem[]`])
-- `artifacts/api-server/src/lib/ai.ts` — OpenAI 클라이언트 + `classifySpending`(이상 지출 탐색) + `phraseBudgetSuggestion`(예산 제안 문장). 둘 다 fail-open(키 없음/오류 시 안전 기본값). model gpt-4o-mini.
+- `artifacts/api-server/src/lib/ai.ts` — OpenAI 클라이언트 + `classifySpending`(이상 지출 탐색) + `phraseBudgetSuggestion`(예산 제안 문장) + `recommendAlternatives`(대체 상품 유사도 매칭, AI 반환 id 검증·dedup·최대3개·reason≤120자). 전부 fail-open(키 없음/오류 시 안전 기본값/`[]`). model gpt-4o-mini.
 - `artifacts/api-server/src/lib/burnRate.ts` — 부서 예산 Burn Rate **결정론적** 계산(`analyzeBurnRate`). 수치는 전부 여기서, AI는 표현만.
 - `artifacts/api-server/src/routes/departments.ts` — GET /departments/insights, PATCH /departments/:id/budget (requireCompanyManager).
 - `artifacts/api-server/src/lib/naverShopping.ts` — 네이버 쇼핑 검색 클라이언트(`searchNaverShopping`). shop.json fetch → `<b>`/엔티티 제거 + lprice→number + 가격 오름차순 정렬 + 최저가. 자격 없음/오류 시 **명시적 에러**(`NaverShoppingError` httpStatus, 랜덤 fallback 없음). sort=sim 고정(asc는 무관 저가 노이즈).
@@ -60,6 +60,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **권한 (RBAC)**: `userRoleEnum`에 `SUPER_ADMIN` 포함. `requireSuperAdmin` 미들웨어가 DB에서 role 조회·검증. `/admin/*` 라우트 보호. `requireCompanyManager`(ADMIN/SUPER_ADMIN)는 회사 매니저 전용 라우트(부서 예산) 보호.
 - **이상 지출 탐색 (AI 검수)**: orders에 `reviewStatus`(NORMAL/FLAGGED/APPROVED)+`flagReason`. POST /orders 생성 시 `classifySpending`(LLM, fail-open NORMAL)으로 사내 소모품 부적합 판정 → FLAGGED면 사유 저장(여신 차감·PENDING은 유지). 상태변경 가드(orders.ts+admin.ts): FLAGGED는 진행(PURCHASING+) 거부·CANCELLED만 허용. POST /orders/:id/review(ADMIN/SUPER_ADMIN, 같은 회사) {APPROVE→APPROVED | REJECT→CANCELLED+여신복원(원자적 tx)}.
 - **부서 예산 + Burn Rate (AI 제안, 수동 승인)**: `departments`+`users.departmentId`+`orders.departmentId`+`department_budgets`(period 'YYYY-MM'). **수치는 전부 결정론적**(`lib/burnRate.ts` `analyzeBurnRate`: 최근 90일 소비/90=일평균→월 예상→remaining≤0 EXCEEDED / 소진예상일≤월말 AT_RISK / else ON_TRACK / budget null NO_BUDGET; recommendedLimit=ceil(projected×1.1,1만)). **LLM은 제안 문장 표현만**(`phraseBudgetSuggestion`, fail-open 템플릿). GET /departments/insights(회사 부서로 스코프), PATCH /departments/:id/budget(같은 회사 검증+**현재 달만**+upsert). **자동 조정 없음** — 매니저가 다이얼로그로 수동 승인.
+- **대체 상품 추천 (AI 유사도 + 결정론적 폴백)**: `GET /products/:id/alternatives`(catalog.ts, 공개 조회 — 기존 카탈로그 라우트와 동일하게 인증 없음). 같은 `categoryId`·`isActive`·자기제외 후보를 `reviewCount desc` 최대 25개 모아 `recommendAlternatives`(LLM)로 유사도 매칭(최대 3개). **AI가 `[]` 반환(키 없음/오류/적합 후보 없음)하면 결정론적 폴백** — 후보를 `logipickPrice` **오름차순** 정렬 후 기준가보다 싼 것 우선, 없으면 최저가 3개. 응답에 `aiPowered` 플래그(false=폴백). `priceDiff=기준가−대체가`(양수=대체가 저렴), `cheaper=대체<기준`, `priceDiffRate=priceDiff/기준가×100`(0.1 반올림). **주문/여신 로직과 완전 분리**(읽기 전용). 프론트 ProductDetail에 AI 배지 섹션(절감액 표시) → 클릭 시 해당 상품으로 이동.
 - **네이버 쇼핑 최저가 소싱 (반자동, 자동발주 없음)**: `sourcing_records` 테이블 + `lib/naverShopping.ts` + `routes/sourcing.ts`(전부 requireSuperAdmin). GET /sourcing/search는 미저장 미리보기, POST /sourcing/records는 **서버가 키워드로 재검색**해 최저가·스프레드를 직접 계산·스냅샷 저장(**클라이언트 가격 불신**). 스프레드 = `catalogPrice − lowestPrice`(productId 지정 시 `catalogPrice = ceil(product.price×1.05)` = 자사 마진 포함가), spreadRate = spread/catalogPrice×100. 검색 정렬 sort=sim 고정(asc는 인쇄대행 등 무관 저가 노이즈) → 관련 상품 중 최저가 직접 계산. **주문/발주 로직과 완전 분리** — 매니저가 보고 판단만(자동 발주 없음). 자격(`NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET`) 없으면 503, 업스트림 오류 502.
 - `/auth/me`는 `UserWithCompany` 직접 반환 (래핑 없음), `/auth/login`은 `AuthResponse { user }` 반환.
 - **큐레이션 스토어프론트**: URL 붙여넣기 방식 대신 로지픽이 선별한 상품을 진열(네이버 쇼핑 스타일). `categories`/`products`/`events` 테이블. 공개 조회는 `routes/catalog.ts`(GET /categories, /products[필터·정렬·검색], /products/:id[연관상품], /events), 활성(`isActive`) 상품만 노출.
@@ -80,7 +81,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 
 - **로그인**: 기업 계정 이메일/비밀번호 로그인
 - **스토어프론트(홈 `/`)**: 이벤트 배너, 카테고리 그리드, 추천/신상품 진열 (네이버 쇼핑 스타일)
-- **카테고리(`/category/:slug`)**: 상품 목록 + 검색 + 정렬, **상품 상세(`/product/:id`)**: 이미지/가격/평점/연관상품, **장바구니(`/cart`)**: 수량 조절 → 여신 한도 검증 후 주문 제출
+- **카테고리(`/category/:slug`)**: 상품 목록 + 검색 + 정렬, **상품 상세(`/product/:id`)**: 이미지/가격/평점/**AI 대체 상품 추천**(절감액 배지)/연관상품, **장바구니(`/cart`)**: 수량 조절 → 여신 한도 검증 후 주문 제출
 - **현황/MY(`/dashboard`)**: 여신 한도 게이지, 이번 달 결제 예정액, 상태별 주문 카운트, 최근 주문 목록 (기존 대시보드 이동)
 - **상품 가져오기(`/import`)**: 데스크톱 북마크릿(쿠팡/네이버 상품 페이지에서 클릭 → 새 탭으로 미리보기) + 모바일 공유(Web Share Target)/URL 붙여넣기 → 수량·옵션 지정 → 장바구니 담기. 인입 데이터 없으면 북마크릿 설치 카드 + 모바일 공유 가이드 표시.
 - **주문 신청(레거시 `/order/new`)**: 쿠팡/네이버 URL 입력 → 상품 자동 추출 → 장바구니 → 주문 제출 (여신 한도 검증)

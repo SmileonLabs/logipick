@@ -53,6 +53,7 @@ import type {
   OrderReviewInput,
   OrderStatusUpdate,
   Product,
+  ProductAlternativesResponse,
   ProductDetail,
   ProductExtractInput,
   SearchSourcingParams,
@@ -1423,6 +1424,84 @@ export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetProductQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetProductAlternativesUrl = (id: number,) => {
+
+
+
+
+  return `/api/products/${id}/alternatives`
+}
+
+/**
+ * 기준 상품과 동일 분류의 활성 상품 중 대체 가능한 후보를 AI 유사도로 선별. AI 비활성/실패 시 가격 오름차순 결정론적 폴백.
+ * @summary 대체 상품 추천 (AI 유사도 매칭, 같은 분류 내)
+ */
+export const getProductAlternatives = async (id: number, options?: RequestInit): Promise<ProductAlternativesResponse> => {
+
+  return customFetch<ProductAlternativesResponse>(getGetProductAlternativesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductAlternativesQueryKey = (id: number,) => {
+    return [
+    `/api/products/${id}/alternatives`
+    ] as const;
+    }
+
+
+export const getGetProductAlternativesQueryOptions = <TData = Awaited<ReturnType<typeof getProductAlternatives>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProductAlternatives>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductAlternativesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductAlternatives>>> = ({ signal }) => getProductAlternatives(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductAlternatives>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProductAlternativesQueryResult = NonNullable<Awaited<ReturnType<typeof getProductAlternatives>>>
+export type GetProductAlternativesQueryError = ErrorType<void>
+
+
+/**
+ * @summary 대체 상품 추천 (AI 유사도 매칭, 같은 분류 내)
+ */
+
+export function useGetProductAlternatives<TData = Awaited<ReturnType<typeof getProductAlternatives>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProductAlternatives>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProductAlternativesQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

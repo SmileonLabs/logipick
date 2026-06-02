@@ -60,6 +60,8 @@ export * from './orderStatusUpdate';
 export * from './orderStatusUpdateStatus';
 export * from './orderUser';
 export * from './product';
+export * from './productAlternative';
+export * from './productAlternativesResponse';
 export * from './productDetail';
 export * from './productExtractInput';
 export * from './productOption';

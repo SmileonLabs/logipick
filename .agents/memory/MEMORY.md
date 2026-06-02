@@ -2,6 +2,7 @@
 - [Logipick admin catalog PATCH](logipick-admin-catalog.md) — /admin/catalog/* PATCH is full-replace (unsent fields → null/default); UI always sends full object.
 - [Logipick Naver sourcing](logipick-naver-sourcing.md) — Naver shop.json sort=sim not asc; server re-searches (don't trust client prices); spread=ceil(price×1.05)−lowest; creds missing→503; curl needs --data-urlencode for Korean.
 - [Logipick budget burn-rate](logipick-budget-burnrate.md) — numbers deterministic (burnRate.ts), AI phrases suggestion only (fail-open); manual manager approval, company-scoped, current-month only.
+- [Logipick alt recommend](logipick-alt-recommend.md) — GET /products/:id/alternatives: AI similarity (fail-open []) + deterministic price-ascending fallback; same-category, read-only, decoupled from orders/credit.
 - [Credit atomicity](credit-atomicity.md) — all credit-mutating order paths use db.transaction + .for("update") row lock + relative SQL (±); throw {httpStatus,body} for rollback. Reuse for budget paths.
 - [Coupang/Naver import scraping](coupang-naver-import-scrape.md) — bookmarklet = thin loader of server parser + bundled CSP fallback; window.open avoids CSP; Coupang variant options have no inline price; server fetch = 403.
 - [Logipick bookmarklet options](logipick-bookmarklet-options.md) — Coupang 「수량」 is radio rows (not <select>); parser single-sourced in /tmp/bm_new.js → import-scraper.js + BookmarkletButton.tsx inline fallback (regen via gen_bookmarklet.cjs).

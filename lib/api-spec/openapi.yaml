@@ -404,6 +404,28 @@ paths:
         "404":
           description: 상품 없음
 
+  /products/{id}/alternatives:
+    get:
+      operationId: getProductAlternatives
+      tags: [catalog]
+      summary: 대체 상품 추천 (AI 유사도 매칭, 같은 분류 내)
+      description: 기준 상품과 동일 분류의 활성 상품 중 대체 가능한 후보를 AI 유사도로 선별. AI 비활성/실패 시 가격 오름차순 결정론적 폴백.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 대체 상품 추천 목록
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductAlternativesResponse"
+        "404":
+          description: 상품 없음
+
   /events:
     get:
       operationId: listEvents
@@ -1583,6 +1605,37 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/Product"
+
+    ProductAlternative:
+      type: object
+      required: [product, reason, cheaper, priceDiff, priceDiffRate]
+      properties:
+        product:
+          $ref: "#/components/schemas/Product"
+        reason:
+          type: string
+          description: AI(또는 폴백 템플릿) 추천 사유 한 문장
+        cheaper:
+          type: boolean
+          description: 기준 상품보다 저렴한지 (logipickPrice 기준)
+        priceDiff:
+          type: number
+          description: 기준가 − 대체가 (양수면 대체가 더 저렴)
+        priceDiffRate:
+          type: number
+          description: 가격 차이 비율 (%) = priceDiff / 기준가 × 100
+
+    ProductAlternativesResponse:
+      type: object
+      required: [alternatives, aiPowered]
+      properties:
+        alternatives:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductAlternative"
+        aiPowered:
+          type: boolean
+          description: AI 매칭 결과 여부 (false면 결정론적 폴백)
 
     EventBanner:
       type: object

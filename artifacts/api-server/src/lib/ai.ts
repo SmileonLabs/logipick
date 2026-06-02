@@ -128,6 +128,92 @@ function fallbackSuggestion(i: BudgetSuggestionInput): string {
   }
 }
 
+const ALT_SYSTEM_PROMPT = `당신은 한국 기업 구매 카탈로그의 상품 추천 엔진입니다.
+사용자가 보고 있는 "기준 상품"과 동일 분류의 "후보 상품 목록"이 주어집니다.
+기준 상품을 **대체할 수 있는**(같은 용도·기능, 더 저렴하거나 동급 가치) 후보를 유사도가 높은 순으로 최대 3개 고르세요.
+- 반드시 후보 목록에 있는 id만 사용하세요. 목록에 없는 상품을 지어내지 마세요.
+- 용도가 전혀 다른 상품(대체 불가)은 제외하세요. 적합한 대체재가 없으면 빈 배열을 반환하세요.
+- reason은 왜 대체재로 적합한지 한국어 한 문장(최대 60자). 가격 비교가 있으면 자연스럽게 언급.
+- 마크다운/이모지 금지.
+반드시 아래 JSON으로만 답하세요: {"alternatives":[{"id":<상품id>,"reason":"<한 문장>"}]}`;
+
+export interface AltCandidate {
+  id: number;
+  name: string;
+  brand: string | null;
+  price: number;
+}
+
+export interface AltTarget {
+  name: string;
+  brand: string | null;
+  price: number;
+  categoryName: string | null;
+}
+
+export interface AltPick {
+  id: number;
+  reason: string;
+}
+
+/**
+ * 기준 상품과 동일 분류 후보 목록을 받아 대체 가능한 상품을 유사도 순으로 선별(+사유).
+ * Fail-open: AI 비활성/오류/파싱 실패 시 빈 배열 반환 → 라우트가 결정론적 폴백 사용.
+ */
+export async function recommendAlternatives(
+  target: AltTarget,
+  candidates: AltCandidate[],
+): Promise<AltPick[]> {
+  if (!client || candidates.length === 0) return [];
+
+  const candidateLines = candidates
+    .map((c) => {
+      const brand = c.brand ? `[${c.brand}] ` : "";
+      return `- id:${c.id} ${brand}${c.name} — ${Math.round(c.price).toLocaleString("ko-KR")}원`;
+    })
+    .join("\n");
+
+  const targetLine = `${target.brand ? `[${target.brand}] ` : ""}${target.name} — ${Math.round(
+    target.price,
+  ).toLocaleString("ko-KR")}원 (분류: ${target.categoryName ?? "미분류"})`;
+
+  try {
+    const resp = await client.chat.completions.create({
+      model: CLASSIFY_MODEL,
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: ALT_SYSTEM_PROMPT },
+        { role: "user", content: `기준 상품:\n${targetLine}\n\n후보 상품 목록:\n${candidateLines}` },
+      ],
+    });
+
+    const raw = resp.choices[0]?.message?.content;
+    if (!raw) return [];
+
+    const parsed = JSON.parse(raw) as {
+      alternatives?: Array<{ id?: unknown; reason?: unknown }>;
+    };
+    const list = Array.isArray(parsed.alternatives) ? parsed.alternatives : [];
+    const validIds = new Set(candidates.map((c) => c.id));
+
+    const seen = new Set<number>();
+    const picks: AltPick[] = [];
+    for (const a of list) {
+      const id = typeof a.id === "number" ? a.id : Number(a.id);
+      if (!Number.isInteger(id) || !validIds.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      const reason = typeof a.reason === "string" ? a.reason.trim().slice(0, 120) : "";
+      picks.push({ id, reason: reason || "같은 분류의 대체 후보입니다." });
+      if (picks.length >= 3) break;
+    }
+    return picks;
+  } catch (err) {
+    logger.error({ err }, "대체 상품 추천 실패 (fail-open: 결정론적 폴백)");
+    return [];
+  }
+}
+
 /**
  * 결정론적으로 계산된 Burn Rate 수치를 받아 사람이 읽는 제안 문장만 LLM으로 표현.
  * Fail-open: AI 비활성/오류 시 템플릿 문장으로 폴백 (수치는 항상 결정론적).

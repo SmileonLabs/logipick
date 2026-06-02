@@ -498,6 +498,53 @@ export const GetProductResponse = zod.object({
 
 
 /**
+ * 기준 상품과 동일 분류의 활성 상품 중 대체 가능한 후보를 AI 유사도로 선별. AI 비활성/실패 시 가격 오름차순 결정론적 폴백.
+ * @summary 대체 상품 추천 (AI 유사도 매칭, 같은 분류 내)
+ */
+export const GetProductAlternativesParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetProductAlternativesResponse = zod.object({
+  "alternatives": zod.array(zod.object({
+  "product": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string().nullish(),
+  "categorySlug": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "price": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string(),
+  "images": zod.array(zod.string()).optional(),
+  "options": zod.array(zod.object({
+  "label": zod.string(),
+  "price": zod.number()
+})).optional(),
+  "specs": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "externalUrl": zod.string(),
+  "rating": zod.number(),
+  "reviewCount": zod.number(),
+  "discountRate": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isNew": zod.boolean()
+}),
+  "reason": zod.string().describe('AI(또는 폴백 템플릿) 추천 사유 한 문장'),
+  "cheaper": zod.boolean().describe('기준 상품보다 저렴한지 (logipickPrice 기준)'),
+  "priceDiff": zod.number().describe('기준가 − 대체가 (양수면 대체가 더 저렴)'),
+  "priceDiffRate": zod.number().describe('가격 차이 비율 (%) = priceDiff \/ 기준가 × 100')
+})),
+  "aiPowered": zod.boolean().describe('AI 매칭 결과 여부 (false면 결정론적 폴백)')
+})
+
+
+/**
  * @summary 진행 중인 이벤트/프로모션 배너 목록
  */
 export const ListEventsResponseItem = zod.object({

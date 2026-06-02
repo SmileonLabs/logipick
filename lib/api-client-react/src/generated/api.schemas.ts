@@ -499,6 +499,24 @@ export type ProductDetail = Product & {
   related: Product[];
 };
 
+export interface ProductAlternative {
+  product: Product;
+  /** AI(또는 폴백 템플릿) 추천 사유 한 문장 */
+  reason: string;
+  /** 기준 상품보다 저렴한지 (logipickPrice 기준) */
+  cheaper: boolean;
+  /** 기준가 − 대체가 (양수면 대체가 더 저렴) */
+  priceDiff: number;
+  /** 가격 차이 비율 (%) = priceDiff / 기준가 × 100 */
+  priceDiffRate: number;
+}
+
+export interface ProductAlternativesResponse {
+  alternatives: ProductAlternative[];
+  /** AI 매칭 결과 여부 (false면 결정론적 폴백) */
+  aiPowered: boolean;
+}
+
 export interface EventBanner {
   id: number;
   title: string;
