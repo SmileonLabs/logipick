@@ -1,7 +1,7 @@
 - [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a> (don't nest <a>); also: layout outer route must be a pathless catch-all <Route>, not path="/" or "/:rest*" (blank-page trap).
 - [Logipick admin catalog PATCH](logipick-admin-catalog.md) — /admin/catalog/* PATCH is full-replace (unsent fields → null/default); UI always sends full object.
-- [Order-integrated sourcing](order-integrated-sourcing.md) — operator records cheaper supplier on order_items; customer price/credit/status must NOT change; PENDING guard via atomic exists-UPDATE; AdminOrderItem vs clean OrderItem schema split.
-- [Logipick Naver sourcing](logipick-naver-sourcing.md) — Naver shop.json sort=sim not asc; server re-searches (don't trust client prices); spread=ceil(price×1.05)−lowest; creds missing→503; curl needs --data-urlencode for Korean.
+- [Order-integrated sourcing](order-integrated-sourcing.md) — operator records cheaper supplier on order_items; customer price/credit/status must NOT change; PENDING guard via atomic exists-UPDATE.
+- [Logipick Naver sourcing](logipick-naver-sourcing.md) — Naver shop.json sort=sim not asc; server re-searches (don't trust client prices); spread=ceil(price×1.05)−lowest; creds missing→503.
 - [Logipick budget burn-rate](logipick-budget-burnrate.md) — numbers deterministic (burnRate.ts), AI phrases suggestion only (fail-open); manual manager approval, company-scoped, current-month only.
 - [Logipick alt recommend](logipick-alt-recommend.md) — GET /products/:id/alternatives: AI similarity (fail-open []) + deterministic price-ascending fallback; same-category, read-only, decoupled from orders/credit.
 - [Credit atomicity](credit-atomicity.md) — all credit-mutating order paths use db.transaction + .for("update") row lock + relative SQL (±); throw {httpStatus,body} for rollback. Reuse for budget paths.

@@ -7,7 +7,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `pnpm --filter @workspace/api-server run dev` — API 서버 실행 (port 5000 → proxy: /api)
 - `pnpm --filter @workspace/logipick run dev` — 프론트엔드 개발 서버 (port 24255 → proxy: /)
 - `pnpm run typecheck` — 전체 타입 검사
-- `pnpm --filter @workspace/api-server run test` — API 통합 테스트 (vitest + supertest, DB 연동). `sourcing.test.ts`(주문 연동 소싱 불변식) + `orders.test.ts`(여신 차감·취소/검수 복원·동시성·CANCELLED terminal). DB 픽스처 공유라 직렬 실행(`fileParallelism:false`).
+- `pnpm --filter @workspace/api-server run test` — API 통합 테스트 (vitest + supertest, DB 연동). `sourcing.test.ts`(주문 연동 소싱 불변식) + `orders.test.ts`(여신 차감·취소/검수 복원·동시성·CANCELLED terminal) + `review.test.ts`(이상 지출 검수: 생성 시 FLAGGED 판정·FLAGGED 진행 가드·검수 대상/권한/교차회사 가드). `classifySpending`/`searchNaverShopping`은 모킹(env에 키 존재 → 실호출 방지). DB 픽스처 공유라 직렬 실행(`fileParallelism:false`).
 - `pnpm run build` — 전체 빌드
 - `pnpm --filter @workspace/api-spec run codegen` — OpenAPI → React Query 훅 + Zod 스키마 재생성
 - `pnpm --filter @workspace/db run push` — DB 스키마 변경 적용 (dev only)
