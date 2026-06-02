@@ -37,16 +37,21 @@ for(var g2=0;g2<ni.length;g2++){add(ni[g2].getAttribute('src')||ni[g2].getAttrib
 imgs=imgs.slice(0,30);
 var opts=[];
 function pnum(s){if(!s)return 0;var mm=String(s).match(/[0-9][0-9,]*\s*원/);if(!mm)return 0;var d=mm[0].replace(/[^0-9]/g,'');return d?parseInt(d,10):0}
+function tnorm(s){return String(s||'').replace(/\s+/g,' ').trim()}
 function clab(s){if(!s)return '';return String(s).replace(/\(?\s*[+]?\s*[0-9][0-9,]*\s*원\s*\)?/g,'').replace(/품절|재고\s*없음|일시품절|sold\s*out/gi,'').replace(/\s+/g,' ').trim()}
-function isPh(s){s=(s||'').trim();if(!s)return true;if(/^(옵션|상품|구매)/.test(s))return true;if(/선택(해\s*주세요|하세요)?$/.test(s))return true;return false}
+function isPh(s){s=tnorm(s);if(!s)return true;if(/^(옵션|상품|구매)/.test(s))return true;if(/선택(해\s*주세요|하세요)?$/.test(s))return true;return false}
+function vlabel(t){t=tnorm(t);var idx=t.search(/[0-9][0-9,]*\s*원/);var pre=idx>0?t.slice(0,idx):'';pre=pre.replace(/한\s*달간[\s\S]*?구매했어요/g,'').replace(/\d+개\s*사면[\s\S]*?절약/g,'').replace(/\([^)]*\)/g,'').replace(/로켓\S*|무료배송|품절|일시품절|재고\s*없음|sold\s*out|베스트|best/gi,'').replace(/\s+/g,' ').trim();if(pre&&pre.length<=60)return pre;var qm=t.match(/\d[\d,]*\s*(개|매|팩|세트|입|장|병|포|정|구|회|호|색|컬러|ml|리터|g|그램|kg)/i);return qm?qm[0].replace(/\s+/g,''):(pre?pre.slice(0,60):'')}
+function priceRow(el){var c=el;for(var d=0;d<6&&c;d++){c=c.parentElement;if(!c)break;var tx=tnorm(c.textContent);if(/[0-9][0-9,]*\s*원/.test(tx)&&tx.length<200)return c}return null}
 function addOpt(lab,p){lab=clab(lab);if(!lab||isPh(lab))return;if(lab.length>120)lab=lab.slice(0,120);if(!(p>0))return;for(var i=0;i<opts.length;i++){if(opts[i].label===lab)return}opts.push({label:lab,price:p})}
 try{
 var osel=document.querySelectorAll('.prod-option select,select.prod-option__select-box,select[class*="option" i],select[name*="option" i],select[id*="option" i]');
-for(var si=0;si<osel.length&&opts.length<50;si++){var oo=osel[si].options||[];for(var oi=0;oi<oo.length&&opts.length<50;oi++){var o=oo[oi];if(o.disabled)continue;var ov=(o.value==null?'':String(o.value));if(ov===''||ov==='0')continue;var ot=o.textContent||'';if(isPh(ot))continue;addOpt(ot,pnum(ot)||pr)}}
+for(var si=0;si<osel.length&&opts.length<50;si++){var oo=osel[si].options||[];for(var oi=0;oi<oo.length&&opts.length<50;oi++){var o=oo[oi];if(o.disabled)continue;var ov=(o.value==null?'':String(o.value));if(ov===''||ov==='0')continue;var ot=o.textContent||'';if(isPh(ot))continue;addOpt(vlabel(ot)||ot,pnum(ot)||pr)}}
+var rad=document.querySelectorAll('input[type="radio"]');
+for(var qi=0;qi<rad.length&&opts.length<50;qi++){var row=priceRow(rad[qi]);if(!row)continue;var full=tnorm(row.textContent);if(/품절|일시품절|sold\s*out/i.test(full))continue;var rprice=pnum(full);if(!rprice)continue;var rlab=vlabel(full);if(!rlab)continue;if(/배송|정기|결제|혜택|보험|기부|쿠폰|적립|카드|할부|포인트|멤버십|동의|선물포장|봉투/.test(rlab))continue;addOpt(rlab,rprice)}
 var ounit=document.querySelectorAll('li.prod-option__unit,li[class*="option__unit"]');
-for(var ui=0;ui<ounit.length&&opts.length<50;ui++){var ut=ounit[ui].textContent||'';addOpt(ut,pnum(ut)||pr)}
+for(var ui=0;ui<ounit.length&&opts.length<50;ui++){var ut=ounit[ui].textContent||'';if(isPh(ut))continue;addOpt(vlabel(ut)||ut,pnum(ut)||pr)}
 var orow=document.querySelectorAll('[class*="option" i] li,[role="option"],[class*="OptionItem"],[class*="optionItem"]');
-for(var ri=0;ri<orow.length&&opts.length<50;ri++){var el=orow[ri];if(el.querySelector&&el.querySelector('li'))continue;var rt2=el.textContent||'';var rp=pnum(rt2);if(!rp)continue;addOpt(rt2,rp)}
+for(var ri=0;ri<orow.length&&opts.length<50;ri++){var el=orow[ri];if(el.querySelector&&el.querySelector('li'))continue;var rt2=el.textContent||'';var rp=pnum(rt2);if(!rp)continue;addOpt(vlabel(rt2)||rt2,rp)}
 }catch(e){}
 opts=opts.slice(0,50);
 var im=imgs[0]||m('og:image')||'';

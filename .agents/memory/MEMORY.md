@@ -1,3 +1,4 @@
 - [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a> (don't nest <a>); also: layout outer route must be a pathless catch-all <Route>, not path="/" or "/:rest*" (blank-page trap).
 - [Logipick admin catalog PATCH](logipick-admin-catalog.md) — /admin/catalog/* PATCH is full-replace (unsent fields → null/default); UI always sends full object.
 - [Coupang/Naver import scraping](coupang-naver-import-scrape.md) — bookmarklet = thin loader of server parser + bundled CSP fallback; window.open avoids CSP; Coupang variant options have no inline price; server fetch = 403.
+- [Logipick bookmarklet options](logipick-bookmarklet-options.md) — Coupang 「수량」 is radio rows (not <select>); parser single-sourced in /tmp/bm_new.js → import-scraper.js + BookmarkletButton.tsx inline fallback (regen via gen_bookmarklet.cjs).
