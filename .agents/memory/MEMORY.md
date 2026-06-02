@@ -8,3 +8,4 @@
 - [AI 구매 사원 reorder](logipick-ai-agent-reorder.md) — autonomous reorder proposals: deterministic numbers (purchaseInsights.ts), AI phrases only; approve reuses createOrderAtomic (one credit source); manual approve, no auto-order.
 - [Coupang/Naver import scraping](coupang-naver-import-scrape.md) — bookmarklet = thin loader of server parser + bundled CSP fallback; window.open avoids CSP; Coupang variant options have no inline price; server fetch = 403.
 - [Logipick bookmarklet options](logipick-bookmarklet-options.md) — Coupang 「수량」 is radio rows (not <select>); parser single-sourced in /tmp/bm_new.js → import-scraper.js + BookmarkletButton.tsx inline fallback (regen via gen_bookmarklet.cjs).
+- [api-server test harness](api-server-test-harness.md) — vitest+supertest vs real dev DB; OPENAI/NAVER keys ARE set so mock AI/Naver; hand-signed HMAC cookie; companyId from DB user not cookie.
