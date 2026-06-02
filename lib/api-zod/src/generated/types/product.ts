@@ -22,6 +22,7 @@ export interface Product {
   price: number;
   logipickPrice: number;
   imageUrl: string;
+  images?: string[];
   source: ProductSource;
   externalUrl: string;
   rating: number;

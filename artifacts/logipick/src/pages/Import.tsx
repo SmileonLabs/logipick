@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import {
   useImportProductData,
   useExtractProductInfo,
@@ -24,11 +24,13 @@ import { formatWon } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 
 type Preview = {
+  id: number | null;
   productName: string;
   originalPrice: number;
   logipickPrice: number;
   source: ImportProductInputSource;
   imageUrl: string | null;
+  images: string[];
   url: string;
   brand: string | null;
   description: string | null;
@@ -87,11 +89,13 @@ export default function ImportPage() {
 
   function setPreviewFromExtracted(e: ExtractedProduct, url: string) {
     setPreview({
+      id: e.id ?? null,
       productName: e.productName,
       originalPrice: e.originalPrice,
       logipickPrice: e.logipickPrice,
       source: e.source as ImportProductInputSource,
       imageUrl: e.imageUrl ?? null,
+      images: e.images ?? [],
       url,
       brand: e.brand ?? null,
       description: e.description ?? null,
@@ -131,6 +135,9 @@ export default function ImportPage() {
       const originalPrice = typeof d.originalPrice === "number" ? d.originalPrice : Number(d.originalPrice);
       const source = d.source === "COUPANG" || d.source === "NAVER" ? d.source : null;
       const imageUrl = typeof d.imageUrl === "string" ? d.imageUrl : null;
+      const images = Array.isArray(d.images)
+        ? d.images.filter((u): u is string => typeof u === "string")
+        : [];
       const brand = typeof d.brand === "string" ? d.brand : null;
       const description = typeof d.description === "string" ? d.description : null;
       const rating =
@@ -147,7 +154,7 @@ export default function ImportPage() {
         return;
       }
       importData.mutate(
-        { data: { productName, originalPrice, imageUrl, source, url, brand, description, rating, reviewCount } },
+        { data: { productName, originalPrice, imageUrl, images, source, url, brand, description, rating, reviewCount } },
         {
           onSuccess: (data) => setPreviewFromExtracted(data, url),
           onError: () => setError("상품 가져오기에 실패했습니다. 다시 시도해주세요."),
@@ -177,6 +184,7 @@ export default function ImportPage() {
         source: preview.source,
         externalUrl: preview.url,
         optionInfo: optionInfo.trim() || null,
+        productId: preview.id,
       },
       quantity,
     );
@@ -256,6 +264,31 @@ export default function ImportPage() {
             {preview.description && (
               <div className="px-4 pb-3 -mt-1">
                 <p className="text-xs text-gray-500 leading-relaxed line-clamp-3">{preview.description}</p>
+              </div>
+            )}
+
+            {preview.images.length > 1 && (
+              <div className="px-4 pb-3 flex gap-2 overflow-x-auto">
+                {preview.images.slice(0, 6).map((src, i) => (
+                  <img
+                    key={i}
+                    src={src}
+                    alt={`${preview.productName} ${i + 1}`}
+                    className="w-14 h-14 rounded-lg object-cover shrink-0 bg-gray-100 border border-gray-100"
+                  />
+                ))}
+              </div>
+            )}
+
+            {preview.id != null && (
+              <div className="px-4 pb-3">
+                <Link
+                  href={`/product/${preview.id}`}
+                  data-testid="link-import-detail"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#03C75A] hover:underline"
+                >
+                  상품 상세 페이지 보기 →
+                </Link>
               </div>
             )}
 
@@ -353,7 +386,7 @@ function BookmarkletCard() {
   useEffect(() => {
     const base = import.meta.env.BASE_URL; // ends with "/"
     const importUrl = `${window.location.origin}${base}import`;
-    const code = `(function(){function m(p){var e=document.querySelector('meta[property="'+p+'"],meta[name="'+p+'"]');return e?e.content:null}function B(b){if(!b)return null;if(typeof b==='string')return b;if(b.name)return b.name;return null}function T(s){try{var e=document.querySelector(s);return e?e.textContent.trim():null}catch(e){return null}}function L(){var s=document.querySelectorAll('script[type="application/ld+json"]');for(var i=0;i<s.length;i++){try{var d=JSON.parse(s[i].textContent);var a=Array.isArray(d)?d:[d];if(d&&d['@graph'])a=a.concat(d['@graph']);for(var j=0;j<a.length;j++){var c=a[j];if(!c)continue;var t=c['@type'];var p=t==='Product'||(Array.isArray(t)&&t.indexOf('Product')>=0);if(!p)continue;var pr=null,im=null;if(c.offers){var o=Array.isArray(c.offers)?c.offers[0]:c.offers;if(o)pr=o.price}if(c.image)im=Array.isArray(c.image)?c.image[0]:c.image;var rt=null,rc=null;if(c.aggregateRating){rt=c.aggregateRating.ratingValue;rc=c.aggregateRating.reviewCount||c.aggregateRating.ratingCount}return{name:c.name,price:pr,image:im,brand:B(c.brand),desc:c.description||null,rating:rt,reviewCount:rc}}}catch(e){}}return null}var h=location.hostname;var src=/(^|\\.)coupang\\.com$/.test(h)?'COUPANG':(/(^|\\.)naver\\.com$/.test(h)?'NAVER':null);if(!src){alert('쿠팡 또는 네이버 상품 페이지에서 실행해주세요');return}var l=L()||{};var n=l.name||m('og:title')||document.title;var pr=l.price||m('product:price:amount')||m('og:price:amount');var im=l.image||m('og:image')||'';pr=pr?parseInt(String(pr).replace(/[^0-9]/g,''),10):0;if(!n||!pr){alert('상품 정보를 찾지 못했습니다');return}var br=l.brand||m('product:brand')||null;var ds=l.desc||m('og:description')||m('description')||null;var rt=l.rating!=null?parseFloat(l.rating):null;var rc=l.reviewCount!=null?parseInt(String(l.reviewCount).replace(/[^0-9]/g,''),10):null;try{if(src==='COUPANG'){if(rt==null||isNaN(rt)){var rs=document.querySelector('.rating-star-num,.rds-rating__star-fill');if(rs&&rs.style&&rs.style.width){var w=parseFloat(rs.style.width);if(!isNaN(w))rt=Math.round(w/2)/10}}if(rc==null||isNaN(rc)){var rcn=T('.count')||T('.prod-buy-header__sub-title');if(rcn){var cd=rcn.replace(/[^0-9]/g,'');if(cd)rc=parseInt(cd,10)}}if(!br)br=T('.prod-brand-name')||T('a.prod-brand-name')}}catch(e){}var pl={productName:n,originalPrice:pr,imageUrl:im,source:src,url:location.href,brand:br,description:ds,rating:(rt!=null&&!isNaN(rt))?rt:null,reviewCount:(rc!=null&&!isNaN(rc))?rc:null};var dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));window.open('${importUrl}#data='+encodeURIComponent(dt),'_blank')})();`;
+    const code = "(function(){\nfunction m(p){var e=document.querySelector('meta[property=\"'+p+'\"],meta[name=\"'+p+'\"]');return e?e.content:null}\nfunction B(b){if(!b)return null;if(typeof b==='string')return b;if(b.name)return b.name;return null}\nfunction T(s){try{var e=document.querySelector(s);return e?e.textContent.trim():null}catch(e){return null}}\nfunction A(u){try{return new URL(u,location.href).href}catch(e){return null}}\nfunction L(){var s=document.querySelectorAll('script[type=\"application/ld+json\"]');for(var i=0;i<s.length;i++){try{var d=JSON.parse(s[i].textContent);var a=Array.isArray(d)?d:[d];if(d&&d['@graph'])a=a.concat(d['@graph']);for(var j=0;j<a.length;j++){var c=a[j];if(!c)continue;var t=c['@type'];var p=t==='Product'||(Array.isArray(t)&&t.indexOf('Product')>=0);if(!p)continue;var pr=null;if(c.offers){var o=Array.isArray(c.offers)?c.offers[0]:c.offers;if(o)pr=o.price}var ims=[];if(c.image){if(Array.isArray(c.image)){for(var k=0;k<c.image.length;k++)ims.push(c.image[k])}else ims.push(c.image)}var rt=null,rc=null;if(c.aggregateRating){rt=c.aggregateRating.ratingValue;rc=c.aggregateRating.reviewCount||c.aggregateRating.ratingCount}return{name:c.name,price:pr,images:ims,brand:B(c.brand),desc:c.description||null,rating:rt,reviewCount:rc}}}catch(e){}}return null}\nvar h=location.hostname;\nvar src=/(^|\\.)coupang\\.com$/.test(h)?'COUPANG':(/(^|\\.)naver\\.com$/.test(h)?'NAVER':null);\nif(!src){alert('쿠팡 또는 네이버 상품 페이지에서 실행해주세요');return}\nvar l=L()||{};\nvar n=l.name||m('og:title')||document.title;\nvar pr=l.price||m('product:price:amount')||m('og:price:amount');\npr=pr?parseInt(String(pr).replace(/[^0-9]/g,''),10):0;\nif(!n||!pr){alert('상품 정보를 찾지 못했습니다');return}\nvar br=l.brand||m('product:brand')||null;\nvar ds=l.desc||m('og:description')||m('description')||null;\nvar rt=l.rating!=null?parseFloat(l.rating):null;\nvar rc=l.reviewCount!=null?parseInt(String(l.reviewCount).replace(/[^0-9]/g,''),10):null;\nvar imgs=[];\nfunction add(u){if(!u)return;u=A(u);if(u&&u.indexOf('http')===0&&imgs.indexOf(u)<0)imgs.push(u)}\nif(l.images)for(var x=0;x<l.images.length;x++)add(l.images[x]);\nadd(m('og:image'));\ntry{\nif(src==='COUPANG'){\nif(rt==null||isNaN(rt)){var rs=document.querySelector('.rating-star-num,.rds-rating__star-fill');if(rs&&rs.style&&rs.style.width){var w=parseFloat(rs.style.width);if(!isNaN(w))rt=Math.round(w/2)/10}}\nif(rc==null||isNaN(rc)){var rcn=T('.count')||T('.prod-buy-header__sub-title');if(rcn){var cd=rcn.replace(/[^0-9]/g,'');if(cd)rc=parseInt(cd,10)}}\nif(!br)br=T('.prod-brand-name')||T('a.prod-brand-name');\nvar gi=document.querySelectorAll('.prod-image__items img,.prod-image__detail img,.product-detail-content-inside img,.product-detail-content img,.vendor-item img,div[class*=\"subType-IMAGE\"] img');\nfor(var g=0;g<gi.length;g++){add(gi[g].getAttribute('src')||gi[g].getAttribute('data-src')||gi[g].getAttribute('data-original'))}\n}else{\nvar ni=document.querySelectorAll('.se-main-container img,.detail_area img,div[class*=\"detailContent\"] img,div[class*=\"se_component\"] img');\nfor(var g2=0;g2<ni.length;g2++){add(ni[g2].getAttribute('src')||ni[g2].getAttribute('data-src')||ni[g2].getAttribute('data-lazy-src'))}\n}\n}catch(e){}\nimgs=imgs.slice(0,30);\nvar im=imgs[0]||m('og:image')||'';\nvar pl={productName:n,originalPrice:pr,imageUrl:im,images:imgs,source:src,url:location.href,brand:br,description:ds,rating:(rt!=null&&!isNaN(rt))?rt:null,reviewCount:(rc!=null&&!isNaN(rc))?rc:null};\nvar dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));\nwindow.open('__IMPORT_URL__#data='+encodeURIComponent(dt),'_blank')\n})();\n".replace("__IMPORT_URL__", importUrl);
     const href = "javascript:" + encodeURIComponent(code);
     if (linkRef.current) {
       // Set via DOM to bypass React's javascript: href sanitization.

@@ -41,23 +41,25 @@ async function upsertImportedProduct(input: {
   name: string;
   originalPrice: number;
   imageUrl: string;
+  images: string[];
   source: ProductSource;
   externalUrl: string;
   brand: string | null;
   description: string | null;
   rating: number;
   reviewCount: number;
-}): Promise<void> {
+}): Promise<number> {
   const categoryId = await getImportedCategoryId();
   // externalUrl 유니크 제약 기반 원자적 upsert: 신규는 활성 상품으로 추가,
   // 기존은 스크랩 필드만 갱신하고 관리자가 바꾼 categoryId/isActive 등은 건드리지 않음.
-  await db
+  const rows = await db
     .insert(productsTable)
     .values({
       name: input.name,
       categoryId,
       price: input.originalPrice.toString(),
       imageUrl: input.imageUrl,
+      images: input.images,
       source: input.source,
       externalUrl: input.externalUrl,
       brand: input.brand,
@@ -73,6 +75,7 @@ async function upsertImportedProduct(input: {
         name: input.name,
         price: input.originalPrice.toString(),
         imageUrl: input.imageUrl,
+        images: input.images,
         source: input.source,
         brand: input.brand,
         description: input.description,
@@ -80,7 +83,9 @@ async function upsertImportedProduct(input: {
         reviewCount: input.reviewCount,
         updatedAt: new Date(),
       },
-    });
+    })
+    .returning({ id: productsTable.id });
+  return rows[0].id;
 }
 
 // 스크랩 값 정규화: 길이 제한 + 범위 클램프 (외부 입력 방어).
@@ -101,6 +106,20 @@ function clampCount(raw: number | null | undefined): number {
   return Math.min(99_999_999, Math.round(raw));
 }
 
+// 이미지 URL 목록 정규화: http(s)만, 중복 제거, 길이/개수 제한 (외부 입력 방어).
+function cleanImages(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const u = item.trim();
+    if (!/^https?:\/\//.test(u) || u.length > 2000) continue;
+    if (!out.includes(u)) out.push(u);
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+
 router.post("/products/extract", requireAuth, async (req, res) => {
   const parsed = ExtractProductInfoBody.safeParse(req.body);
   if (!parsed.success) {
@@ -115,11 +134,13 @@ router.post("/products/extract", requireAuth, async (req, res) => {
     const logipickPrice = calculateLogipickPrice(product.originalPrice);
 
     res.json({
+      id: null,
       productName: product.productName,
       originalPrice: product.originalPrice,
       logipickPrice,
       source: product.source,
       imageUrl: product.imageUrl,
+      images: product.images,
       optionInfo: optionInfo || null,
       brand: product.brand,
       description: product.description,
@@ -145,7 +166,7 @@ router.post("/products/import", requireAuth, async (req, res) => {
     return;
   }
 
-  const { productName, originalPrice, imageUrl, source, url, optionInfo, brand, description, rating, reviewCount } =
+  const { productName, originalPrice, imageUrl, images, source, url, optionInfo, brand, description, rating, reviewCount } =
     parsed.data;
 
   const detected = detectSource(url);
@@ -158,17 +179,23 @@ router.post("/products/import", requireAuth, async (req, res) => {
     return;
   }
 
-  const normalizedImageUrl = imageUrl ?? "";
+  const cleanImageList = cleanImages(images);
+  const validPrimary =
+    typeof imageUrl === "string" && /^https?:\/\//.test(imageUrl.trim()) && imageUrl.trim().length <= 2000
+      ? imageUrl.trim()
+      : null;
+  const normalizedImageUrl = validPrimary ?? cleanImageList[0] ?? "";
   const cleanBrand = cleanText(brand, 120);
   const cleanDescription = cleanText(description, 2000);
   const cleanRating = clampRating(rating);
   const cleanReviewCount = clampCount(reviewCount);
 
   // 가져온 상품을 카탈로그에 적재(즉시 노출, externalUrl 기준 dedup). 관리자가 이후 조정 가능.
-  await upsertImportedProduct({
+  const productId = await upsertImportedProduct({
     name: productName,
     originalPrice,
     imageUrl: normalizedImageUrl,
+    images: cleanImageList,
     source: detected,
     externalUrl: url,
     brand: cleanBrand,
@@ -180,11 +207,13 @@ router.post("/products/import", requireAuth, async (req, res) => {
   const logipickPrice = calculateLogipickPrice(originalPrice);
 
   res.json({
+    id: productId,
     productName,
     originalPrice,
     logipickPrice,
     source: detected,
     imageUrl: normalizedImageUrl,
+    images: cleanImageList,
     optionInfo: optionInfo ?? null,
     brand: cleanBrand,
     description: cleanDescription,

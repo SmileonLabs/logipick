@@ -1,4 +1,5 @@
 import { pgTable, serial, text, integer, numeric, boolean, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -22,6 +23,7 @@ export const productsTable = pgTable("products", {
   brand: text("brand"),
   price: numeric("price", { precision: 15, scale: 2 }).notNull(),
   imageUrl: text("image_url").notNull(),
+  images: text("images").array().notNull().default(sql`'{}'::text[]`),
   source: text("source").$type<ProductSource>().notNull(),
   externalUrl: text("external_url").notNull().unique(),
   rating: numeric("rating", { precision: 2, scale: 1 }).notNull().default("0"),

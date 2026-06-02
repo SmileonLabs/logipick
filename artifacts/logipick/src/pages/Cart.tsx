@@ -77,7 +77,13 @@ export default function CartPage() {
           {items.map((item) => (
             <div key={item.key} data-testid={`cart-item-${item.key}`} className="bg-white rounded-2xl shadow-sm overflow-hidden">
               <div className="flex gap-3 p-4">
-                <img src={assetUrl(item.imageUrl)} alt={item.name} className="w-20 h-20 rounded-xl object-cover shrink-0 bg-gray-100" />
+                {item.productId != null ? (
+                  <Link href={`/product/${item.productId}`} className="shrink-0" data-testid={`link-cart-image-${item.key}`}>
+                    <img src={assetUrl(item.imageUrl)} alt={item.name} className="w-20 h-20 rounded-xl object-cover bg-gray-100" />
+                  </Link>
+                ) : (
+                  <img src={assetUrl(item.imageUrl)} alt={item.name} className="w-20 h-20 rounded-xl object-cover shrink-0 bg-gray-100" />
+                )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
@@ -93,7 +99,13 @@ export default function CartPage() {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <p className="text-sm font-medium text-gray-900 line-clamp-2 mt-1">{item.name}</p>
+                  {item.productId != null ? (
+                    <Link href={`/product/${item.productId}`} data-testid={`link-cart-name-${item.key}`}>
+                      <p className="text-sm font-medium text-gray-900 line-clamp-2 mt-1 hover:text-[#03C75A] transition-colors">{item.name}</p>
+                    </Link>
+                  ) : (
+                    <p className="text-sm font-medium text-gray-900 line-clamp-2 mt-1">{item.name}</p>
+                  )}
                   {item.brand && <p className="text-xs text-gray-400 mt-0.5">{item.brand}</p>}
                 </div>
               </div>

@@ -24,6 +24,7 @@ export type ImportedProduct = {
   source: Product["source"];
   externalUrl: string;
   optionInfo?: string | null;
+  productId?: number | null;
 };
 
 type CartContextValue = {
@@ -157,7 +158,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         () => ({
           key,
           kind: "imported",
-          productId: null,
+          productId: product.productId ?? null,
           name: product.name,
           brand: null,
           price: product.price,

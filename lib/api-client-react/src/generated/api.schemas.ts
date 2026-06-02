@@ -272,6 +272,7 @@ export interface ImportProductInput {
   originalPrice: number;
   /** @nullable */
   imageUrl?: string | null;
+  images?: string[];
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;
@@ -294,11 +295,14 @@ export const ExtractedProductSource = {
 } as const;
 
 export interface ExtractedProduct {
+  /** @nullable */
+  id?: number | null;
   productName: string;
   originalPrice: number;
   logipickPrice: number;
   source: ExtractedProductSource;
   imageUrl: string;
+  images?: string[];
   /** @nullable */
   optionInfo?: string | null;
   /** @nullable */
@@ -343,6 +347,7 @@ export interface Product {
   price: number;
   logipickPrice: number;
   imageUrl: string;
+  images?: string[];
   source: ProductSource;
   externalUrl: string;
   rating: number;

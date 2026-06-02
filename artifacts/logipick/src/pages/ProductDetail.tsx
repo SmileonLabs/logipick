@@ -1,5 +1,5 @@
 import { useParams, useLocation, Link } from "wouter";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useGetProduct,
   getGetProductQueryKey,
@@ -17,10 +17,24 @@ export default function ProductDetailPage() {
   const { addItem } = useCart();
   const { toast } = useToast();
   const [qty, setQty] = useState(1);
+  const [activeImg, setActiveImg] = useState(0);
 
   const { data: product, isLoading, isError } = useGetProduct(id, {
     query: { queryKey: getGetProductQueryKey(id), enabled: Number.isInteger(id) },
   });
+
+  // 메인 이미지 + 추가 이미지 합쳐 중복 제거 (갤러리/상세 이미지 소스).
+  const gallery = useMemo(() => {
+    if (!product) return [];
+    const all = [product.imageUrl, ...(product.images ?? [])].filter(
+      (u): u is string => typeof u === "string" && u.length > 0,
+    );
+    return Array.from(new Set(all));
+  }, [product]);
+
+  useEffect(() => {
+    setActiveImg(0);
+  }, [id]);
 
   if (isLoading) {
     return <div className="flex justify-center py-24"><Loader2 className="w-7 h-7 animate-spin text-gray-300" /></div>;
@@ -55,11 +69,32 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="md:flex md:gap-8 px-4 sm:px-6 pt-3">
-          {/* Image */}
+          {/* Image gallery */}
           <div className="md:w-1/2">
             <div className="aspect-square rounded-2xl overflow-hidden bg-white border border-gray-100">
-              <img src={assetUrl(product.imageUrl)} alt={product.name} className="w-full h-full object-cover" />
+              <img
+                src={assetUrl(gallery[activeImg] ?? product.imageUrl)}
+                alt={product.name}
+                className="w-full h-full object-cover"
+                data-testid="img-product-main"
+              />
             </div>
+            {gallery.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {gallery.map((src, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveImg(i)}
+                    data-testid={`button-thumb-${i}`}
+                    className={`w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-colors ${
+                      i === activeImg ? "border-[#03C75A]" : "border-gray-100 hover:border-gray-200"
+                    }`}
+                  >
+                    <img src={assetUrl(src)} alt={`${product.name} ${i + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Info */}
@@ -126,6 +161,24 @@ export default function ProductDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* 상세정보 (stacked detail images) */}
+        {gallery.length > 1 && (
+          <div className="px-4 sm:px-6 pt-8" data-testid="section-detail-images">
+            <h2 className="text-lg font-bold text-gray-900 mb-3">상세정보</h2>
+            <div className="bg-white rounded-2xl overflow-hidden border border-gray-100">
+              {gallery.map((src, i) => (
+                <img
+                  key={i}
+                  src={assetUrl(src)}
+                  alt={`${product.name} 상세 ${i + 1}`}
+                  loading="lazy"
+                  className="w-full block"
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Related */}
         {product.related.length > 0 && (

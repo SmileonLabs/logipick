@@ -1068,6 +1068,10 @@ components:
           minimum: 1
         imageUrl:
           type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
         source:
           type: string
           enum: [COUPANG, NAVER]
@@ -1088,6 +1092,8 @@ components:
       type: object
       required: [productName, originalPrice, logipickPrice, source, imageUrl]
       properties:
+        id:
+          type: ["integer", "null"]
         productName:
           type: string
         originalPrice:
@@ -1099,6 +1105,10 @@ components:
           enum: [COUPANG, NAVER]
         imageUrl:
           type: string
+        images:
+          type: array
+          items:
+            type: string
         optionInfo:
           type: ["string", "null"]
         brand:
@@ -1149,6 +1159,10 @@ components:
           type: number
         imageUrl:
           type: string
+        images:
+          type: array
+          items:
+            type: string
         source:
           type: string
           enum: [COUPANG, NAVER]

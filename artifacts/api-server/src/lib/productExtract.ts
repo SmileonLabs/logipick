@@ -4,6 +4,7 @@ export interface ExtractedProduct {
   productName: string;
   originalPrice: number;
   imageUrl: string | null;
+  images: string[];
   source: ProductSource;
   brand: string | null;
   description: string | null;
@@ -151,6 +152,7 @@ interface JsonLdProduct {
 interface JsonLdResult {
   name: string | null;
   image: string | null;
+  images: string[];
   price: number | null;
   brand: string | null;
   description: string | null;
@@ -183,6 +185,7 @@ function findProductInJsonLd(html: string): JsonLdResult {
   const result: JsonLdResult = {
     name: null,
     image: null,
+    images: [],
     price: null,
     brand: null,
     description: null,
@@ -214,8 +217,12 @@ function findProductInJsonLd(html: string): JsonLdResult {
       if (!isProduct) continue;
       const p = c as JsonLdProduct;
       if (p.name && !result.name) result.name = decodeEntities(String(p.name));
-      if (p.image && !result.image) {
-        result.image = Array.isArray(p.image) ? String(p.image[0]) : String(p.image);
+      if (p.image) {
+        const imgs = Array.isArray(p.image) ? p.image.map(String) : [String(p.image)];
+        if (!result.image && imgs[0]) result.image = imgs[0];
+        for (const u of imgs) {
+          if (u && !result.images.includes(u)) result.images.push(u);
+        }
       }
       if (!result.price) {
         const offers = Array.isArray(p.offers) ? p.offers[0] : p.offers;
@@ -262,10 +269,18 @@ export async function extractProduct(url: string): Promise<ExtractedProduct> {
 
   const description = ld.description ?? getMeta(html, "og:description") ?? getMeta(html, "description");
 
+  const images: string[] = [];
+  for (const u of [...ld.images, imageUrl]) {
+    if (typeof u === "string" && /^https?:\/\//.test(u) && !images.includes(u)) {
+      images.push(u);
+    }
+  }
+
   return {
     productName,
     originalPrice,
     imageUrl: imageUrl ?? null,
+    images: images.slice(0, 30),
     source,
     brand: ld.brand,
     description: description ?? null,

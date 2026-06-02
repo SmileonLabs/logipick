@@ -8,11 +8,14 @@
 import type { ExtractedProductSource } from './extractedProductSource';
 
 export interface ExtractedProduct {
+  /** @nullable */
+  id?: number | null;
   productName: string;
   originalPrice: number;
   logipickPrice: number;
   source: ExtractedProductSource;
   imageUrl: string;
+  images?: string[];
   /** @nullable */
   optionInfo?: string | null;
   /** @nullable */

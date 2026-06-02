@@ -14,6 +14,7 @@ export interface ImportProductInput {
   originalPrice: number;
   /** @nullable */
   imageUrl?: string | null;
+  images?: string[];
   source: ImportProductInputSource;
   url: string;
   optionInfo?: string;
