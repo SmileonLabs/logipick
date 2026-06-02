@@ -42,13 +42,29 @@ export default function NewOrderPage() {
   const { toast } = useToast();
 
   function handleExtract() {
-    if (!url.trim()) { setExtractError("URL을 입력하세요"); return; }
+    const trimmed = url.trim();
+    if (!trimmed) { setExtractError("URL을 입력하세요"); return; }
+    let host = "";
+    try {
+      host = new URL(trimmed).hostname;
+    } catch {
+      setExtractError("올바른 URL 형식이 아닙니다");
+      return;
+    }
+    if (!/(^|\.)(coupang\.com|naver\.com)$/.test(host)) {
+      setExtractError("쿠팡 또는 네이버 상품 URL만 지원합니다");
+      return;
+    }
+    if (items.some((it) => it.url === trimmed)) {
+      setExtractError("이미 추가된 상품입니다");
+      return;
+    }
     setExtractError("");
     extractProduct.mutate(
-      { data: { url: url.trim(), quantity, optionInfo: optionInfo || undefined } },
+      { data: { url: trimmed, quantity, optionInfo: optionInfo || undefined } },
       {
         onSuccess: (data) => {
-          setItems((prev) => [...prev, { ...data, url: url.trim(), quantity, optionInfo: data.optionInfo ?? null }]);
+          setItems((prev) => [...prev, { ...data, url: trimmed, quantity, optionInfo: data.optionInfo ?? null }]);
           setUrl(""); setOptionInfo(""); setQuantity(1);
         },
         onError: () => setExtractError("상품 정보를 가져올 수 없습니다. URL을 확인하세요."),

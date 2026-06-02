@@ -47,7 +47,7 @@ export default function LoginPage() {
       <div className="hidden lg:flex w-1/2 bg-primary flex-col justify-between p-12">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-md bg-primary-foreground/10 flex items-center justify-center">
-            <Package className="w-5 h-5 text-primary-foreground" />
+            <span className="text-primary-foreground text-xs font-bold">LP</span>
           </div>
           <span className="text-primary-foreground font-bold text-lg tracking-tight">Logipick</span>
         </div>
@@ -102,6 +102,7 @@ export default function LoginPage() {
                       <Input
                         data-testid="input-email"
                         type="email"
+                        autoComplete="username"
                         placeholder="admin@company.kr"
                         {...field}
                       />
@@ -120,6 +121,7 @@ export default function LoginPage() {
                       <Input
                         data-testid="input-password"
                         type="password"
+                        autoComplete="current-password"
                         placeholder="비밀번호 입력"
                         {...field}
                       />
@@ -142,8 +144,8 @@ export default function LoginPage() {
 
           <div className="mt-6 p-3 rounded-md bg-muted border border-border">
             <p className="text-xs font-medium text-muted-foreground mb-1">테스트 계정</p>
-            <p className="text-xs text-foreground">이메일: admin@technosolution.kr</p>
-            <p className="text-xs text-foreground">비밀번호: admin1234</p>
+            <p className="text-xs text-foreground">이메일: su@technosolution.kr</p>
+            <p className="text-xs text-foreground">비밀번호: pass1234</p>
           </div>
         </div>
       </div>

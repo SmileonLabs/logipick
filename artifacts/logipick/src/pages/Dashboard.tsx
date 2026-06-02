@@ -45,8 +45,8 @@ export default function DashboardPage() {
     query: { queryKey: getGetRecentOrdersQueryKey() },
   });
 
-  const creditUsedPct = summary
-    ? Math.round((summary.usedCredit / summary.creditLimit) * 100)
+  const creditUsedPct = summary && summary.creditLimit > 0
+    ? Math.min(100, Math.round((summary.usedCredit / summary.creditLimit) * 100))
     : 0;
 
   return (
@@ -97,13 +97,15 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl shadow-sm p-4">
           <div className="grid grid-cols-3 gap-2">
             {QUICK_MENUS.map(({ href, label, icon: Icon, color }) => (
-              <Link key={href} href={href}>
-                <a className="flex flex-col items-center gap-2 py-3 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors">
-                  <div className={`w-12 h-12 rounded-2xl ${color} flex items-center justify-center`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-medium text-gray-700 text-center">{label}</span>
-                </a>
+              <Link
+                key={href}
+                href={href}
+                className="flex flex-col items-center gap-2 py-3 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors"
+              >
+                <div className={`w-12 h-12 rounded-2xl ${color} flex items-center justify-center`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-medium text-gray-700 text-center">{label}</span>
               </Link>
             ))}
           </div>
@@ -128,10 +130,8 @@ export default function DashboardPage() {
                 {formatWon(summary?.currentMonthAmount ?? 0)}
               </p>
             </div>
-            <Link href="/settlement">
-              <a className="text-xs text-primary font-medium flex items-center gap-0.5">
-                정산 보기 <ChevronRight className="w-3.5 h-3.5" />
-              </a>
+            <Link href="/settlement" className="text-xs text-primary font-medium flex items-center gap-0.5">
+              정산 보기 <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}
@@ -140,10 +140,8 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
             <p className="text-sm font-semibold text-gray-800">최근 주문</p>
-            <Link href="/orders">
-              <a className="text-xs text-primary font-medium flex items-center gap-0.5">
-                전체 보기 <ChevronRight className="w-3.5 h-3.5" />
-              </a>
+            <Link href="/orders" className="text-xs text-primary font-medium flex items-center gap-0.5">
+              전체 보기 <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -166,28 +164,28 @@ export default function DashboardPage() {
               </div>
             ) : (
               recentOrders?.map((order) => (
-                <Link href={`/orders/${order.id}`} key={order.id}>
-                  <a
-                    data-testid={`row-order-${order.id}`}
-                    className="flex items-center px-4 py-3 gap-3 hover:bg-gray-50 active:bg-gray-100 transition-colors"
-                  >
-                    {/* Icon placeholder */}
-                    <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                      <Package className="w-5 h-5 text-gray-400" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 font-mono truncate">{order.orderNumber}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">
-                        {new Date(order.createdAt).toLocaleDateString("ko-KR")}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-bold text-gray-900">{formatWon(order.logipickAmount)}</p>
-                      <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full mt-0.5 ${STATUS_COLOR[order.status]}`}>
-                        {STATUS_LABEL[order.status]}
-                      </span>
-                    </div>
-                  </a>
+                <Link
+                  href={`/orders/${order.id}`}
+                  key={order.id}
+                  data-testid={`row-order-${order.id}`}
+                  className="flex items-center px-4 py-3 gap-3 hover:bg-gray-50 active:bg-gray-100 transition-colors"
+                >
+                  {/* Icon placeholder */}
+                  <div className="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                    <Package className="w-5 h-5 text-gray-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 font-mono truncate">{order.orderNumber}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {new Date(order.createdAt).toLocaleDateString("ko-KR")}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-bold text-gray-900">{formatWon(order.logipickAmount)}</p>
+                    <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full mt-0.5 ${STATUS_COLOR[order.status]}`}>
+                      {STATUS_LABEL[order.status]}
+                    </span>
+                  </div>
                 </Link>
               ))
             )}

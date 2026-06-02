@@ -85,37 +85,37 @@ export default function OrdersPage() {
             const label = STATUSES.find((s) => s.value === order.status)?.label ?? order.status;
 
             return (
-              <Link href={`/orders/${order.id}`} key={order.id}>
-                <a
-                  data-testid={`row-order-${order.id}`}
-                  className="block bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md active:scale-[0.99] transition-all"
-                >
-                  {/* Status bar */}
-                  <div className={`px-4 py-2 flex items-center justify-between ${sc.bg}`}>
-                    <div className="flex items-center gap-1.5">
-                      <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
-                      <span className={`text-xs font-semibold ${sc.text}`}>{label}</span>
-                    </div>
-                    <span className="text-xs text-gray-400">
-                      {new Date(order.createdAt).toLocaleDateString("ko-KR")}
-                    </span>
+              <Link
+                href={`/orders/${order.id}`}
+                key={order.id}
+                data-testid={`row-order-${order.id}`}
+                className="block bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md active:scale-[0.99] transition-all"
+              >
+                {/* Status bar */}
+                <div className={`px-4 py-2 flex items-center justify-between ${sc.bg}`}>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${sc.dot}`} />
+                    <span className={`text-xs font-semibold ${sc.text}`}>{label}</span>
                   </div>
+                  <span className="text-xs text-gray-400">
+                    {new Date(order.createdAt).toLocaleDateString("ko-KR")}
+                  </span>
+                </div>
 
-                  {/* Content */}
-                  <div className="px-4 py-3 flex items-center gap-3">
-                    <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                      <Package className="w-6 h-6 text-gray-300" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-gray-400 font-mono mb-0.5">{order.orderNumber}</p>
-                      <p className="text-sm text-gray-700">
-                        상품 구매 대행 · {order.user?.name ?? "-"}
-                      </p>
-                      <p className="text-base font-bold text-gray-900 mt-1">{formatWon(order.logipickAmount)}</p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                {/* Content */}
+                <div className="px-4 py-3 flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                    <Package className="w-6 h-6 text-gray-300" />
                   </div>
-                </a>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-gray-400 font-mono mb-0.5">{order.orderNumber}</p>
+                    <p className="text-sm text-gray-700">
+                      상품 구매 대행 · {order.user?.name ?? "-"}
+                    </p>
+                    <p className="text-base font-bold text-gray-900 mt-1">{formatWon(order.logipickAmount)}</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+                </div>
               </Link>
             );
           })

@@ -4,8 +4,8 @@ import {
   getListAdminCompaniesQueryKey,
   type ListAdminOrdersStatus,
 } from "@workspace/api-client-react";
-import { Link, useSearch } from "wouter";
-import { useMemo, useState } from "react";
+import { Link, useSearch, useLocation } from "wouter";
+import { useState } from "react";
 import { Loader2, ChevronRight, Package } from "lucide-react";
 
 const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {
@@ -36,9 +36,17 @@ function formatDate(iso: string) {
 
 export default function AdminOrders() {
   const search = useSearch();
-  const initialStatus = useMemo(() => new URLSearchParams(search).get("status") ?? "", [search]);
-  const [status, setStatus] = useState(initialStatus);
+  const [, navigate] = useLocation();
+  const status = new URLSearchParams(search).get("status") ?? "";
   const [companyId, setCompanyId] = useState<string>("");
+
+  function setStatus(v: string) {
+    const sp = new URLSearchParams(search);
+    if (v) sp.set("status", v);
+    else sp.delete("status");
+    const qs = sp.toString();
+    navigate(`/admin/orders${qs ? `?${qs}` : ""}`);
+  }
 
   const { data: companies } = useListAdminCompanies({ query: { queryKey: getListAdminCompaniesQueryKey() } });
   const { data: orders, isLoading } = useListAdminOrders({
@@ -97,29 +105,29 @@ export default function AdminOrders() {
           orders.map((o) => {
             const meta = STATUS_META[o.status];
             return (
-              <Link key={o.id} href={`/admin/orders/${o.id}`}>
-                <a
-                  data-testid={`order-${o.id}`}
-                  className="block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden active:scale-[0.99] transition-transform"
-                >
-                  <div className="flex items-center gap-2 px-4 pt-3">
-                    <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                    <span className={`text-xs font-semibold ${meta.text}`}>{meta.label}</span>
-                    <span className="text-xs text-gray-400 ml-auto">{formatDate(o.createdAt)}</span>
+              <Link
+                key={o.id}
+                href={`/admin/orders/${o.id}`}
+                data-testid={`order-${o.id}`}
+                className="block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden active:scale-[0.99] transition-transform"
+              >
+                <div className="flex items-center gap-2 px-4 pt-3">
+                  <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                  <span className={`text-xs font-semibold ${meta.text}`}>{meta.label}</span>
+                  <span className="text-xs text-gray-400 ml-auto">{formatDate(o.createdAt)}</span>
+                </div>
+                <div className="px-4 py-3 flex items-center justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm truncate">{o.company?.name ?? "-"}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {o.orderNumber} · {o.user?.name ?? "-"}
+                    </p>
                   </div>
-                  <div className="px-4 py-3 flex items-center justify-between">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 text-sm truncate">{o.company?.name ?? "-"}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">
-                        {o.orderNumber} · {o.user?.name ?? "-"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 ml-3">
-                      <span className="font-bold text-gray-900 text-sm">{formatKRW(o.logipickAmount)}</span>
-                      <ChevronRight className="w-4 h-4 text-gray-300" />
-                    </div>
+                  <div className="flex items-center gap-1 shrink-0 ml-3">
+                    <span className="font-bold text-gray-900 text-sm">{formatKRW(o.logipickAmount)}</span>
+                    <ChevronRight className="w-4 h-4 text-gray-300" />
                   </div>
-                </a>
+                </div>
               </Link>
             );
           })

@@ -44,39 +44,38 @@ export default function AdminDashboard() {
 
       <div className="px-4 md:px-8 py-6 max-w-4xl">
         {stats.pendingCount > 0 && (
-          <Link href="/admin/orders?status=PENDING">
-            <a
-              data-testid="link-pending-action"
-              className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-4 py-4 mb-5 active:scale-[0.99] transition-transform"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-amber-600" />
-                </div>
-                <div>
-                  <p className="font-semibold text-amber-900 text-sm">처리가 필요한 주문 {stats.pendingCount}건</p>
-                  <p className="text-amber-700 text-xs">승인 대기 중인 주문을 확인하세요</p>
-                </div>
+          <Link
+            href="/admin/orders?status=PENDING"
+            data-testid="link-pending-action"
+            className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-4 py-4 mb-5 active:scale-[0.99] transition-transform"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+                <Clock className="w-5 h-5 text-amber-600" />
               </div>
-              <ChevronRight className="w-5 h-5 text-amber-500" />
-            </a>
+              <div>
+                <p className="font-semibold text-amber-900 text-sm">처리가 필요한 주문 {stats.pendingCount}건</p>
+                <p className="text-amber-700 text-xs">승인 대기 중인 주문을 확인하세요</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-amber-500" />
           </Link>
         )}
 
         <h2 className="text-sm font-semibold text-gray-500 mb-3">상태별 주문</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {statusCards.map(({ key, label, count, icon: Icon, color, bg }) => (
-            <Link key={key} href={`/admin/orders?status=${key.toUpperCase()}`}>
-              <a
-                data-testid={`stat-${key}`}
-                className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4 active:scale-[0.98] transition-transform block"
-              >
-                <div className={`w-9 h-9 rounded-full ${bg} flex items-center justify-center mb-2`}>
-                  <Icon className={`w-4.5 h-4.5 ${color}`} />
-                </div>
-                <p className="text-2xl font-bold text-gray-900">{count}</p>
-                <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-              </a>
+            <Link
+              key={key}
+              href={`/admin/orders?status=${key.toUpperCase()}`}
+              data-testid={`stat-${key}`}
+              className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4 active:scale-[0.98] transition-transform block"
+            >
+              <div className={`w-9 h-9 rounded-full ${bg} flex items-center justify-center mb-2`}>
+                <Icon className={`w-4.5 h-4.5 ${color}`} />
+              </div>
+              <p className="text-2xl font-bold text-gray-900">{count}</p>
+              <p className="text-xs text-gray-500 mt-0.5">{label}</p>
             </Link>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import { useGetAdminOrder, useUpdateAdminOrderStatus, getGetAdminOrderQueryKey, getGetAdminStatsQueryKey } from "@workspace/api-client-react";
+import { useGetAdminOrder, useUpdateAdminOrderStatus, getGetAdminOrderQueryKey, getGetAdminStatsQueryKey, getListAdminOrdersQueryKey } from "@workspace/api-client-react";
 import { useRoute, Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -37,14 +37,15 @@ export default function AdminOrderDetail() {
   });
   const updateStatus = useUpdateAdminOrderStatus();
 
-  function changeStatus(next: string) {
+  function changeStatus(next: string, confirmMsg: string) {
+    if (!window.confirm(confirmMsg)) return;
     updateStatus.mutate(
       { id, data: { status: next as any } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetAdminOrderQueryKey(id) });
           queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: ["/admin/orders"], exact: false });
+          queryClient.invalidateQueries({ queryKey: getListAdminOrdersQueryKey(), exact: false });
           toast({ title: "상태가 변경되었습니다", description: `→ ${STATUS_LABEL[next]}` });
         },
         onError: () => toast({ title: "상태 변경 실패", variant: "destructive" }),
@@ -68,10 +69,8 @@ export default function AdminOrderDetail() {
   return (
     <div className="min-h-full bg-gray-50 pb-8">
       <div className="bg-white px-4 md:px-8 py-3 border-b border-gray-100 sticky top-0 z-10 flex items-center gap-3">
-        <Link href="/admin/orders">
-          <a data-testid="link-back" className="p-1.5 -ml-1.5 rounded-md text-gray-500 hover:bg-gray-100">
-            <ArrowLeft className="w-5 h-5" />
-          </a>
+        <Link href="/admin/orders" data-testid="link-back" className="p-1.5 -ml-1.5 rounded-md text-gray-500 hover:bg-gray-100">
+          <ArrowLeft className="w-5 h-5" />
         </Link>
         <div className="min-w-0">
           <p className="font-bold text-gray-900 text-sm truncate">{order.orderNumber}</p>
@@ -116,7 +115,7 @@ export default function AdminOrderDetail() {
             {action && (
               <button
                 data-testid="button-advance"
-                onClick={() => changeStatus(action.next)}
+                onClick={() => changeStatus(action.next, `${action.label} 하시겠습니까?`)}
                 disabled={updateStatus.isPending}
                 className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm active:scale-[0.99] transition-transform disabled:opacity-60"
               >
@@ -125,7 +124,7 @@ export default function AdminOrderDetail() {
             )}
             <button
               data-testid="button-cancel"
-              onClick={() => changeStatus("CANCELLED")}
+              onClick={() => changeStatus("CANCELLED", "주문을 취소하시겠습니까? 여신 한도가 복원됩니다.")}
               disabled={updateStatus.isPending}
               className="w-full py-3 rounded-xl border border-rose-200 text-rose-600 font-medium text-sm active:scale-[0.99] transition-transform disabled:opacity-60"
             >

@@ -6,7 +6,7 @@ import {
   getGetMeQueryKey,
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronLeft, ChevronRight, FileText, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, TrendingUp, Printer } from "lucide-react";
 
 function formatWon(n: number) {
   return `${n.toLocaleString("ko-KR")}원`;
@@ -56,7 +56,16 @@ export default function SettlementPage() {
     <div className="bg-gray-50 min-h-full">
       {/* Header */}
       <div className="bg-white border-b border-gray-100 px-4 sm:px-6 py-4">
-        <h1 className="text-lg font-bold text-gray-900 mb-4">정산 내역</h1>
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-lg font-bold text-gray-900">정산 내역</h1>
+          <button
+            data-testid="button-export-statement"
+            onClick={() => window.print()}
+            className="flex items-center gap-1.5 text-xs font-medium text-primary px-3 py-1.5 rounded-lg border border-primary/20 hover:bg-primary/5 transition-colors print:hidden"
+          >
+            <Printer className="w-3.5 h-3.5" /> 내보내기
+          </button>
+        </div>
 
         {/* Month navigation */}
         <div className="flex items-center justify-between">

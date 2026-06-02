@@ -64,10 +64,8 @@ export default function OrderDetailPage() {
     <div className="bg-gray-50 min-h-full">
       {/* Top nav */}
       <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3">
-        <Link href="/orders">
-          <a className="p-1 -ml-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
-            <ArrowLeft className="w-5 h-5" />
-          </a>
+        <Link href="/orders" className="p-1 -ml-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
+          <ArrowLeft className="w-5 h-5" />
         </Link>
         <h1 className="font-bold text-gray-900">주문 상세</h1>
       </div>
@@ -79,8 +77,11 @@ export default function OrderDetailPage() {
           <Skeleton className="h-48 w-full rounded-2xl" />
         </div>
       ) : !order ? (
-        <div className="text-center py-20">
-          <p className="text-gray-400 text-sm">주문을 찾을 수 없습니다</p>
+        <div className="text-center py-20 px-4">
+          <p className="text-gray-400 text-sm mb-4">주문을 찾을 수 없습니다</p>
+          <Link href="/orders" className="inline-flex items-center gap-1.5 text-sm text-primary font-medium">
+            <ArrowLeft className="w-4 h-4" /> 주문 목록으로
+          </Link>
         </div>
       ) : (
         <div className="px-4 sm:px-6 py-4 max-w-2xl mx-auto space-y-3">

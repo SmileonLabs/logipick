@@ -1,3 +1,1 @@
-- [Logipick auth shape](logipick-auth-shape.md) — /auth/me returns UserWithCompany directly; /auth/login returns AuthResponse { user }. useGetMe queryKey must be explicit.
-- [Logipick workflow restart](logipick-workflow-restart.md) — logipick web workflow needs workflow_timeout: 90 to restart reliably.
-- [Auth guard retry loop](auth-guard-retry-loop.md) — auth gate observing /auth/me can infinite-refetch on 401; fix with retryOnMount:false on QueryClient.
+- [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a>; put props on <Link>, never nest <a>; grep whole repo when fixing.

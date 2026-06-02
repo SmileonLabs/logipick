@@ -131,19 +131,18 @@ function AdminNavItem({ href, label, Icon, onClick }: { href: string; label: str
   const exactActive = useLocation()[0] === href;
   const active = href === "/admin" ? exactActive : isActive;
   return (
-    <Link href={href}>
-      <a
-        data-testid={`nav-${label}`}
-        onClick={onClick}
-        className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
-          active
-            ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
-            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-        }`}
-      >
-        <Icon className="w-4 h-4 shrink-0" />
-        {label}
-      </a>
+    <Link
+      href={href}
+      data-testid={`nav-${label}`}
+      onClick={onClick}
+      className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors ${
+        active
+          ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
+          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      }`}
+    >
+      <Icon className="w-4 h-4 shrink-0" />
+      {label}
     </Link>
   );
 }
@@ -153,16 +152,15 @@ function AdminTabItem({ href, label, Icon }: { href: string; label: string; Icon
   const exactActive = useLocation()[0] === href;
   const active = href === "/admin" ? exactActive : isActive;
   return (
-    <Link href={href}>
-      <a
-        data-testid={`tab-${label}`}
-        className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
-          active ? "text-primary" : "text-muted-foreground"
-        }`}
-      >
-        <Icon className="w-5 h-5" />
-        <span className="text-[10px] font-medium">{label}</span>
-      </a>
+    <Link
+      href={href}
+      data-testid={`tab-${label}`}
+      className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
+        active ? "text-primary" : "text-muted-foreground"
+      }`}
+    >
+      <Icon className="w-5 h-5" />
+      <span className="text-[10px] font-medium">{label}</span>
     </Link>
   );
 }
