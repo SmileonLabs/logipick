@@ -1,0 +1,541 @@
+import React from "react";
+import { Link } from "wouter";
+import { motion } from "framer-motion";
+import { 
+  ArrowRight, 
+  CheckCircle2, 
+  XCircle, 
+  ShoppingCart, 
+  CreditCard, 
+  FileText, 
+  Laptop, 
+  Smartphone, 
+  Share2, 
+  TrendingDown, 
+  Building2, 
+  ShieldCheck, 
+  Wallet,
+  MousePointerClick
+} from "lucide-react";
+import BookmarkletButton from "@/components/BookmarkletButton";
+
+const fadeIn = {
+  hidden: { opacity: 0, y: 30 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" as const } },
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.2,
+    },
+  },
+};
+
+export default function LandingPage() {
+  return (
+    <div className="min-h-screen bg-[#0F172A] text-slate-300 font-sans selection:bg-[#03C75A]/30 overflow-x-hidden">
+      {/* Background Glow */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#03C75A] rounded-full blur-[150px] opacity-[0.15]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#03C75A] rounded-full blur-[150px] opacity-[0.1]" />
+      </div>
+
+      {/* Navbar */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#0F172A]/80 backdrop-blur-md border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded bg-gradient-to-br from-[#03C75A] to-emerald-400 flex items-center justify-center">
+              <ShoppingCart className="w-5 h-5 text-slate-900" />
+            </div>
+            <span className="text-xl font-bold text-white tracking-tight">로지픽</span>
+          </div>
+          <nav>
+            <Link href="/login" className="px-6 py-2.5 rounded-full bg-[#03C75A]/10 text-[#03C75A] hover:bg-[#03C75A]/20 transition-colors font-medium border border-[#03C75A]/30">
+              로그인 / 시작하기
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className="relative z-10 pt-20">
+        {/* 1. Hero Section */}
+        <section className="relative min-h-[90vh] flex items-center justify-center pt-20 pb-32 px-6">
+          <div className="max-w-5xl mx-auto text-center">
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={staggerContainer}
+              className="space-y-8"
+            >
+              <motion.div variants={fadeIn} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/50 border border-slate-700 text-sm font-medium text-slate-300">
+                <span className="flex h-2 w-2 rounded-full bg-[#03C75A] animate-pulse"></span>
+                B2B 구매 및 후불 정산 플랫폼
+              </motion.div>
+              
+              <motion.h1 variants={fadeIn} className="text-5xl md:text-7xl font-extrabold text-white leading-tight tracking-tight">
+                쿠팡·네이버 쇼핑 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">그대로</span>,<br />
+                결제는 한 달 뒤 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">후불 정산으로!</span>
+              </motion.h1>
+              
+              <motion.p variants={fadeIn} className="text-xl md:text-2xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
+                기업 구매팀 및 경영지원팀을 위한 혁신적 B2B 핀테크 플랫폼. <br className="hidden md:block"/>
+                법인카드 선결제와 영수증 처리의 늪에서 벗어나세요.
+              </motion.p>
+              
+              <motion.div variants={fadeIn} className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Link href="/login" className="group px-8 py-4 rounded-full bg-[#03C75A] text-slate-900 font-bold text-lg hover:bg-emerald-400 transition-all hover:shadow-[0_0_30px_rgba(3,199,90,0.4)] flex items-center gap-2">
+                  지금 바로 시작하기
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                </Link>
+                <div className="px-8 py-4 rounded-full bg-slate-800 text-white font-medium text-lg border border-slate-700 flex items-center gap-2">
+                  월 통합 세금계산서 1건
+                </div>
+              </motion.div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 2. Problem Section */}
+        <section className="py-24 bg-slate-900/50 border-y border-slate-800">
+          <div className="max-w-7xl mx-auto px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={fadeIn}
+              className="text-center mb-16"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">기존 기업 소모품 구매의 3대 페인 포인트</h2>
+              <p className="text-lg text-slate-400">왜 우리는 더 비싸게, 더 불편하게 구매해야 했을까요?</p>
+            </motion.div>
+
+            <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+              <motion.div 
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="bg-slate-800/40 border border-slate-700 rounded-2xl p-8 hover:border-slate-600 transition-colors"
+              >
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-3 bg-red-500/10 rounded-lg">
+                    <Building2 className="w-6 h-6 text-red-400" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">기존 MRO 폐쇄몰</h3>
+                </div>
+                <ul className="space-y-4">
+                  <li className="flex gap-3 text-slate-300">
+                    <XCircle className="w-6 h-6 text-red-400 shrink-0" />
+                    <span>한정된 품목 공급으로 원하는 상품 찾기 어려움</span>
+                  </li>
+                  <li className="flex gap-3 text-slate-300">
+                    <XCircle className="w-6 h-6 text-red-400 shrink-0" />
+                    <span>폐쇄몰 특유의 <strong>고가 정책</strong>으로 불필요한 비용 지출 지속</span>
+                  </li>
+                </ul>
+              </motion.div>
+
+              <motion.div 
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="bg-slate-800/40 border border-slate-700 rounded-2xl p-8 hover:border-slate-600 transition-colors"
+              >
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-3 bg-red-500/10 rounded-lg">
+                    <ShoppingCart className="w-6 h-6 text-red-400" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">일반 쇼핑몰 직접 구매</h3>
+                </div>
+                <ul className="space-y-4">
+                  <li className="flex gap-3 text-slate-300">
+                    <XCircle className="w-6 h-6 text-red-400 shrink-0" />
+                    <span>매번 법인카드로 선결제해야 하는 번거로움</span>
+                  </li>
+                  <li className="flex gap-3 text-slate-300">
+                    <XCircle className="w-6 h-6 text-red-400 shrink-0" />
+                    <span>수십 장의 카드 영수증 수집, 증빙 누락 및 지출결의 리스크</span>
+                  </li>
+                </ul>
+              </motion.div>
+            </div>
+            
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mt-16 max-w-4xl mx-auto text-center"
+            >
+              <div className="inline-block relative">
+                <div className="absolute inset-0 bg-[#03C75A]/20 blur-xl rounded-full"></div>
+                <blockquote className="relative text-xl md:text-2xl font-medium text-white italic px-8 py-4 border-l-4 border-[#03C75A] bg-slate-800/30 rounded-r-xl">
+                  "쿠팡·네이버가 훨씬 저렴하고 다양하지만, <span className="text-[#03C75A]">증빙의 한계</span> 때문에 쓰지 못했던 현실"
+                </blockquote>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 3. Solution Comparison */}
+        <section className="py-24 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-6 relative z-10">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={fadeIn}
+              className="text-center mb-16"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">로지픽 도입 후의 변화</h2>
+              <p className="text-lg text-slate-400">모든 구매 프로세스가 단순하고 명확해집니다.</p>
+            </motion.div>
+
+            <div className="max-w-5xl mx-auto overflow-hidden rounded-2xl border border-slate-700 bg-slate-900/80 shadow-2xl backdrop-blur-sm">
+              <div className="grid grid-cols-3 bg-slate-800/50 p-6 border-b border-slate-700">
+                <div className="font-semibold text-slate-400">구분</div>
+                <div className="font-semibold text-slate-400">기존 방식 (직접 구매/폐쇄몰)</div>
+                <div className="font-bold text-[#03C75A] text-lg">로지픽(Logipick)</div>
+              </div>
+              
+              <div className="divide-y divide-slate-800">
+                <div className="grid grid-cols-3 p-6 items-center hover:bg-slate-800/30 transition-colors">
+                  <div className="font-medium text-white flex items-center gap-2">
+                    <ShoppingCart className="w-5 h-5 text-slate-400" /> 상품 다양성
+                  </div>
+                  <div className="text-slate-400">폐쇄몰의 한정된 품목 공급</div>
+                  <div className="text-white font-medium flex items-start gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                    <span>쿠팡·네이버 쇼핑 수억 개 상품 <strong>제한 없이 소싱</strong></span>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-3 p-6 items-center hover:bg-slate-800/30 transition-colors">
+                  <div className="font-medium text-white flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-slate-400" /> 결제 방식
+                  </div>
+                  <div className="text-slate-400">법인카드 선결제 또는 개인 청구</div>
+                  <div className="text-white font-medium flex items-start gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                    <span>개별 결제 제로화, 부여된 여신 한도 내 <strong>후불 구매</strong></span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 p-6 items-center hover:bg-slate-800/30 transition-colors">
+                  <div className="font-medium text-white flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-slate-400" /> 회계/증빙
+                  </div>
+                  <div className="text-slate-400">수십 장의 영수증 수집, 지출 결의</div>
+                  <div className="text-white font-medium flex items-start gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                    <span>월말 <strong>단 1건의 통합 세금계산서</strong>로 정산 끝</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 p-6 items-center hover:bg-slate-800/30 transition-colors">
+                  <div className="font-medium text-white flex items-center gap-2">
+                    <TrendingDown className="w-5 h-5 text-slate-400" /> 구매 단가
+                  </div>
+                  <div className="text-slate-400">폐쇄몰 전용 고가 정책</div>
+                  <div className="text-white font-medium flex items-start gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                    <span>쿠팡 와우 회원가, 네이버 <strong>최저가 경쟁력 유지</strong></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. How it Works (PC & Mobile UX) */}
+        <section className="py-24 bg-slate-900/50 border-y border-slate-800">
+          <div className="max-w-7xl mx-auto px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={fadeIn}
+              className="text-center mb-16"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">놀랍도록 쉬운 로지픽 장바구니 담기</h2>
+              <p className="text-lg text-slate-400">PC와 모바일, 언제 어디서든 클릭 한 번으로 끝.</p>
+            </motion.div>
+
+            <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
+              {/* PC Flow */}
+              <motion.div 
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="bg-slate-800/30 rounded-3xl p-8 lg:p-12 border border-slate-700 relative overflow-hidden group"
+              >
+                <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                  <Laptop className="w-32 h-32 text-[#03C75A]" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-3 mb-8">
+                    <div className="p-3 bg-[#03C75A]/20 rounded-xl">
+                      <Laptop className="w-8 h-8 text-[#03C75A]" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-white">PC 환경 (북마클릿)</h3>
+                  </div>
+
+                  <div className="bg-slate-900/80 p-6 rounded-2xl border border-slate-700 mb-8">
+                    <p className="text-sm font-medium text-slate-400 mb-4 text-center">아래 버튼을 브라우저 북마크바로 드래그해서 설치하세요</p>
+                    <div className="flex justify-center">
+                      <BookmarkletButton className="bg-[#03C75A] text-slate-900 font-bold px-8 py-3 rounded-full shadow-[0_0_20px_rgba(3,199,90,0.3)] hover:shadow-[0_0_30px_rgba(3,199,90,0.5)] cursor-grab active:cursor-grabbing border-2 border-emerald-300/50 flex items-center gap-2 transition-all">
+                        <MousePointerClick className="w-5 h-5" />
+                        로지픽에 담기
+                      </BookmarkletButton>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6 relative before:absolute before:inset-0 before:ml-[1.125rem] before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent">
+                    <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-slate-900 bg-slate-800 text-slate-400 group-hover:text-[#03C75A] group-hover:border-[#03C75A]/30 transition-colors shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow">
+                        1
+                      </div>
+                      <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl bg-slate-800/50 border border-slate-700 group-hover:border-slate-600 transition-colors">
+                        <p className="font-semibold text-white">쿠팡/네이버 상품 탐색</p>
+                      </div>
+                    </div>
+                    
+                    <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-slate-900 bg-[#03C75A] text-slate-900 font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-[0_0_15px_rgba(3,199,90,0.5)]">
+                        2
+                      </div>
+                      <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl bg-[#03C75A]/10 border border-[#03C75A]/30">
+                        <p className="font-semibold text-white">북마크 '로지픽에 담기' 클릭</p>
+                      </div>
+                    </div>
+
+                    <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-slate-900 bg-slate-800 text-slate-400 group-hover:text-[#03C75A] group-hover:border-[#03C75A]/30 transition-colors shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow">
+                        3
+                      </div>
+                      <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl bg-slate-800/50 border border-slate-700 group-hover:border-slate-600 transition-colors">
+                        <p className="font-semibold text-white">장바구니 자동 담기 완료</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Mobile Flow */}
+              <motion.div 
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.2 }}
+                className="bg-slate-800/30 rounded-3xl p-8 lg:p-12 border border-slate-700 relative overflow-hidden group"
+              >
+                <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                  <Smartphone className="w-32 h-32 text-[#03C75A]" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-3 mb-8">
+                    <div className="p-3 bg-[#03C75A]/20 rounded-xl">
+                      <Smartphone className="w-8 h-8 text-[#03C75A]" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-white">모바일 환경 (PWA 공유)</h3>
+                  </div>
+
+                  <div className="bg-[#03C75A]/5 border border-[#03C75A]/20 p-6 rounded-2xl mb-8 flex items-start gap-4">
+                    <Share2 className="w-6 h-6 text-[#03C75A] shrink-0 mt-1" />
+                    <div>
+                      <p className="text-white font-medium mb-1">링크 복사·붙여넣기 필요 없음</p>
+                      <p className="text-sm text-slate-400">앱에서 상품을 보다가 '공유하기' 버튼을 눌러 바로 로지픽으로 보내세요.</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6 relative before:absolute before:inset-0 before:ml-[1.125rem] before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent">
+                    <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-slate-900 bg-slate-800 text-slate-400 group-hover:text-[#03C75A] group-hover:border-[#03C75A]/30 transition-colors shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow">
+                        1
+                      </div>
+                      <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl bg-slate-800/50 border border-slate-700 group-hover:border-slate-600 transition-colors">
+                        <p className="font-semibold text-white">앱에서 상품 공유 버튼 탭</p>
+                      </div>
+                    </div>
+                    
+                    <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-slate-900 bg-[#03C75A] text-slate-900 font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-[0_0_15px_rgba(3,199,90,0.5)]">
+                        2
+                      </div>
+                      <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl bg-[#03C75A]/10 border border-[#03C75A]/30">
+                        <p className="font-semibold text-white">공유 대상에서 '로지픽' 선택</p>
+                      </div>
+                    </div>
+
+                    <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-slate-900 bg-slate-800 text-slate-400 group-hover:text-[#03C75A] group-hover:border-[#03C75A]/30 transition-colors shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow">
+                        3
+                      </div>
+                      <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] p-4 rounded-xl bg-slate-800/50 border border-slate-700 group-hover:border-slate-600 transition-colors">
+                        <p className="font-semibold text-white">모바일 장바구니에 바로 담김</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Dashboard Value Prop */}
+        <section className="py-24">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 md:p-16 relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#03C75A] to-transparent opacity-50"></div>
+              
+              <div className="grid md:grid-cols-2 gap-12 items-center">
+                <motion.div
+                  initial={{ opacity: 0, x: -30 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                >
+                  <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">구매팀을 위한 완벽한 통제력</h2>
+                  <p className="text-lg text-slate-400 mb-8 leading-relaxed">
+                    실시간 한도 관리부터 부서별 예산 배정, 원클릭 세금계산서 발행까지.
+                    투명하고 효율적인 구매 관리가 가능해집니다.
+                  </p>
+                  
+                  <ul className="space-y-5">
+                    <li className="flex items-start gap-4">
+                      <div className="p-2 bg-[#03C75A]/10 rounded-lg mt-1">
+                        <Wallet className="w-5 h-5 text-[#03C75A]" />
+                      </div>
+                      <div>
+                        <h4 className="text-white font-bold text-lg">실시간 잔여 여신 한도</h4>
+                        <p className="text-slate-400">이번 달 쓸 수 있는 한도를 한눈에 파악</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-4">
+                      <div className="p-2 bg-[#03C75A]/10 rounded-lg mt-1">
+                        <Building2 className="w-5 h-5 text-[#03C75A]" />
+                      </div>
+                      <div>
+                        <h4 className="text-white font-bold text-lg">부서/팀별 한도 설정</h4>
+                        <p className="text-slate-400">조직 구조에 맞춘 유연한 예산 통제</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-4">
+                      <div className="p-2 bg-[#03C75A]/10 rounded-lg mt-1">
+                        <ShieldCheck className="w-5 h-5 text-[#03C75A]" />
+                      </div>
+                      <div>
+                        <h4 className="text-white font-bold text-lg">원클릭 세금계산서</h4>
+                        <p className="text-slate-400">수십 건의 구매도 월말 1건으로 통합 정산</p>
+                      </div>
+                    </li>
+                  </ul>
+                </motion.div>
+                
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  className="relative"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#03C75A]/20 to-transparent blur-3xl rounded-full"></div>
+                  <div className="relative bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl overflow-hidden flex flex-col">
+                    <div className="h-12 border-b border-slate-800 bg-slate-900/50 flex items-center px-4 gap-2">
+                      <div className="w-3 h-3 rounded-full bg-slate-700"></div>
+                      <div className="w-3 h-3 rounded-full bg-slate-700"></div>
+                      <div className="w-3 h-3 rounded-full bg-slate-700"></div>
+                    </div>
+                    <div className="p-6">
+                      <div className="flex justify-between items-end mb-8">
+                        <div>
+                          <p className="text-slate-400 text-sm font-medium mb-1">11월 잔여 한도</p>
+                          <h3 className="text-3xl font-bold text-white">₩ 15,400,000</h3>
+                        </div>
+                        <div className="px-3 py-1 bg-[#03C75A]/20 text-[#03C75A] rounded-full text-sm font-bold">
+                          정상 상태
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-4">
+                        <div className="bg-slate-800 p-4 rounded-xl">
+                          <div className="flex justify-between mb-2">
+                            <span className="text-white font-medium">영업팀</span>
+                            <span className="text-slate-400">₩ 2,100,000 사용</span>
+                          </div>
+                          <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+                            <div className="h-full bg-[#03C75A] w-[45%] rounded-full"></div>
+                          </div>
+                        </div>
+                        
+                        <div className="bg-slate-800 p-4 rounded-xl">
+                          <div className="flex justify-between mb-2">
+                            <span className="text-white font-medium">마케팅팀</span>
+                            <span className="text-slate-400">₩ 4,500,000 사용</span>
+                          </div>
+                          <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-400 w-[70%] rounded-full"></div>
+                          </div>
+                        </div>
+                        
+                        <div className="mt-6 flex justify-between items-center border-t border-slate-700 pt-6">
+                          <div className="text-slate-400">
+                            세금계산서 1건 발행 대기
+                          </div>
+                          <button className="px-4 py-2 bg-white text-slate-900 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors">
+                            발행하기
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. CTA Section */}
+        <section className="py-32 relative">
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#03C75A]/5"></div>
+          <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-6">
+                지금 바로 시작하세요
+              </h2>
+              <p className="text-xl text-slate-400 mb-10 max-w-2xl mx-auto">
+                더 이상 법인카드 영수증과 폐쇄몰의 비싼 가격에 스트레스 받지 마세요.
+                로지픽이 기업 소모품 구매의 새로운 표준을 제시합니다.
+              </p>
+              
+              <Link href="/login" className="inline-flex items-center justify-center px-10 py-5 rounded-full bg-[#03C75A] text-slate-900 font-bold text-xl hover:bg-emerald-400 transition-all hover:scale-105 shadow-[0_0_40px_rgba(3,199,90,0.3)]">
+                로지픽 무료로 시작하기
+              </Link>
+            </motion.div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-slate-900 border-t border-slate-800 py-12 relative z-10">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded bg-gradient-to-br from-[#03C75A] to-emerald-400 flex items-center justify-center">
+              <ShoppingCart className="w-3 h-3 text-slate-900" />
+            </div>
+            <span className="text-lg font-bold text-white">로지픽 (Logipick)</span>
+          </div>
+          
+          <div className="text-slate-500 text-sm">
+            © 2026 Logipick. 기업 구매팀 및 경영지원팀을 위한 혁신적 MRO BNPL 플랫폼.
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

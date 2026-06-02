@@ -18,6 +18,7 @@ import CategoryPage from "./pages/Category";
 import ProductDetailPage from "./pages/ProductDetail";
 import CartPage from "./pages/Cart";
 import ImportPage from "./pages/Import";
+import LandingPage from "./pages/Landing";
 import DashboardPage from "./pages/Dashboard";
 import NewOrderPage from "./pages/NewOrder";
 import OrdersPage from "./pages/Orders";
@@ -130,9 +131,14 @@ function App() {
       <TooltipProvider>
         <CartProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <AuthGuard>
-              <Router />
-            </AuthGuard>
+            <Switch>
+              <Route path="/landing" component={LandingPage} />
+              <Route>
+                <AuthGuard>
+                  <Router />
+                </AuthGuard>
+              </Route>
+            </Switch>
           </WouterRouter>
         </CartProvider>
         <Toaster />

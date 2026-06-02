@@ -31,7 +31,9 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `artifacts/api-server/src/routes/` — Express 라우트 (auth, dashboard, orders, products, catalog, admin)
 - `artifacts/api-server/src/lib/` — session, margin, orderNumber 유틸리티
 - `artifacts/logipick/public/catalog/` — 시드 상품 이미지 (`{slug}_1..6.jpg`)
-- `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지 (스토어프론트 Home/Category/ProductDetail/Cart + Import + Admin*)
+- `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지 (스토어프론트 Home/Category/ProductDetail/Cart + Import + Admin* + 공개 마케팅 `Landing.tsx`)
+- `artifacts/logipick/src/pages/Landing.tsx` — 공개 마케팅 랜딩 페이지 (`/landing`, AuthGuard 밖). deep-blue/mint 핀테크 컨셉, framer-motion 스크롤 리빌. 북마크릿 PC 설치(`BookmarkletButton`) + 모바일 PWA 공유 사용법 설명 + `/login` CTA. 백엔드 호출 없음(순수 프레젠테이션).
+- `artifacts/logipick/src/components/BookmarkletButton.tsx` — 북마크릿 `javascript:` 코드 **단일 소스** + 드래그 설치 버튼(`className`/`children` 스타일 가능). href는 mount 시 `setAttribute`로 주입(React sanitize 우회). Import 페이지와 랜딩 페이지가 공유.
 - `artifacts/logipick/src/pages/Import.tsx` — 상품 가져오기 수신 페이지 (북마크릿 `#data=` / 공유·붙여넣기 `?url`/`?text` 처리 + 미리보기 + 북마크릿 설치 카드)
 - `artifacts/logipick/public/manifest.webmanifest`, `public/sw.js`, `public/icon-{192,512}.png` — PWA (설치 + Web Share Target)
 - `artifacts/logipick/src/context/CartContext.tsx` — 장바구니 클라이언트 상태 (localStorage, key 기반 식별)
@@ -89,7 +91,9 @@ _명시적으로 요청된 선호사항은 아직 없음._
 - 쿠키 서명 방식이라 `SESSION_SECRET` 변경/세션 포맷 변경 시 기존 로그인 쿠키 전부 무효화 → 재로그인 필요. `SESSION_SECRET` 미설정 시 api-server 시작 실패(throw).
 - DB 비밀번호는 bcrypt 해시. 테스트 계정: `su@technosolution.kr`/`pass1234`(EMPLOYEE), `ops@logipick.kr`/`logipick1234`(SUPER_ADMIN). 새 계정 시드 시 평문 금지 → `hashPassword` 사용.
 - TanStack Query 기본값에 `retryOnMount: false` 필수 — AuthGuard가 `/auth/me`(401 시 error) 관찰 + 자식이 같은 쿼리 재관찰 → 기본 `retryOnMount:true`면 무한 재요청 루프(로그인 페이지 진입 불가). `App.tsx` `queryClient` 참고.
-- 북마크릿 설치 링크의 `href="javascript:..."`는 React가 sanitize로 제거함 → ref/`setAttribute`로 직접 설정해야 동작 (Import.tsx BookmarkletCard).
+- 북마크릿 설치 링크의 `href="javascript:..."`는 React가 sanitize로 제거함 → ref/`setAttribute`로 직접 설정해야 동작 (`components/BookmarkletButton.tsx`에 캡슐화됨. Import/Landing 페이지가 공유).
+- **북마크릿 `javascript:` 코드 단일 소스 = `components/BookmarkletButton.tsx`의 `getBookmarkletHref()`** (예전엔 Import.tsx에 인라인). `/tmp/gen_bookmarklet.cjs`로 재생성 시 인라인 fallback 삽입 대상을 이 파일로 잡을 것. `import-scraper.js`와 본문 동기화 유지.
+- **framer-motion 타입 함정**: variants/transition 객체를 변수로 빼면 `ease: "easeOut"`가 `string`으로 추론돼 `tsc` 실패(`Type 'string' is not assignable to type 'Easing'`). `ease: "easeOut" as const` 또는 객체를 `Variants`로 명시. (DESIGN 서브에이전트가 자주 유발 → 머지 후 typecheck 필수.)
 - PWA Web Share Target은 Android/Chrome 전용(iOS Safari 미지원) → iOS는 URL 붙여넣기 폴백 사용. SW(`public/sw.js`)는 prod에서만 등록(`main.tsx`), `/api/`는 절대 캐시 안 함.
 - 장바구니 식별은 key 기반: catalog=`catalog:{id}`(옵션 선택 시 `catalog:{id}::{label}`), imported=`imported:{url}::{optionInfo}`(옵션 다르면 별도 항목). localStorage `logipick_cart_v1` 구버전(productId)은 로드 시 key 도출 마이그레이션.
 - `products.images`(text[], 기본 `'{}'`)·`products.options`(jsonb, 기본 `'[]'`)는 기본값이 있어 `drizzle-kit push`로 안전하게 추가됨(truncate 프롬프트 없음). **prod 배포 시 prod DB에도 동일 컬럼 적용 필요**.
