@@ -23,7 +23,7 @@ export const productsTable = pgTable("products", {
   price: numeric("price", { precision: 15, scale: 2 }).notNull(),
   imageUrl: text("image_url").notNull(),
   source: text("source").$type<ProductSource>().notNull(),
-  externalUrl: text("external_url").notNull(),
+  externalUrl: text("external_url").notNull().unique(),
   rating: numeric("rating", { precision: 2, scale: 1 }).notNull().default("0"),
   reviewCount: integer("review_count").notNull().default(0),
   discountRate: integer("discount_rate").notNull().default(0),

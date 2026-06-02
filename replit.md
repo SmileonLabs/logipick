@@ -53,7 +53,8 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - **체크아웃 = 기존 주문 재사용**: 큐레이션 상품도 `source`+`externalUrl`+`price`를 저장 → 장바구니 체크아웃은 **백엔드 변경 없이** 기존 `POST /orders`(items[].originalPrice)로 제출. 5% 마진·여신 차감·CANCELLED terminal 로직이 한 곳(orders.ts)에 유지됨. `optionInfo`에 brand 전달.
 - **관리자 카탈로그 CRUD (PATCH=전체 교체)**: `/admin/catalog/{products,categories,events}` (requireSuperAdmin). PATCH는 부분 갱신이 아니라 **전체 교체** — 보내지 않은 필드는 null/기본값으로 덮어씀(프론트 폼은 항상 전체 객체 전송). 무결성 가드: 상품 생성·수정 시 categoryId 존재 검증(400), 카테고리 slug 유니크 검증(생성·수정 양쪽, 400), 상품 남은 카테고리 삭제 거부(400).
 - **상품 가져오기 (외부 → 장바구니)**: 사용자가 쿠팡/네이버에서 보던 상품을 로지픽 장바구니로 가져오기. (A) 데스크톱 **북마크릿** — 현재 페이지 DOM(JSON-LD `Product`/OG/meta) 스크랩 → `/import#data=<urlencoded base64 JSON>` 새 탭. (B) 모바일 **PWA Web Share Target**(Android/Chrome) + 수동 URL 붙여넣기 폴백(iOS). 백엔드 주문 로직 무변경: 가져온 항목은 기존 `OrderItemInput`(items[].originalPrice)으로 매핑되어 기존 `POST /orders`(5% 마진·여신 차감) 재사용.
-  - `POST /products/import` (requireAuth): 클라이언트가 이미 스크랩한 데이터 검증 전용(**서버 fetch 없음**). `detectSource`로 url 호스트 검증 + source/url 일치 가드(400) + `calculateLogipickPrice`(5%) 서버 재계산. `ExtractedProduct` 형태 반환. `imageUrl` 누락 시 `""`로 정규화(스키마가 non-null string이라 null 금지).
+  - `POST /products/import` (requireAuth): 클라이언트가 이미 스크랩한 데이터 검증(**서버 fetch 없음**) + **카탈로그 적재**. `detectSource`로 url 호스트 검증 + source/url 일치 가드(400) + `calculateLogipickPrice`(5%) 서버 재계산. `ExtractedProduct` 형태 반환. `imageUrl` 누락 시 `""`로 정규화(스키마가 non-null string이라 null 금지).
+  - **가져온 상품 카탈로그 적재 (북마크릿 → DB)**: import 시 `upsertImportedProduct`로 `products` 테이블에 즉시 활성(`isActive`) 상품으로 적재 → 스토어에 바로 노출. `products.externalUrl`에 **유니크 제약** + `INSERT ... ON CONFLICT (external_url) DO UPDATE`로 **원자적 dedup**: 이미 있으면 스크랩 정보(name/price/imageUrl/source)만 갱신하고 **관리자가 바꾼 categoryId/isActive 등은 보존**(관리자 후조치 존중). 없으면 자동 생성되는 `가져온 상품`(slug `imported`) 카테고리에 추가. import 호출 자체(미리보기 로드)가 적재를 트리거 — 장바구니 담기와 무관하게 쌓임. **인증된 모든 사용자(EMPLOYEE 포함)가 공유 카탈로그에 활성 상품을 추가**하는 구조 — 사용자 선택(즉시 노출 + 관리자 후조치)에 따른 의도된 동작.
   - 수동 붙여넣기/공유 url은 기존 `POST /products/extract`(실제 fetch + 파싱) 사용.
 
 ## Product
@@ -86,6 +87,7 @@ _명시적으로 요청된 선호사항은 아직 없음._
 - 북마크릿 설치 링크의 `href="javascript:..."`는 React가 sanitize로 제거함 → ref/`setAttribute`로 직접 설정해야 동작 (Import.tsx BookmarkletCard).
 - PWA Web Share Target은 Android/Chrome 전용(iOS Safari 미지원) → iOS는 URL 붙여넣기 폴백 사용. SW(`public/sw.js`)는 prod에서만 등록(`main.tsx`), `/api/`는 절대 캐시 안 함.
 - 장바구니 식별은 key 기반: catalog=`catalog:{id}`, imported=`imported:{url}::{optionInfo}`(옵션 다르면 별도 항목). localStorage `logipick_cart_v1` 구버전(productId)은 로드 시 key 도출 마이그레이션.
+- 데이터가 있는 테이블에 유니크 제약 추가 시 `drizzle-kit push`는 "truncate?" 인터랙티브 프롬프트 → TTY 없으면 실패. 데이터가 이미 유니크하면 psql로 직접 `ALTER TABLE <t> ADD CONSTRAINT <t>_<col>_unique UNIQUE (<col>);`(drizzle 네이밍 규칙 그대로) 적용 → 이후 push는 "No changes detected". **prod 배포 시 prod DB에도 동일 제약 수동 적용 필요**(database 스킬 참고).
 
 ## Pointers
 

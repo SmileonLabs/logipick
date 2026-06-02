@@ -1,10 +1,75 @@
 import { Router } from "express";
+import { db, productsTable, categoriesTable, type ProductSource } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import { requireAuth } from "../lib/session";
 import { calculateLogipickPrice } from "../lib/margin";
 import { extractProduct, detectSource, ProductExtractError } from "../lib/productExtract";
 import { ExtractProductInfoBody, ImportProductDataBody } from "@workspace/api-zod";
 
 const router = Router();
+
+// 북마클릿/공유로 가져온 상품이 모이는 기본 카테고리 (없으면 생성).
+const IMPORTED_CATEGORY = { name: "가져온 상품", slug: "imported", icon: "📦" };
+
+async function getImportedCategoryId(): Promise<number> {
+  const found = await db
+    .select({ id: categoriesTable.id })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.slug, IMPORTED_CATEGORY.slug))
+    .limit(1);
+  if (found[0]) return found[0].id;
+
+  // 동시 요청 경합 대비: slug 유니크 충돌 시 무시 후 재조회.
+  await db
+    .insert(categoriesTable)
+    .values({ ...IMPORTED_CATEGORY, sortOrder: 999 })
+    .onConflictDoNothing({ target: categoriesTable.slug });
+
+  const created = await db
+    .select({ id: categoriesTable.id })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.slug, IMPORTED_CATEGORY.slug))
+    .limit(1);
+  if (!created[0]) {
+    throw new Error("가져온 상품 카테고리를 생성/조회하지 못했습니다");
+  }
+  return created[0].id;
+}
+
+// externalUrl 기준 dedup: 있으면 스크랩 정보만 갱신(관리자가 바꾼 카테고리/노출여부는 보존), 없으면 활성 상품으로 추가.
+async function upsertImportedProduct(input: {
+  name: string;
+  originalPrice: number;
+  imageUrl: string;
+  source: ProductSource;
+  externalUrl: string;
+}): Promise<void> {
+  const categoryId = await getImportedCategoryId();
+  // externalUrl 유니크 제약 기반 원자적 upsert: 신규는 활성 상품으로 추가,
+  // 기존은 스크랩 필드만 갱신하고 관리자가 바꾼 categoryId/isActive 등은 건드리지 않음.
+  await db
+    .insert(productsTable)
+    .values({
+      name: input.name,
+      categoryId,
+      price: input.originalPrice.toString(),
+      imageUrl: input.imageUrl,
+      source: input.source,
+      externalUrl: input.externalUrl,
+      isNew: true,
+      isActive: true,
+    })
+    .onConflictDoUpdate({
+      target: productsTable.externalUrl,
+      set: {
+        name: input.name,
+        price: input.originalPrice.toString(),
+        imageUrl: input.imageUrl,
+        source: input.source,
+        updatedAt: new Date(),
+      },
+    });
+}
 
 router.post("/products/extract", requireAuth, async (req, res) => {
   const parsed = ExtractProductInfoBody.safeParse(req.body);
@@ -39,7 +104,7 @@ router.post("/products/extract", requireAuth, async (req, res) => {
 
 // 북마클릿/공유로 클라이언트가 직접 추출한 상품 데이터를 받아 검증 후 가져오기.
 // 서버 fetch 없이(봇차단 회피) 호스트 허용목록·가격 검증 + 5% 마진 계산만 수행.
-router.post("/products/import", requireAuth, (req, res) => {
+router.post("/products/import", requireAuth, async (req, res) => {
   const parsed = ImportProductDataBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "상품 데이터가 올바르지 않습니다" });
@@ -58,6 +123,17 @@ router.post("/products/import", requireAuth, (req, res) => {
     return;
   }
 
+  const normalizedImageUrl = imageUrl ?? "";
+
+  // 가져온 상품을 카탈로그에 적재(즉시 노출, externalUrl 기준 dedup). 관리자가 이후 조정 가능.
+  await upsertImportedProduct({
+    name: productName,
+    originalPrice,
+    imageUrl: normalizedImageUrl,
+    source: detected,
+    externalUrl: url,
+  });
+
   const logipickPrice = calculateLogipickPrice(originalPrice);
 
   res.json({
@@ -65,7 +141,7 @@ router.post("/products/import", requireAuth, (req, res) => {
     originalPrice,
     logipickPrice,
     source: detected,
-    imageUrl: imageUrl ?? "",
+    imageUrl: normalizedImageUrl,
     optionInfo: optionInfo ?? null,
   });
 });
