@@ -1,9 +1,32 @@
-import { useGetAdminStats, getGetAdminStatsQueryKey } from "@workspace/api-client-react";
+import {
+  useGetAdminStats,
+  getGetAdminStatsQueryKey,
+  useGetSourcingMarginReport,
+  getGetSourcingMarginReportQueryKey,
+} from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { Loader2, Package, Building2, Clock, ShoppingBag, Truck, CheckCircle2, XCircle, ChevronRight } from "lucide-react";
+import {
+  Loader2,
+  Package,
+  Building2,
+  Clock,
+  ShoppingBag,
+  Truck,
+  CheckCircle2,
+  XCircle,
+  ChevronRight,
+  PiggyBank,
+  Percent,
+  Gauge,
+} from "lucide-react";
+import { formatWon } from "@/lib/format";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useGetAdminStats({ query: { queryKey: getGetAdminStatsQueryKey() } });
+  const { data: margin } = useGetSourcingMarginReport(
+    {},
+    { query: { queryKey: getGetSourcingMarginReportQueryKey({}) } },
+  );
 
   if (isLoading || !stats) {
     return (
@@ -60,6 +83,47 @@ export default function AdminDashboard() {
             </div>
             <ChevronRight className="w-5 h-5 text-amber-500" />
           </Link>
+        )}
+
+        {margin && margin.sourcedItems > 0 && (
+          <div className="mb-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-gray-500">소싱 절감 현황</h2>
+              <Link
+                href="/admin/sourcing"
+                data-testid="link-sourcing-report"
+                className="text-xs font-medium text-primary inline-flex items-center gap-0.5 hover:underline"
+              >
+                마진 리포트 <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div data-testid="dash-savings" className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4">
+                <div className="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center mb-2">
+                  <PiggyBank className="w-4.5 h-4.5 text-emerald-600" />
+                </div>
+                <p className={`text-xl font-bold ${margin.totalSavings >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                  {margin.totalSavings < 0 ? "−" : ""}
+                  {formatWon(Math.abs(margin.totalSavings))}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">총 소싱 절감액</p>
+              </div>
+              <div data-testid="dash-margin-rate" className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4">
+                <div className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center mb-2">
+                  <Percent className="w-4.5 h-4.5 text-blue-600" />
+                </div>
+                <p className="text-xl font-bold text-gray-900">{margin.sourcedMarginRate.toFixed(1)}%</p>
+                <p className="text-xs text-gray-500 mt-0.5">실마진율 (기본 {margin.baseMarginRate.toFixed(1)}%)</p>
+              </div>
+              <div data-testid="dash-coverage" className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4">
+                <div className="w-9 h-9 rounded-full bg-violet-50 flex items-center justify-center mb-2">
+                  <Gauge className="w-4.5 h-4.5 text-violet-600" />
+                </div>
+                <p className="text-xl font-bold text-gray-900">{margin.coverageRate.toFixed(1)}%</p>
+                <p className="text-xs text-gray-500 mt-0.5">소싱 커버리지</p>
+              </div>
+            </div>
+          </div>
         )}
 
         <h2 className="text-sm font-semibold text-gray-500 mb-3">상태별 주문</h2>

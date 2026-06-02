@@ -17,6 +17,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { formatWon } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+} from "@/components/ui/chart";
+import type { ChartConfig } from "@/components/ui/chart";
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, ReferenceLine, Cell } from "recharts";
+import {
   Search,
   Loader2,
   ExternalLink,
@@ -583,6 +592,17 @@ function KeywordSearchTab() {
 }
 
 // ── 마진 리포트 탭 (소싱 절감액·실마진율·커버리지) ──
+const reportChartConfig = {
+  savings: { label: "절감액", color: "#059669" },
+  sourcedMargin: { label: "실마진", color: "#2563eb" },
+} satisfies ChartConfig;
+
+const compactWon = (v: number) => {
+  const abs = Math.abs(v);
+  if (abs >= 10000) return `${v < 0 ? "−" : ""}${Math.round(abs / 10000).toLocaleString("ko-KR")}만`;
+  return v.toLocaleString("ko-KR");
+};
+
 function MarginReportTab() {
   const [companyId, setCompanyId] = useState<string>("");
   const [period, setPeriod] = useState<string>("");
@@ -713,6 +733,48 @@ function MarginReportTab() {
                 집계할 주문 데이터가 없습니다.
               </div>
             ) : (
+              <div className="space-y-4">
+              <div className="rounded-lg border border-border p-3">
+                <ChartContainer config={reportChartConfig} className="aspect-auto h-[260px] w-full">
+                  <ComposedChart data={[...r.byMonth].reverse()} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis dataKey="period" tickLine={false} axisLine={false} tickMargin={8} />
+                    <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={compactWon} />
+                    <ReferenceLine y={0} stroke="hsl(var(--border))" />
+                    <ChartTooltip
+                      content={
+                        <ChartTooltipContent
+                          formatter={(value, name) => (
+                            <div className="flex w-full items-center justify-between gap-3">
+                              <span className="text-muted-foreground">
+                                {reportChartConfig[name as keyof typeof reportChartConfig]?.label ?? name}
+                              </span>
+                              <span className="font-medium tabular-nums text-foreground">
+                                {(value as number) < 0 ? "−" : ""}
+                                {formatWon(Math.abs(value as number))}
+                              </span>
+                            </div>
+                          )}
+                        />
+                      }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar dataKey="savings" name="savings" radius={[3, 3, 0, 0]} maxBarSize={36}>
+                      {[...r.byMonth].reverse().map((m) => (
+                        <Cell key={m.period} fill={m.savings >= 0 ? "#059669" : "#dc2626"} />
+                      ))}
+                    </Bar>
+                    <Line
+                      dataKey="sourcedMargin"
+                      name="sourcedMargin"
+                      type="monotone"
+                      stroke="var(--color-sourcedMargin)"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                  </ComposedChart>
+                </ChartContainer>
+              </div>
               <div className="rounded-lg border border-border overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/50 text-muted-foreground">
@@ -749,6 +811,7 @@ function MarginReportTab() {
                     ))}
                   </tbody>
                 </table>
+              </div>
               </div>
             )}
           </div>
