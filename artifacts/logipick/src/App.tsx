@@ -71,8 +71,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
-      {isAdmin ? (
-        <Route path="/:rest*">
+      <Route>
+        {isAdmin ? (
           <AdminLayout>
             <Switch>
               <Route path="/admin" component={AdminDashboardPage} />
@@ -81,9 +81,7 @@ function Router() {
               <Route component={AdminRedirect} />
             </Switch>
           </AdminLayout>
-        </Route>
-      ) : (
-        <Route path="/">
+        ) : (
           <Layout>
             <Switch>
               <Route path="/" component={DashboardPage} />
@@ -95,8 +93,8 @@ function Router() {
               <Route component={NotFoundPage} />
             </Switch>
           </Layout>
-        </Route>
-      )}
+        )}
+      </Route>
     </Switch>
   );
 }

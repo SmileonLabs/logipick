@@ -1,1 +1,1 @@
-- [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a>; put props on <Link>, never nest <a>; grep whole repo when fixing.
+- [wouter Link nested-anchor](wouter-link-nested-anchor.md) — wouter v3 <Link> renders its own <a> (don't nest <a>); also: layout outer route must be a pathless catch-all <Route>, not path="/" or "/:rest*" (blank-page trap).
