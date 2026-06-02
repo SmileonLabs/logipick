@@ -34,7 +34,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 
 ## Architecture decisions
 
-- **쿠키 기반 인증 (서명됨)**: `logipick_session` 쿠키 = `base64url(JSON{userId,companyId}).HMAC-SHA256(payload, SESSION_SECRET)`. 읽을 때 `timingSafeEqual`로 서명 검증 → 변조 거부. `SESSION_SECRET` 없으면 서버 시작 시 throw. 서버 stateless.
+- **쿠키 기반 인증 (서명됨 + DB 재검증)**: `logipick_session` 쿠키 = `base64url(JSON{userId,companyId}).HMAC-SHA256(payload, SESSION_SECRET)`. 읽을 때 `timingSafeEqual`로 서명 검증 → 변조 거부. `SESSION_SECRET` 없으면 서버 시작 시 throw. `requireAuth`/`requireSuperAdmin`는 매 요청 DB에서 사용자 조회 → 없으면 401 (삭제·재배정 사용자 즉시 무효화). `companyId`는 쿠키가 아니라 **DB 레코드에서 도출**(회사 재배정 반영).
 - **비밀번호 해싱**: bcryptjs (`lib/password.ts` hashPassword/verifyPassword). DB에는 bcrypt 해시만 저장 (평문 없음). 로그인 시 `verifyPassword`.
 - **5% 마진**: 모든 주문에 로지픽 수수료 5% 자동 적용 (`lib/margin.ts`).
 - **Contract-first API**: OpenAPI 스펙 먼저 작성 → Orval codegen → 프론트/백엔드 동기화.

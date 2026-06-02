@@ -54,15 +54,31 @@ function parseSession(cookie: unknown): SessionPayload | null {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const session = parseSession(req.cookies?.[SESSION_COOKIE]);
   if (!session) {
     res.status(401).json({ error: "인증이 필요합니다" });
     return;
   }
-  req.sessionUserId = session.userId;
-  req.sessionCompanyId = session.companyId;
-  next();
+
+  try {
+    const [user] = await db
+      .select({ id: usersTable.id, companyId: usersTable.companyId })
+      .from(usersTable)
+      .where(eq(usersTable.id, session.userId))
+      .limit(1);
+
+    if (!user) {
+      res.status(401).json({ error: "인증이 필요합니다" });
+      return;
+    }
+
+    req.sessionUserId = user.id;
+    req.sessionCompanyId = user.companyId;
+    next();
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
@@ -72,18 +88,27 @@ export async function requireSuperAdmin(req: Request, res: Response, next: NextF
     return;
   }
 
-  const [user] = await db
-    .select({ role: usersTable.role })
-    .from(usersTable)
-    .where(eq(usersTable.id, session.userId))
-    .limit(1);
+  try {
+    const [user] = await db
+      .select({ id: usersTable.id, companyId: usersTable.companyId, role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, session.userId))
+      .limit(1);
 
-  if (!user || user.role !== "SUPER_ADMIN") {
-    res.status(403).json({ error: "관리자 권한이 필요합니다" });
-    return;
+    if (!user) {
+      res.status(401).json({ error: "인증이 필요합니다" });
+      return;
+    }
+
+    if (user.role !== "SUPER_ADMIN") {
+      res.status(403).json({ error: "관리자 권한이 필요합니다" });
+      return;
+    }
+
+    req.sessionUserId = user.id;
+    req.sessionCompanyId = user.companyId;
+    next();
+  } catch (err) {
+    next(err);
   }
-
-  req.sessionUserId = session.userId;
-  req.sessionCompanyId = session.companyId;
-  next();
 }
