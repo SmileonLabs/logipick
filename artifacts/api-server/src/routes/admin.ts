@@ -203,6 +203,11 @@ router.get("/admin/orders/:id", requireSuperAdmin, async (req, res) => {
       originalPrice: parseFloat(item.originalPrice),
       logipickPrice: parseFloat(item.logipickPrice),
       imageUrl: item.imageUrl,
+      sourcedCost: item.sourcedCost != null ? parseFloat(item.sourcedCost) : null,
+      sourcedUrl: item.sourcedUrl,
+      sourcedTitle: item.sourcedTitle,
+      sourcedMall: item.sourcedMall,
+      sourcedAt: item.sourcedAt != null ? item.sourcedAt.toISOString() : null,
     })),
   });
 });

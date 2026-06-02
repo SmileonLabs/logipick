@@ -933,7 +933,12 @@ export const GetAdminOrderResponse = zod.object({
   "originalUrl": zod.string(),
   "originalPrice": zod.number(),
   "logipickPrice": zod.number(),
-  "imageUrl": zod.string().nullish()
+  "imageUrl": zod.string().nullish(),
+  "sourcedCost": zod.number().nullish().describe('소싱한 실제 원가 (단가)'),
+  "sourcedUrl": zod.string().nullish(),
+  "sourcedTitle": zod.string().nullish(),
+  "sourcedMall": zod.string().nullish(),
+  "sourcedAt": zod.string().nullish()
 }))
 })
 
@@ -1093,6 +1098,68 @@ export const ListSourcingRecordsResponse = zod.array(ListSourcingRecordsResponse
 export const CreateSourcingRecordBody = zod.object({
   "keyword": zod.string(),
   "productId": zod.number().nullish().describe('연결할 자사 카탈로그 상품 (선택)')
+})
+
+
+/**
+ * 아직 구매 진행 전(PENDING)인 주문의 상품들을 반환. 운영자가 같은 상품을 더 싼 공급처로 소싱해 로지픽 마진을 개선하는 대상 목록. 고객 가격·여신과 무관한 내부 운영 데이터.
+ * @summary 구매 예정(PENDING) 주문 상품 목록 (운영자) — 주문 연동 소싱 대상
+ */
+export const GetPendingSourcingItemsResponseItem = zod.object({
+  "itemId": zod.number(),
+  "orderId": zod.number(),
+  "orderNumber": zod.string(),
+  "companyName": zod.string().nullish(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "source": zod.string(),
+  "originalUrl": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "quantity": zod.number(),
+  "originalPrice": zod.number().describe('현재 원가 (단가)'),
+  "logipickPrice": zod.number().describe('고객 판매가 (단가, 변경되지 않음)'),
+  "createdAt": zod.string().describe('주문 생성 시각'),
+  "sourcedCost": zod.number().nullish().describe('소싱한 실제 원가 (단가)'),
+  "sourcedUrl": zod.string().nullish(),
+  "sourcedTitle": zod.string().nullish(),
+  "sourcedMall": zod.string().nullish(),
+  "sourcedAt": zod.string().nullish()
+})
+export const GetPendingSourcingItemsResponse = zod.array(GetPendingSourcingItemsResponseItem)
+
+
+/**
+ * 운영자가 선택한 공급처(link)를 서버가 키워드로 네이버 쇼핑에서 재검색·검증해 실제 원가/공급처를 주문 상품에 기록. 클라이언트 가격은 신뢰하지 않고 서버 가격으로 저장. 고객 가격·여신·주문 상태는 변경하지 않음.
+ * @summary 주문 상품에 소싱 결과 기록 (운영자)
+ */
+export const SourceOrderItemParams = zod.object({
+  "itemId": zod.coerce.number()
+})
+
+export const SourceOrderItemBody = zod.object({
+  "keyword": zod.string().describe('네이버 쇼핑 재검색 키워드 (서버가 이 키워드로 재검색)'),
+  "link": zod.string().describe('운영자가 선택한 공급처 링크 (서버가 재검색 결과에서 매칭해 서버 가격으로 저장)')
+})
+
+export const SourceOrderItemResponse = zod.object({
+  "itemId": zod.number(),
+  "orderId": zod.number(),
+  "orderNumber": zod.string(),
+  "companyName": zod.string().nullish(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "source": zod.string(),
+  "originalUrl": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "quantity": zod.number(),
+  "originalPrice": zod.number().describe('현재 원가 (단가)'),
+  "logipickPrice": zod.number().describe('고객 판매가 (단가, 변경되지 않음)'),
+  "createdAt": zod.string().describe('주문 생성 시각'),
+  "sourcedCost": zod.number().nullish().describe('소싱한 실제 원가 (단가)'),
+  "sourcedUrl": zod.string().nullish(),
+  "sourcedTitle": zod.string().nullish(),
+  "sourcedMall": zod.string().nullish(),
+  "sourcedAt": zod.string().nullish()
 })
 
 

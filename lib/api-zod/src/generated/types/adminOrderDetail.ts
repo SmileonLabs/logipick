@@ -7,8 +7,8 @@
  */
 import type { AdminOrderCompany } from './adminOrderCompany';
 import type { AdminOrderDetailStatus } from './adminOrderDetailStatus';
+import type { AdminOrderItem } from './adminOrderItem';
 import type { Company } from './company';
-import type { OrderItem } from './orderItem';
 import type { OrderReviewStatus } from './orderReviewStatus';
 import type { OrderUser } from './orderUser';
 
@@ -26,5 +26,5 @@ export interface AdminOrderDetail {
   company?: AdminOrderCompany | null;
   user?: OrderUser | null;
   companyDetail?: Company | null;
-  items: OrderItem[];
+  items: AdminOrderItem[];
 }

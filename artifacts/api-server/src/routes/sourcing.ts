@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { db, productsTable, usersTable, sourcingRecordsTable } from "@workspace/db";
+import { db, productsTable, usersTable, sourcingRecordsTable, ordersTable, orderItemsTable, companiesTable } from "@workspace/db";
 import type { NaverShoppingItem } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, exists } from "drizzle-orm";
 import { requireSuperAdmin } from "../lib/session";
-import { CreateSourcingRecordBody } from "@workspace/api-zod";
+import { CreateSourcingRecordBody, SourceOrderItemBody } from "@workspace/api-zod";
 import { searchNaverShopping, NaverShoppingError } from "../lib/naverShopping";
 
 const router = Router();
@@ -176,6 +176,160 @@ router.post("/sourcing/records", requireSuperAdmin, async (req, res) => {
     .returning();
 
   res.status(201).json(serializeRecord(inserted, productName));
+});
+
+// ── 주문 연동 소싱 (마진 개선) ──
+// PENDING 주문의 상품을 운영자가 같은 상품의 더 싼 공급처로 소싱해 실제 원가를 기록.
+// 고객 가격(logipickPrice)·여신·주문 상태는 변경하지 않음 (읽기/내부 기록 전용).
+
+function serializePendingItem(row: {
+  item: typeof orderItemsTable.$inferSelect;
+  orderNumber: string;
+  orderCreatedAt: Date;
+  companyName: string | null;
+}) {
+  const { item } = row;
+  return {
+    itemId: item.id,
+    orderId: item.orderId,
+    orderNumber: row.orderNumber,
+    companyName: row.companyName,
+    productName: item.productName,
+    optionInfo: item.optionInfo,
+    source: item.source,
+    originalUrl: item.originalUrl,
+    imageUrl: item.imageUrl,
+    quantity: item.quantity,
+    originalPrice: parseFloat(item.originalPrice),
+    logipickPrice: parseFloat(item.logipickPrice),
+    createdAt: row.orderCreatedAt.toISOString(),
+    sourcedCost: item.sourcedCost != null ? parseFloat(item.sourcedCost) : null,
+    sourcedUrl: item.sourcedUrl,
+    sourcedTitle: item.sourcedTitle,
+    sourcedMall: item.sourcedMall,
+    sourcedAt: item.sourcedAt != null ? item.sourcedAt.toISOString() : null,
+  };
+}
+
+// GET /sourcing/pending-items — 구매 예정(PENDING) 주문 상품 목록.
+router.get("/sourcing/pending-items", requireSuperAdmin, async (_req, res) => {
+  const rows = await db
+    .select({
+      item: orderItemsTable,
+      orderNumber: ordersTable.orderNumber,
+      orderCreatedAt: ordersTable.createdAt,
+      companyName: companiesTable.name,
+    })
+    .from(orderItemsTable)
+    .innerJoin(ordersTable, eq(orderItemsTable.orderId, ordersTable.id))
+    .leftJoin(companiesTable, eq(ordersTable.companyId, companiesTable.id))
+    .where(eq(ordersTable.status, "PENDING"))
+    .orderBy(desc(ordersTable.createdAt), orderItemsTable.id);
+
+  res.json(rows.map((r) => serializePendingItem(r)));
+});
+
+// POST /sourcing/items/:itemId/source — 운영자가 선택한 공급처를 서버가 재검색·검증해 기록.
+router.post("/sourcing/items/:itemId/source", requireSuperAdmin, async (req, res) => {
+  const itemId = Number(req.params.itemId);
+  if (!Number.isInteger(itemId)) {
+    res.status(400).json({ error: "잘못된 주문 상품 ID입니다." });
+    return;
+  }
+
+  const parsed = SourceOrderItemBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "잘못된 소싱 데이터입니다", details: parsed.error.flatten() });
+    return;
+  }
+  const keyword = parsed.data.keyword.trim();
+  const link = parsed.data.link.trim();
+  if (!keyword || !link) {
+    res.status(400).json({ error: "검색어와 공급처 링크가 필요합니다." });
+    return;
+  }
+
+  // 주문 상품 + 주문 상태 조회 (PENDING만 소싱 가능).
+  const [row] = await db
+    .select({
+      item: orderItemsTable,
+      orderStatus: ordersTable.status,
+      orderNumber: ordersTable.orderNumber,
+      orderCreatedAt: ordersTable.createdAt,
+      companyName: companiesTable.name,
+    })
+    .from(orderItemsTable)
+    .innerJoin(ordersTable, eq(orderItemsTable.orderId, ordersTable.id))
+    .leftJoin(companiesTable, eq(ordersTable.companyId, companiesTable.id))
+    .where(eq(orderItemsTable.id, itemId))
+    .limit(1);
+
+  if (!row) {
+    res.status(404).json({ error: "주문 상품을 찾을 수 없습니다." });
+    return;
+  }
+  if (row.orderStatus !== "PENDING") {
+    res.status(400).json({ error: "구매 예정(승인대기) 상태의 주문만 소싱할 수 있습니다." });
+    return;
+  }
+
+  // 서버가 키워드로 재검색 → 선택 링크를 결과에서 매칭 → 서버 가격으로 저장 (클라이언트 가격 불신).
+  let result;
+  try {
+    result = await searchNaverShopping(keyword);
+  } catch (e) {
+    if (e instanceof NaverShoppingError) {
+      res.status(e.httpStatus).json({ error: e.message });
+      return;
+    }
+    throw e;
+  }
+
+  const chosen = result.results.find((r) => r.link === link);
+  if (!chosen) {
+    res.status(400).json({
+      error: "선택한 공급처를 다시 찾을 수 없습니다. 다시 검색 후 선택해주세요.",
+    });
+    return;
+  }
+
+  // PENDING 가드를 단일 원자적 UPDATE로 강제 (확인-후-갱신 사이 상태 변경 경쟁 차단).
+  // 주문이 PENDING일 때만 갱신 → 동시에 PURCHASING/CANCELLED로 바뀌면 0 rows.
+  const [updated] = await db
+    .update(orderItemsTable)
+    .set({
+      sourcedCost: chosen.price.toString(),
+      sourcedUrl: chosen.link,
+      sourcedTitle: chosen.title,
+      sourcedMall: chosen.mallName || null,
+      sourcedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(orderItemsTable.id, itemId),
+        exists(
+          db
+            .select({ one: ordersTable.id })
+            .from(ordersTable)
+            .where(and(eq(ordersTable.id, orderItemsTable.orderId), eq(ordersTable.status, "PENDING")))
+        )
+      )
+    )
+    .returning();
+
+  if (!updated) {
+    res.status(400).json({ error: "구매 예정(승인대기) 상태의 주문만 소싱할 수 있습니다." });
+    return;
+  }
+
+  res.json(
+    serializePendingItem({
+      item: updated,
+      orderNumber: row.orderNumber,
+      orderCreatedAt: row.orderCreatedAt,
+      companyName: row.companyName,
+    })
+  );
 });
 
 export default router;

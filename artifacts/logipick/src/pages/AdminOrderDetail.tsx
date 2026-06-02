@@ -214,6 +214,44 @@ export default function AdminOrderDetail() {
                   <p className="text-xs text-gray-500 mt-1">
                     {formatKRW(item.logipickPrice)} × {item.quantity}개
                   </p>
+                  {item.sourcedCost != null ? (
+                    <div className="mt-2 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5" data-testid={`item-sourced-${item.id}`}>
+                      <p className="text-[11px] text-emerald-700 line-clamp-1">
+                        소싱 공급처: {item.sourcedTitle}
+                        {item.sourcedMall ? ` · ${item.sourcedMall}` : ""}
+                      </p>
+                      <div className="flex items-center gap-x-3 flex-wrap text-[11px] mt-0.5">
+                        <span className="text-emerald-700 font-medium">소싱 원가 {formatKRW(item.sourcedCost)}</span>
+                        <span className={item.originalPrice - item.sourcedCost > 0 ? "text-emerald-700" : "text-rose-600"}>
+                          {item.originalPrice - item.sourcedCost > 0 ? "절감 " : "역마진 "}
+                          {formatKRW(Math.abs(item.originalPrice - item.sourcedCost))}/개
+                        </span>
+                        <span className="text-gray-700 font-medium">
+                          실마진 {formatKRW(item.logipickPrice - item.sourcedCost)}/개
+                        </span>
+                        {item.sourcedUrl && (
+                          <a
+                            href={item.sourcedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-emerald-700 underline"
+                          >
+                            공급처 보기
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    order.status === "PENDING" && (
+                      <Link
+                        href="/admin/sourcing"
+                        className="inline-block mt-1.5 text-[11px] text-primary hover:underline"
+                        data-testid={`link-source-${item.id}`}
+                      >
+                        소싱하기 →
+                      </Link>
+                    )
+                  )}
                 </div>
               </div>
             ))}

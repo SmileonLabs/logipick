@@ -899,6 +899,60 @@ paths:
         "503":
           description: 네이버 API 자격 미설정
 
+  /sourcing/pending-items:
+    get:
+      operationId: getPendingSourcingItems
+      tags: [sourcing]
+      summary: 구매 예정(PENDING) 주문 상품 목록 (운영자) — 주문 연동 소싱 대상
+      description: 아직 구매 진행 전(PENDING)인 주문의 상품들을 반환. 운영자가 같은 상품을 더 싼 공급처로 소싱해 로지픽 마진을 개선하는 대상 목록. 고객 가격·여신과 무관한 내부 운영 데이터.
+      responses:
+        "200":
+          description: 구매 예정 주문 상품 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingSourcingItem"
+        "403":
+          description: 권한 없음
+
+  /sourcing/items/{itemId}/source:
+    post:
+      operationId: sourceOrderItem
+      tags: [sourcing]
+      summary: 주문 상품에 소싱 결과 기록 (운영자)
+      description: 운영자가 선택한 공급처(link)를 서버가 키워드로 네이버 쇼핑에서 재검색·검증해 실제 원가/공급처를 주문 상품에 기록. 클라이언트 가격은 신뢰하지 않고 서버 가격으로 저장. 고객 가격·여신·주문 상태는 변경하지 않음.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceOrderItemInput"
+      responses:
+        "200":
+          description: 소싱 결과가 기록된 주문 상품
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingSourcingItem"
+        "400":
+          description: 유효성 오류 / 구매 예정 상태 아님 / 선택 상품 미발견
+        "403":
+          description: 권한 없음
+        "404":
+          description: 주문 상품 없음
+        "502":
+          description: 네이버 API 오류
+        "503":
+          description: 네이버 API 자격 미설정
+
 components:
   schemas:
     HealthStatus:
@@ -1077,7 +1131,42 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/OrderItem"
+            $ref: "#/components/schemas/AdminOrderItem"
+
+    AdminOrderItem:
+      type: object
+      required: [id, productName, quantity, originalPrice, logipickPrice, source, originalUrl]
+      properties:
+        id:
+          type: integer
+        productName:
+          type: string
+        optionInfo:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        source:
+          type: string
+          enum: [COUPANG, NAVER]
+        originalUrl:
+          type: string
+        originalPrice:
+          type: number
+        logipickPrice:
+          type: number
+        imageUrl:
+          type: ["string", "null"]
+        sourcedCost:
+          type: ["number", "null"]
+          description: 소싱한 실제 원가 (단가)
+        sourcedUrl:
+          type: ["string", "null"]
+        sourcedTitle:
+          type: ["string", "null"]
+        sourcedMall:
+          type: ["string", "null"]
+        sourcedAt:
+          type: ["string", "null"]
 
     Order:
       type: object
@@ -1380,6 +1469,70 @@ components:
             $ref: "#/components/schemas/NaverShoppingItem"
         createdAt:
           type: string
+
+    PendingSourcingItem:
+      type: object
+      required: [itemId, orderId, orderNumber, productName, source, originalUrl, quantity, originalPrice, logipickPrice, createdAt]
+      properties:
+        itemId:
+          type: integer
+        orderId:
+          type: integer
+        orderNumber:
+          type: string
+        companyName:
+          type: string
+          nullable: true
+        productName:
+          type: string
+        optionInfo:
+          type: string
+          nullable: true
+        source:
+          type: string
+        originalUrl:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+        originalPrice:
+          type: number
+          description: 현재 원가 (단가)
+        logipickPrice:
+          type: number
+          description: 고객 판매가 (단가, 변경되지 않음)
+        createdAt:
+          type: string
+          description: 주문 생성 시각
+        sourcedCost:
+          type: number
+          nullable: true
+          description: 소싱한 실제 원가 (단가)
+        sourcedUrl:
+          type: string
+          nullable: true
+        sourcedTitle:
+          type: string
+          nullable: true
+        sourcedMall:
+          type: string
+          nullable: true
+        sourcedAt:
+          type: string
+          nullable: true
+
+    SourceOrderItemInput:
+      type: object
+      required: [keyword, link]
+      properties:
+        keyword:
+          type: string
+          description: 네이버 쇼핑 재검색 키워드 (서버가 이 키워드로 재검색)
+        link:
+          type: string
+          description: 운영자가 선택한 공급처 링크 (서버가 재검색 결과에서 매칭해 서버 가격으로 저장)
 
     DashboardSummary:
       type: object

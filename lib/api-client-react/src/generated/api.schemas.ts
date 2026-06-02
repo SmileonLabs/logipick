@@ -129,26 +129,39 @@ export const AdminOrderDetailStatus = {
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type OrderItemSource = typeof OrderItemSource[keyof typeof OrderItemSource];
+export type AdminOrderItemSource = typeof AdminOrderItemSource[keyof typeof AdminOrderItemSource];
 
 
-export const OrderItemSource = {
+export const AdminOrderItemSource = {
   COUPANG: 'COUPANG',
   NAVER: 'NAVER',
 } as const;
 
-export interface OrderItem {
+export interface AdminOrderItem {
   id: number;
   productName: string;
   /** @nullable */
   optionInfo?: string | null;
   quantity: number;
-  source: OrderItemSource;
+  source: AdminOrderItemSource;
   originalUrl: string;
   originalPrice: number;
   logipickPrice: number;
   /** @nullable */
   imageUrl?: string | null;
+  /**
+     * 소싱한 실제 원가 (단가)
+     * @nullable
+     */
+  sourcedCost?: number | null;
+  /** @nullable */
+  sourcedUrl?: string | null;
+  /** @nullable */
+  sourcedTitle?: string | null;
+  /** @nullable */
+  sourcedMall?: string | null;
+  /** @nullable */
+  sourcedAt?: string | null;
 }
 
 export interface AdminOrderDetail {
@@ -165,7 +178,7 @@ export interface AdminOrderDetail {
   company?: AdminOrderCompany | null;
   user?: OrderUser | null;
   companyDetail?: Company | null;
-  items: OrderItem[];
+  items: AdminOrderItem[];
 }
 
 export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
@@ -203,6 +216,28 @@ export const OrderDetailStatus = {
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
 } as const;
+
+export type OrderItemSource = typeof OrderItemSource[keyof typeof OrderItemSource];
+
+
+export const OrderItemSource = {
+  COUPANG: 'COUPANG',
+  NAVER: 'NAVER',
+} as const;
+
+export interface OrderItem {
+  id: number;
+  productName: string;
+  /** @nullable */
+  optionInfo?: string | null;
+  quantity: number;
+  source: OrderItemSource;
+  originalUrl: string;
+  originalPrice: number;
+  logipickPrice: number;
+  /** @nullable */
+  imageUrl?: string | null;
+}
 
 export interface OrderDetail {
   id: number;
@@ -352,6 +387,38 @@ export interface SourcingRecord {
   resultCount: number;
   results: NaverShoppingItem[];
   createdAt: string;
+}
+
+export interface PendingSourcingItem {
+  itemId: number;
+  orderId: number;
+  orderNumber: string;
+  companyName?: string | null;
+  productName: string;
+  optionInfo?: string | null;
+  source: string;
+  originalUrl: string;
+  imageUrl?: string | null;
+  quantity: number;
+  /** 현재 원가 (단가) */
+  originalPrice: number;
+  /** 고객 판매가 (단가, 변경되지 않음) */
+  logipickPrice: number;
+  /** 주문 생성 시각 */
+  createdAt: string;
+  /** 소싱한 실제 원가 (단가) */
+  sourcedCost?: number | null;
+  sourcedUrl?: string | null;
+  sourcedTitle?: string | null;
+  sourcedMall?: string | null;
+  sourcedAt?: string | null;
+}
+
+export interface SourceOrderItemInput {
+  /** 네이버 쇼핑 재검색 키워드 (서버가 이 키워드로 재검색) */
+  keyword: string;
+  /** 운영자가 선택한 공급처 링크 (서버가 재검색 결과에서 매칭해 서버 가격으로 저장) */
+  link: string;
 }
 
 export interface DashboardSummary {

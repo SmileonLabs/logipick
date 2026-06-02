@@ -41,6 +41,13 @@ export const orderItemsTable = pgTable("order_items", {
   originalPrice: numeric("original_price", { precision: 15, scale: 2 }).notNull(),
   logipickPrice: numeric("logipick_price", { precision: 15, scale: 2 }).notNull(),
   imageUrl: text("image_url"),
+  // 주문 연동 소싱(운영자가 같은 상품을 더 싼 공급처에서 찾은 실제 원가/공급처 스냅샷).
+  // 고객 가격(logipickPrice)·여신·주문 상태와 무관 — 로지픽 마진 개선용 내부 기록. nullable.
+  sourcedCost: numeric("sourced_cost", { precision: 15, scale: 2 }),
+  sourcedUrl: text("sourced_url"),
+  sourcedTitle: text("sourced_title"),
+  sourcedMall: text("sourced_mall"),
+  sourcedAt: timestamp("sourced_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -52,11 +52,13 @@ import type {
   OrderInput,
   OrderReviewInput,
   OrderStatusUpdate,
+  PendingSourcingItem,
   Product,
   ProductAlternativesResponse,
   ProductDetail,
   ProductExtractInput,
   SearchSourcingParams,
+  SourceOrderItemInput,
   SourcingRecord,
   SourcingSearchResult,
   UpdateDepartmentBudgetInput,
@@ -3230,5 +3232,156 @@ export const useCreateSourcingRecord = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateSourcingRecordMutationOptions(options));
+    }
+
+export const getGetPendingSourcingItemsUrl = () => {
+
+
+
+
+  return `/api/sourcing/pending-items`
+}
+
+/**
+ * 아직 구매 진행 전(PENDING)인 주문의 상품들을 반환. 운영자가 같은 상품을 더 싼 공급처로 소싱해 로지픽 마진을 개선하는 대상 목록. 고객 가격·여신과 무관한 내부 운영 데이터.
+ * @summary 구매 예정(PENDING) 주문 상품 목록 (운영자) — 주문 연동 소싱 대상
+ */
+export const getPendingSourcingItems = async ( options?: RequestInit): Promise<PendingSourcingItem[]> => {
+
+  return customFetch<PendingSourcingItem[]>(getGetPendingSourcingItemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPendingSourcingItemsQueryKey = () => {
+    return [
+    `/api/sourcing/pending-items`
+    ] as const;
+    }
+
+
+export const getGetPendingSourcingItemsQueryOptions = <TData = Awaited<ReturnType<typeof getPendingSourcingItems>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPendingSourcingItems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPendingSourcingItemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPendingSourcingItems>>> = ({ signal }) => getPendingSourcingItems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPendingSourcingItems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPendingSourcingItemsQueryResult = NonNullable<Awaited<ReturnType<typeof getPendingSourcingItems>>>
+export type GetPendingSourcingItemsQueryError = ErrorType<void>
+
+
+/**
+ * @summary 구매 예정(PENDING) 주문 상품 목록 (운영자) — 주문 연동 소싱 대상
+ */
+
+export function useGetPendingSourcingItems<TData = Awaited<ReturnType<typeof getPendingSourcingItems>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPendingSourcingItems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPendingSourcingItemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSourceOrderItemUrl = (itemId: number,) => {
+
+
+
+
+  return `/api/sourcing/items/${itemId}/source`
+}
+
+/**
+ * 운영자가 선택한 공급처(link)를 서버가 키워드로 네이버 쇼핑에서 재검색·검증해 실제 원가/공급처를 주문 상품에 기록. 클라이언트 가격은 신뢰하지 않고 서버 가격으로 저장. 고객 가격·여신·주문 상태는 변경하지 않음.
+ * @summary 주문 상품에 소싱 결과 기록 (운영자)
+ */
+export const sourceOrderItem = async (itemId: number,
+    sourceOrderItemInput: SourceOrderItemInput, options?: RequestInit): Promise<PendingSourcingItem> => {
+
+  return customFetch<PendingSourcingItem>(getSourceOrderItemUrl(itemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sourceOrderItemInput,)
+  }
+);}
+
+
+
+
+export const getSourceOrderItemMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sourceOrderItem>>, TError,{itemId: number;data: BodyType<SourceOrderItemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sourceOrderItem>>, TError,{itemId: number;data: BodyType<SourceOrderItemInput>}, TContext> => {
+
+const mutationKey = ['sourceOrderItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sourceOrderItem>>, {itemId: number;data: BodyType<SourceOrderItemInput>}> = (props) => {
+          const {itemId,data} = props ?? {};
+
+          return  sourceOrderItem(itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SourceOrderItemMutationResult = NonNullable<Awaited<ReturnType<typeof sourceOrderItem>>>
+    export type SourceOrderItemMutationBody = BodyType<SourceOrderItemInput>
+    export type SourceOrderItemMutationError = ErrorType<void>
+
+    /**
+ * @summary 주문 상품에 소싱 결과 기록 (운영자)
+ */
+export const useSourceOrderItem = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sourceOrderItem>>, TError,{itemId: number;data: BodyType<SourceOrderItemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sourceOrderItem>>,
+        TError,
+        {itemId: number;data: BodyType<SourceOrderItemInput>},
+        TContext
+      > => {
+      return useMutation(getSourceOrderItemMutationOptions(options));
     }
 
