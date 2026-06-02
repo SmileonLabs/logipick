@@ -15,7 +15,12 @@ import {
   Building2, 
   ShieldCheck, 
   Wallet,
-  MousePointerClick
+  MousePointerClick,
+  Sparkles,
+  ShieldAlert,
+  Gauge,
+  Search,
+  Replace
 } from "lucide-react";
 import BookmarkletButton from "@/components/BookmarkletButton";
 
@@ -492,6 +497,105 @@ export default function LandingPage() {
                   </div>
                 </motion.div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5.5 AI 에이전트 Section */}
+        <section className="py-24 bg-slate-900/50 border-y border-slate-800 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-6 relative z-10">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={fadeIn}
+              className="text-center mb-16"
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#03C75A]/10 border border-[#03C75A]/30 text-sm font-medium text-[#03C75A] mb-6">
+                <Sparkles className="w-4 h-4" />
+                AI 에이전트 내장
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">단순 쇼핑몰이 아닙니다, 구매를 돕는 AI 에이전트</h2>
+              <p className="text-lg text-slate-400 max-w-2xl mx-auto">로지픽의 AI가 새는 비용을 잡고, 더 저렴한 대안을 찾아 구매팀의 일을 대신합니다.</p>
+            </motion.div>
+
+            <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+              {/* 재무 가드너 */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 lg:p-10 hover:border-[#03C75A]/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="p-3 bg-[#03C75A]/10 rounded-xl">
+                    <ShieldAlert className="w-8 h-8 text-[#03C75A]" />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-bold text-white">재무 가드너</h3>
+                    <p className="text-sm text-slate-400">새는 비용을 지키는 AI</p>
+                  </div>
+                </div>
+                <ul className="space-y-6">
+                  <li className="flex items-start gap-4">
+                    <div className="p-2 bg-slate-900/60 rounded-lg mt-0.5">
+                      <Sparkles className="w-5 h-5 text-[#03C75A]" />
+                    </div>
+                    <div>
+                      <h4 className="text-white font-bold text-lg mb-1">이상 지출 자동 탐지</h4>
+                      <p className="text-slate-400 leading-relaxed">AI가 모든 주문을 검토해 사내 소모품에 부적합한 고가·사적 지출을 자동으로 플래그하고, 구매팀장의 검수를 거치기 전까지 진행을 막습니다.</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-4">
+                    <div className="p-2 bg-slate-900/60 rounded-lg mt-0.5">
+                      <Gauge className="w-5 h-5 text-[#03C75A]" />
+                    </div>
+                    <div>
+                      <h4 className="text-white font-bold text-lg mb-1">부서 예산 번레이트 예측</h4>
+                      <p className="text-slate-400 leading-relaxed">부서별 소비 속도를 분석해 예산 소진 시점을 예측하고, 적정 한도를 AI가 제안합니다. 한도 조정은 매니저가 직접 승인합니다.</p>
+                    </div>
+                  </li>
+                </ul>
+              </motion.div>
+
+              {/* 스마트 소싱 에이전트 */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.15 }}
+                className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 lg:p-10 hover:border-[#03C75A]/40 transition-colors"
+              >
+                <div className="flex items-center gap-3 mb-8">
+                  <div className="p-3 bg-[#03C75A]/10 rounded-xl">
+                    <Search className="w-8 h-8 text-[#03C75A]" />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-bold text-white">스마트 소싱 에이전트</h3>
+                    <p className="text-sm text-slate-400">더 싸게 사는 길을 찾는 AI</p>
+                  </div>
+                </div>
+                <ul className="space-y-6">
+                  <li className="flex items-start gap-4">
+                    <div className="p-2 bg-slate-900/60 rounded-lg mt-0.5">
+                      <TrendingDown className="w-5 h-5 text-[#03C75A]" />
+                    </div>
+                    <div>
+                      <h4 className="text-white font-bold text-lg mb-1">실시간 최저가 비교</h4>
+                      <p className="text-slate-400 leading-relaxed">키워드만 입력하면 네이버 쇼핑 최저가를 자동으로 검색해 자사 가격과의 절감액·스프레드를 계산하고 소싱 기록으로 남깁니다.</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-4">
+                    <div className="p-2 bg-slate-900/60 rounded-lg mt-0.5">
+                      <Replace className="w-5 h-5 text-[#03C75A]" />
+                    </div>
+                    <div>
+                      <h4 className="text-white font-bold text-lg mb-1">AI 대체 상품 추천</h4>
+                      <p className="text-slate-400 leading-relaxed">상품 상세에서 같은 분류의 더 저렴하거나 유사한 대안을 AI가 골라 절감액과 함께 제시합니다. 한 번의 클릭으로 더 합리적인 구매로 이동하세요.</p>
+                    </div>
+                  </li>
+                </ul>
+              </motion.div>
             </div>
           </div>
         </section>

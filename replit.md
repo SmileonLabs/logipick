@@ -39,7 +39,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱.
 - `artifacts/api-server/src/lib/` — session, margin, orderNumber 유틸리티
 - `artifacts/logipick/public/catalog/` — 시드 상품 이미지 (`{slug}_1..6.jpg`)
 - `artifacts/logipick/src/pages/` — 모든 프론트엔드 페이지 (스토어프론트 Home/Category/ProductDetail/Cart + Import + Admin* + 공개 마케팅 `Landing.tsx`)
-- `artifacts/logipick/src/pages/Landing.tsx` — 공개 마케팅 랜딩 페이지 (`/landing`, AuthGuard 밖). deep-blue/mint 핀테크 컨셉, framer-motion 스크롤 리빌. 북마크릿 PC 설치(`BookmarkletButton`) + 모바일 PWA 공유 사용법 설명 + `/login` CTA. 백엔드 호출 없음(순수 프레젠테이션).
+- `artifacts/logipick/src/pages/Landing.tsx` — 공개 마케팅 랜딩 페이지 (`/landing`, AuthGuard 밖). deep-blue/mint 핀테크 컨셉, framer-motion 스크롤 리빌. 북마크릿 PC 설치(`BookmarkletButton`) + 모바일 PWA 공유 사용법 설명 + **AI 에이전트 섹션(재무 가드너=이상지출탐지/번레이트, 스마트 소싱=최저가비교/대체상품추천)** + `/login` CTA. 백엔드 호출 없음(순수 프레젠테이션).
 - `artifacts/logipick/src/components/BookmarkletButton.tsx` — 북마크릿 `javascript:` 코드 **단일 소스** + 드래그 설치 버튼(`className`/`children` 스타일 가능). href는 mount 시 `setAttribute`로 주입(React sanitize 우회). Import 페이지와 랜딩 페이지가 공유.
 - `artifacts/logipick/src/pages/Import.tsx` — 상품 가져오기 수신 페이지 (북마크릿 `#data=` / 공유·붙여넣기 `?url`/`?text` 처리 + 미리보기 + 북마크릿 설치 카드)
 - `artifacts/logipick/public/manifest.webmanifest`, `public/sw.js`, `public/icon-{192,512}.png` — PWA (설치 + Web Share Target)
