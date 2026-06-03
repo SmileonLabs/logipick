@@ -89,22 +89,22 @@ export default function LandingPage() {
             >
               <motion.div variants={fadeIn} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/50 border border-slate-700 text-sm font-medium text-slate-300">
                 <span className="flex h-2 w-2 rounded-full bg-[#03C75A] animate-pulse"></span>
-                B2B 구매 및 후불 정산 플랫폼
+                AI 구매 사원 내장 · B2B 후불 정산 플랫폼
               </motion.div>
               
               <motion.h1 variants={fadeIn} className="text-5xl md:text-7xl font-extrabold text-white leading-tight tracking-tight">
-                쿠팡·네이버 쇼핑 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">그대로</span>,<br />
+                AI가 재주문을 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">먼저 챙기고</span>,<br />
                 결제는 한 달 뒤 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">후불 정산으로!</span>
               </motion.h1>
               
               <motion.p variants={fadeIn} className="text-xl md:text-2xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
-                기업 구매팀 및 경영지원팀을 위한 혁신적 B2B 핀테크 플랫폼. <br className="hidden md:block"/>
-                법인카드 선결제와 영수증 처리의 늪에서 벗어나세요.
+                AI 구매 사원이 재고 소진을 예측하고, 최저가를 소싱해, 결의서를 자동 작성합니다.<br className="hidden md:block"/>
+                구매팀장은 <strong className="text-slate-200">승인 한 번</strong>으로 끝 — 법인카드·영수증 걱정은 이제 그만.
               </motion.p>
               
               <motion.div variants={fadeIn} className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link href="/login" className="group px-8 py-4 rounded-full bg-[#03C75A] text-slate-900 font-bold text-lg hover:bg-emerald-400 transition-all hover:shadow-[0_0_30px_rgba(3,199,90,0.4)] flex items-center gap-2">
-                  지금 바로 시작하기
+                  AI 구매 사원 체험하기
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
                 <div className="px-8 py-4 rounded-full bg-slate-800 text-white font-medium text-lg border border-slate-700 flex items-center gap-2">
