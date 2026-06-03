@@ -277,8 +277,8 @@ export default function LandingPage() {
               variants={fadeIn}
               className="text-center mb-16"
             >
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">놀랍도록 쉬운 로지픽 장바구니 담기</h2>
-              <p className="text-lg text-slate-400">PC와 모바일, 언제 어디서든 클릭 한 번으로 끝.</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">놀랍도록 쉬운 로지픽 AI 장바구니 담기</h2>
+              <p className="text-lg text-slate-400">AI가 쿠팡 네이버 쇼핑에 있는 원하는 상품을 로지픽 장바구니로 가져와요!</p>
             </motion.div>
 
             <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
