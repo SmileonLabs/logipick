@@ -127,13 +127,18 @@ export default function ImportPage() {
       setError("쿠팡 또는 네이버 상품 URL만 지원합니다");
       return;
     }
+    const isCoupang = /coupang\.com/.test(host);
     setError("");
     extractInfo.mutate(
       { data: { url: trimmed } },
       {
         onSuccess: (data) => setPreviewFromExtracted(data, trimmed),
         onError: () =>
-          setError("상품 정보를 가져오지 못했습니다. URL을 확인하거나, 데스크톱에서는 '담기 버튼'을 사용해보세요."),
+          setError(
+            isCoupang
+              ? "쿠팡은 URL 붙여넣기로 상품 정보를 가져올 수 없습니다. PC 크롬에서 '담기 버튼'(북마크릿)을 사용해주세요."
+              : "상품 정보를 가져오지 못했습니다. 네이버 상품 상세 페이지 URL인지 확인하고 다시 시도해주세요.",
+          ),
       },
     );
   }
@@ -272,33 +277,44 @@ export default function ImportPage() {
 
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
         {/* Clipboard detection banner */}
-        {clipboardCandidate && !preview && !busy && (
-          <div className="bg-white rounded-2xl shadow-sm p-4 border-2 border-[#03C75A]">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-[#03C75A]/10 flex items-center justify-center shrink-0">
-                <ClipboardCheck className="w-5 h-5 text-[#03C75A]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-800">쿠팡·네이버 URL 감지됨</p>
-                <p className="text-[11px] text-gray-400 truncate mt-0.5">{clipboardCandidate}</p>
-                <div className="flex gap-2 mt-3">
-                  <button
-                    onClick={() => { importFromUrl(clipboardCandidate); setClipboardCandidate(null); }}
-                    className="flex-1 h-9 rounded-xl bg-[#03C75A] text-white text-sm font-bold hover:bg-[#02b350] active:scale-[0.98] transition-all"
-                  >
-                    이 상품 가져오기
-                  </button>
-                  <button
-                    onClick={() => setClipboardCandidate(null)}
-                    className="h-9 w-9 flex items-center justify-center rounded-xl border border-gray-200 text-gray-400 hover:bg-gray-50 transition-all shrink-0"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+        {clipboardCandidate && !preview && !busy && (() => {
+          const isCoupangClip = /coupang\.com/.test(clipboardCandidate);
+          return (
+            <div className={`bg-white rounded-2xl shadow-sm p-4 border-2 ${isCoupangClip ? "border-orange-400" : "border-[#03C75A]"}`}>
+              <div className="flex items-start gap-3">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${isCoupangClip ? "bg-orange-50" : "bg-[#03C75A]/10"}`}>
+                  <ClipboardCheck className={`w-5 h-5 ${isCoupangClip ? "text-orange-500" : "text-[#03C75A]"}`} />
                 </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-800">
+                    {isCoupangClip ? "쿠팡 URL 감지됨" : "네이버 URL 감지됨"}
+                  </p>
+                  <p className="text-[11px] text-gray-400 truncate mt-0.5">{clipboardCandidate}</p>
+                  {isCoupangClip ? (
+                    <p className="text-[11px] text-orange-600 mt-2">
+                      쿠팡은 URL 붙여넣기를 지원하지 않습니다. PC 크롬에서 '담기 버튼'(북마크릿)을 사용해주세요.
+                    </p>
+                  ) : (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={() => { importFromUrl(clipboardCandidate); setClipboardCandidate(null); }}
+                        className="flex-1 h-9 rounded-xl bg-[#03C75A] text-white text-sm font-bold hover:bg-[#02b350] active:scale-[0.98] transition-all"
+                      >
+                        이 상품 가져오기
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={() => setClipboardCandidate(null)}
+                  className="h-8 w-8 flex items-center justify-center rounded-xl border border-gray-200 text-gray-400 hover:bg-gray-50 transition-all shrink-0 mt-0.5"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Manual URL paste panel */}
         {!preview && (
