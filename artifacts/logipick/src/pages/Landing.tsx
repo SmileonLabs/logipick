@@ -99,7 +99,7 @@ export default function LandingPage() {
               
               <motion.p variants={fadeIn} className="text-xl md:text-2xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
                 AI 구매 사원이 재고 소진을 예측하고, 최저가를 소싱해, 결의서를 자동 작성합니다.<br className="hidden md:block"/>
-                구매팀장은 <strong className="text-slate-200">승인 한 번</strong>으로 끝 — 법인카드·영수증 걱정은 이제 그만.
+                구매팀장은 <strong className="text-slate-200">승인 한 번</strong>으로 끝. 법인카드 선결제와 영수증 처리의 늪에서 벗어나세요.
               </motion.p>
               
               <motion.div variants={fadeIn} className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
