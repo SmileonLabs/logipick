@@ -6,7 +6,7 @@ import {
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2, ShoppingCart, Loader2, AlertCircle, Minus, Plus } from "lucide-react";
+import { Trash2, ShoppingCart, Loader2, AlertCircle, Minus, Plus, ExternalLink } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon, assetUrl } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
@@ -60,10 +60,27 @@ export default function CartPage() {
     return (
       <div className="bg-gray-50 min-h-full flex flex-col items-center justify-center py-24 text-gray-400">
         <ShoppingCart className="w-14 h-14 mb-4 text-gray-200" />
-        <p className="text-sm mb-4">장바구니가 비어 있습니다</p>
-        <Link href="/" className="px-5 h-11 rounded-xl bg-[#03C75A] text-white font-semibold text-sm flex items-center">
-          쇼핑하러 가기
-        </Link>
+        <p className="text-sm mb-6">장바구니가 비어 있습니다</p>
+        <div className="flex gap-3">
+          <a
+            href="https://www.coupang.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-5 h-11 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 font-semibold text-sm hover:bg-orange-100 transition-colors"
+          >
+            🛒 쿠팡
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+          <a
+            href="https://shopping.naver.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-5 h-11 rounded-xl bg-green-50 border border-green-200 text-green-700 font-semibold text-sm hover:bg-green-100 transition-colors"
+          >
+            🟢 네이버쇼핑
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
       </div>
     );
   }
