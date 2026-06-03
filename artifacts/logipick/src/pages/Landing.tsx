@@ -33,6 +33,10 @@ import {
   Package,
   BarChart2,
   Coffee,
+  Download,
+  Plus,
+  Monitor,
+  Globe,
 } from "lucide-react";
 import BookmarkletButton from "@/components/BookmarkletButton";
 
@@ -402,7 +406,162 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 5. Dashboard Value Prop */}
+        {/* 5. PWA Install */}
+        <section className="py-24 bg-slate-900/60">
+          <div className="max-w-5xl mx-auto px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={fadeIn}
+              className="text-center mb-14"
+            >
+              <div className="inline-flex items-center gap-2 bg-[#03C75A]/10 border border-[#03C75A]/30 text-[#03C75A] text-sm font-medium px-4 py-1.5 rounded-full mb-5">
+                <Download className="w-4 h-4" />
+                앱 설치 불필요 · 브라우저에서 바로
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">로지픽을 앱처럼 설치하세요</h2>
+              <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+                PWA(Progressive Web App) 기술로 앱 스토어 없이 홈 화면에 추가하면 앱과 똑같이 실행됩니다.
+              </p>
+            </motion.div>
+
+            <div className="grid md:grid-cols-2 gap-8 mb-10">
+              {/* Android */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 relative overflow-hidden group"
+              >
+                <div className="absolute top-4 right-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                  <Globe className="w-24 h-24 text-[#03C75A]" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-3 bg-[#03C75A]/20 rounded-xl">
+                      <Globe className="w-7 h-7 text-[#03C75A]" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-white">Android (크롬)</h3>
+                      <p className="text-sm text-slate-400">Chrome 브라우저 권장</p>
+                    </div>
+                  </div>
+                  <ol className="space-y-4">
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-[#03C75A] text-slate-900 font-bold text-sm flex items-center justify-center shadow-[0_0_12px_rgba(3,199,90,0.4)]">1</span>
+                      <div>
+                        <p className="text-white font-medium">크롬으로 로지픽 접속</p>
+                        <p className="text-sm text-slate-400 mt-0.5">주소창에 <span className="font-mono text-[#03C75A]">logipick.replit.app</span> 입력</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-slate-700 text-white font-bold text-sm flex items-center justify-center">2</span>
+                      <div>
+                        <p className="text-white font-medium">주소창 우측 설치 아이콘 탭</p>
+                        <p className="text-sm text-slate-400 mt-0.5">또는 우측 상단 메뉴(⋮) → <strong className="text-slate-300">앱 설치</strong> 선택</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-slate-700 text-white font-bold text-sm flex items-center justify-center">3</span>
+                      <div>
+                        <p className="text-white font-medium">「설치」 버튼 탭 → 완료!</p>
+                        <p className="text-sm text-slate-400 mt-0.5">홈 화면에 로지픽 아이콘이 생깁니다</p>
+                      </div>
+                    </li>
+                  </ol>
+                  <div className="mt-6 flex items-center gap-2 bg-[#03C75A]/10 border border-[#03C75A]/20 rounded-xl p-3">
+                    <Share2 className="w-4 h-4 text-[#03C75A] shrink-0" />
+                    <p className="text-sm text-slate-300">설치 후 쿠팡·네이버 상품 페이지에서 <strong>공유 → 로지픽</strong> 선택하면 장바구니로 바로!</p>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* iOS */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.15 }}
+                className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 relative overflow-hidden group"
+              >
+                <div className="absolute top-4 right-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                  <Smartphone className="w-24 h-24 text-sky-400" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-3 bg-sky-500/20 rounded-xl">
+                      <Smartphone className="w-7 h-7 text-sky-400" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-white">iPhone / iPad (사파리)</h3>
+                      <p className="text-sm text-slate-400">Safari 브라우저 필수</p>
+                    </div>
+                  </div>
+                  <ol className="space-y-4">
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-sky-500 text-white font-bold text-sm flex items-center justify-center shadow-[0_0_12px_rgba(14,165,233,0.4)]">1</span>
+                      <div>
+                        <p className="text-white font-medium">Safari로 로지픽 접속</p>
+                        <p className="text-sm text-slate-400 mt-0.5">크롬·카카오 등 다른 앱은 홈 화면 추가 불가</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-slate-700 text-white font-bold text-sm flex items-center justify-center">2</span>
+                      <div>
+                        <p className="text-white font-medium">하단 공유 버튼(□↑) 탭</p>
+                        <p className="text-sm text-slate-400 mt-0.5">화면 하단 가운데 공유 아이콘을 누르세요</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-slate-700 text-white font-bold text-sm flex items-center justify-center">3</span>
+                      <div>
+                        <p className="text-white font-medium flex items-center gap-1">
+                          <Plus className="w-4 h-4 text-sky-400" />
+                          <strong className="text-slate-200">홈 화면에 추가</strong> 선택 → 추가
+                        </p>
+                        <p className="text-sm text-slate-400 mt-0.5">홈 화면에 로지픽 아이콘이 생깁니다</p>
+                      </div>
+                    </li>
+                  </ol>
+                  <div className="mt-6 flex items-center gap-2 bg-sky-500/10 border border-sky-500/20 rounded-xl p-3">
+                    <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
+                    <p className="text-sm text-slate-300">iOS에서는 URL 붙여넣기로 상품 가져오기를 이용하세요</p>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* PC 설치 */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="bg-slate-800/30 border border-slate-700 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-6"
+            >
+              <div className="flex items-center gap-4 flex-shrink-0">
+                <div className="p-3 bg-violet-500/20 rounded-xl">
+                  <Monitor className="w-7 h-7 text-violet-400" />
+                </div>
+                <div>
+                  <h4 className="text-lg font-bold text-white">PC에서도 설치 가능</h4>
+                  <p className="text-sm text-slate-400">Chrome / Edge 데스크톱</p>
+                </div>
+              </div>
+              <div className="flex-1 text-slate-400 text-sm leading-relaxed">
+                크롬·엣지 주소창 우측의 <strong className="text-slate-200">설치(⊕)</strong> 아이콘을 클릭하면 창 없이 앱처럼 실행됩니다. 작업 표시줄에 고정해두면 더 편리합니다.
+              </div>
+              <div className="flex-shrink-0">
+                <div className="flex items-center gap-2 bg-violet-500/10 border border-violet-500/30 text-violet-300 text-sm font-medium px-4 py-2 rounded-full">
+                  <Download className="w-4 h-4" />
+                  앱 스토어 불필요
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 6. Dashboard Value Prop */}
         <section className="py-24">
           <div className="max-w-7xl mx-auto px-6">
             <div className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 md:p-16 relative overflow-hidden">
