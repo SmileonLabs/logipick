@@ -42,7 +42,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱. 한국�
 - **Frontend** (`artifacts/logipick/src/`):
   - `pages/` — 스토어프론트(Home/Category/ProductDetail/Cart), Import, Dashboard, 정산/설정, Landing(공개 마케팅), Admin*(AdminDashboard/AdminSourcing/Catalog 등), AgentProcurement(`/agent`), BudgetInsights(`/budget`).
   - `pages/AdminSourcing.tsx` — 3탭: 「구매 예정 주문」(PENDING 주문 상품 소싱)/「직접 검색」(키워드 최저가)/「마진 리포트」(요약 카드 + recharts ComposedChart 월별 추이). 탭 초기값은 URL `?tab=`에서.
-  - `pages/AdminDashboard.tsx` — 운영 현황(SUPER_ADMIN 첫 화면). 상태별 주문 카드 + 이번 달 소싱 절감 요약(margin-report `{period}` 호출).
+  - `pages/AdminDashboard.tsx` — 운영 현황(SUPER_ADMIN 첫 화면). 상태별 주문 카드 + 이번 달 소싱 절감 요약(margin-report `{period}` 호출). 소싱 실적 카드(절감액·실마진율·커버리지)에 비교 기준 월 선택(`recentPeriods(6)` 드롭다운 → 선택 월 period로 별도 캐시키 margin-report 조회) + 각 카드 DeltaBadge(▲/▼, 비교 월 데이터 없으면 생략). 실적 0건 시 빈 상태 안내 카드는 `pending-items`로 '지금 소싱 가능한 주문 N건'(미소싱 distinct orderId) 표시.
   - `components/BookmarkletButton.tsx` — 북마크릿 `javascript:` 코드 단일 소스 + 드래그 설치 버튼(href는 mount 시 `setAttribute` 주입).
   - `context/CartContext.tsx` — 장바구니(localStorage, key 기반); `lib/format.ts` — formatWon, assetUrl.
   - `public/` — catalog 시드 이미지, PWA(`manifest.webmanifest`/`sw.js`/icons), `import-scraper.js`(북마크릿 동적 파서).

@@ -1,8 +1,11 @@
+import { useState } from "react";
 import {
   useGetAdminStats,
   getGetAdminStatsQueryKey,
   useGetSourcingMarginReport,
   getGetSourcingMarginReportQueryKey,
+  useGetPendingSourcingItems,
+  getGetPendingSourcingItemsQueryKey,
 } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import {
@@ -33,6 +36,23 @@ function previousPeriod(): string {
   const now = new Date();
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// 비교 기준으로 고를 수 있는 최근 N개월(이번 달 제외). 최신 → 과거 순.
+function recentPeriods(count: number): string[] {
+  const now = new Date();
+  const out: string[] = [];
+  for (let i = 1; i <= count; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+
+// "2026-05" → "5월" (비교 기간 라벨용).
+function periodLabel(period: string): string {
+  const month = Number(period.split("-")[1]);
+  return `${month}월`;
 }
 
 // 지난달 대비 증감 배지. 지난달 데이터(prev)가 없으면 null.
@@ -71,11 +91,20 @@ export default function AdminDashboard() {
   const { data: margin } = useGetSourcingMarginReport(marginParams, {
     query: { queryKey: getGetSourcingMarginReportQueryKey(marginParams) },
   });
-  // 지난달 대비 증감 비교용(별도 캐시 키).
-  const prevParams = { period: previousPeriod() };
+  // 운영자가 고른 비교 기준 월(기본=지난달). 선택 월마다 별도 캐시 키로 조회.
+  const [comparePeriod, setComparePeriod] = useState(previousPeriod());
+  const compareOptions = recentPeriods(6);
+  const prevParams = { period: comparePeriod };
   const { data: prevMargin } = useGetSourcingMarginReport(prevParams, {
     query: { queryKey: getGetSourcingMarginReportQueryKey(prevParams) },
   });
+  // 지금 소싱 가능한(아직 소싱 안 한) 주문 수 — 빈 상태 안내 카드용.
+  const { data: pendingItems } = useGetPendingSourcingItems({
+    query: { queryKey: getGetPendingSourcingItemsQueryKey() },
+  });
+  const sourceableOrderCount = pendingItems
+    ? new Set(pendingItems.filter((it) => !it.sourcedAt).map((it) => it.orderId)).size
+    : 0;
 
   if (isLoading || !stats) {
     return (
@@ -136,7 +165,7 @@ export default function AdminDashboard() {
 
         {margin && margin.sourcedItems > 0 ? (
           <div className="mb-5">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-2">
               <h2 className="text-sm font-semibold text-gray-500">이번 달 소싱 절감 현황</h2>
               <Link
                 href="/admin/sourcing?tab=report"
@@ -145,6 +174,22 @@ export default function AdminDashboard() {
               >
                 마진 리포트 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
+            </div>
+            <div className="flex items-center gap-1.5 mb-3 text-xs text-gray-500">
+              <span>비교 기준</span>
+              <select
+                data-testid="select-compare-period"
+                value={comparePeriod}
+                onChange={(e) => setComparePeriod(e.target.value)}
+                className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:border-primary focus:outline-none"
+              >
+                {compareOptions.map((p) => (
+                  <option key={p} value={p}>
+                    {periodLabel(p)}
+                  </option>
+                ))}
+              </select>
+              <span className="text-gray-400">대비 증감</span>
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div data-testid="dash-savings" className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4">
@@ -170,6 +215,13 @@ export default function AdminDashboard() {
                 </div>
                 <p className="text-xl font-bold text-gray-900">{margin.sourcedMarginRate.toFixed(1)}%</p>
                 <p className="text-xs text-gray-500 mt-0.5">실마진율 (기본 {margin.baseMarginRate.toFixed(1)}%)</p>
+                <div data-testid="dash-margin-rate-delta">
+                  <DeltaBadge
+                    current={margin.sourcedMarginRate}
+                    previous={prevMargin && prevMargin.sourcedItems > 0 ? prevMargin.sourcedMarginRate : null}
+                    format={(v) => `${v.toFixed(1)}%p`}
+                  />
+                </div>
               </div>
               <div data-testid="dash-coverage" className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4">
                 <div className="w-9 h-9 rounded-full bg-violet-50 flex items-center justify-center mb-2">
@@ -198,7 +250,11 @@ export default function AdminDashboard() {
                 <Search className="w-5 h-5 text-gray-500" />
               </div>
               <div>
-                <p className="font-semibold text-gray-900 text-sm">이번 달 아직 소싱한 주문이 없습니다</p>
+                <p className="font-semibold text-gray-900 text-sm">
+                  {sourceableOrderCount > 0
+                    ? `지금 소싱 가능한 주문 ${sourceableOrderCount}건`
+                    : "이번 달 아직 소싱한 주문이 없습니다"}
+                </p>
                 <p className="text-gray-500 text-xs">더 싼 공급처를 찾아 마진을 개선해 보세요</p>
               </div>
             </div>
