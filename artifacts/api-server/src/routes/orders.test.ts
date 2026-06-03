@@ -145,6 +145,41 @@ describe("POST /orders — 여신 차감", () => {
     expect(await getCredit(companyId)).toBe(1_000_000 - 21000);
   });
 
+  it("동시 주문 2건: 여신이 1건만 감당 가능하면 정확히 1건 201·1건 400, 차감은 1건분만", async () => {
+    // logipick 10000×1.05=10500. 여신 10500 → 1건만 가능.
+    const { companyId, cookie } = await setupCompany(10500);
+
+    const fire = () =>
+      request(app)
+        .post("/api/orders")
+        .set("Cookie", cookie)
+        .send({
+          items: [
+            {
+              productName: "사무실 생수 2L",
+              quantity: 1,
+              source: "NAVER",
+              originalUrl: "https://shopping.naver.com/concurrent",
+              originalPrice: 10000,
+            },
+          ],
+        });
+
+    const [a, b] = await Promise.all([fire(), fire()]);
+    // 성공한 주문은 cleanup 대상에 등록.
+    for (const r of [a, b]) {
+      if (r.status === 201) createdOrderIds.push(r.body.id);
+    }
+    const statuses = [a.status, b.status].sort();
+
+    // 회사행 FOR UPDATE 직렬화로 정확히 1건만 통과.
+    expect(statuses).toEqual([201, 400]);
+    const failed = [a, b].find((r) => r.status === 400);
+    expect(failed!.body.error).toBe("여신 한도 초과");
+    // 차감은 1건분(10500)만 — 이중 차감·초과 지출 없음.
+    expect(await getCredit(companyId)).toBe(0);
+  });
+
   it("여신 한도를 초과하는 주문은 400 으로 거부되고 여신은 변하지 않는다", async () => {
     const { companyId, cookie } = await setupCompany(5000);
 

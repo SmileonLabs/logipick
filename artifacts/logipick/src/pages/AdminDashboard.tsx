@@ -18,6 +18,9 @@ import {
   PiggyBank,
   Percent,
   Gauge,
+  Search,
+  TrendingUp,
+  TrendingDown,
 } from "lucide-react";
 import { formatWon } from "@/lib/format";
 
@@ -26,12 +29,52 @@ function currentPeriod(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function previousPeriod(): string {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+}
+
+// 지난달 대비 증감 배지. 지난달 데이터(prev)가 없으면 null.
+function DeltaBadge({
+  current,
+  previous,
+  format,
+}: {
+  current: number;
+  previous: number | null;
+  format: (v: number) => string;
+}) {
+  if (previous === null) return null;
+  const diff = current - previous;
+  const rounded = Math.round(diff * 10) / 10;
+  if (rounded === 0) {
+    return <span className="inline-flex items-center text-[11px] font-medium text-gray-400 mt-1">전월과 동일</span>;
+  }
+  const up = rounded > 0;
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 text-[11px] font-semibold mt-1 ${
+        up ? "text-emerald-600" : "text-rose-500"
+      }`}
+    >
+      {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+      {format(Math.abs(rounded))}
+    </span>
+  );
+}
+
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useGetAdminStats({ query: { queryKey: getGetAdminStatsQueryKey() } });
   const period = currentPeriod();
   const marginParams = { period };
   const { data: margin } = useGetSourcingMarginReport(marginParams, {
     query: { queryKey: getGetSourcingMarginReportQueryKey(marginParams) },
+  });
+  // 지난달 대비 증감 비교용(별도 캐시 키).
+  const prevParams = { period: previousPeriod() };
+  const { data: prevMargin } = useGetSourcingMarginReport(prevParams, {
+    query: { queryKey: getGetSourcingMarginReportQueryKey(prevParams) },
   });
 
   if (isLoading || !stats) {
@@ -91,7 +134,7 @@ export default function AdminDashboard() {
           </Link>
         )}
 
-        {margin && margin.sourcedItems > 0 && (
+        {margin && margin.sourcedItems > 0 ? (
           <div className="mb-5">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-gray-500">이번 달 소싱 절감 현황</h2>
@@ -113,6 +156,13 @@ export default function AdminDashboard() {
                   {formatWon(Math.abs(margin.totalSavings))}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">총 소싱 절감액</p>
+                <div data-testid="dash-savings-delta">
+                  <DeltaBadge
+                    current={margin.totalSavings}
+                    previous={prevMargin && prevMargin.sourcedItems > 0 ? prevMargin.totalSavings : null}
+                    format={(v) => formatWon(v)}
+                  />
+                </div>
               </div>
               <div data-testid="dash-margin-rate" className="bg-white rounded-2xl shadow-sm border border-gray-100 px-4 py-4">
                 <div className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center mb-2">
@@ -127,9 +177,33 @@ export default function AdminDashboard() {
                 </div>
                 <p className="text-xl font-bold text-gray-900">{margin.coverageRate.toFixed(1)}%</p>
                 <p className="text-xs text-gray-500 mt-0.5">소싱 커버리지</p>
+                <div data-testid="dash-coverage-delta">
+                  <DeltaBadge
+                    current={margin.coverageRate}
+                    previous={prevMargin && prevMargin.sourcedItems > 0 ? prevMargin.coverageRate : null}
+                    format={(v) => `${v.toFixed(1)}%p`}
+                  />
+                </div>
               </div>
             </div>
           </div>
+        ) : (
+          <Link
+            href="/admin/sourcing?tab=report"
+            data-testid="dash-sourcing-empty"
+            className="flex items-center justify-between bg-white border border-dashed border-gray-300 rounded-2xl px-4 py-4 mb-5 active:scale-[0.99] transition-transform"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                <Search className="w-5 h-5 text-gray-500" />
+              </div>
+              <div>
+                <p className="font-semibold text-gray-900 text-sm">이번 달 아직 소싱한 주문이 없습니다</p>
+                <p className="text-gray-500 text-xs">더 싼 공급처를 찾아 마진을 개선해 보세요</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-gray-400" />
+          </Link>
         )}
 
         <h2 className="text-sm font-semibold text-gray-500 mb-3">상태별 주문</h2>
