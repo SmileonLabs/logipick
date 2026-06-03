@@ -21,12 +21,18 @@ import {
 } from "lucide-react";
 import { formatWon } from "@/lib/format";
 
+function currentPeriod(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useGetAdminStats({ query: { queryKey: getGetAdminStatsQueryKey() } });
-  const { data: margin } = useGetSourcingMarginReport(
-    {},
-    { query: { queryKey: getGetSourcingMarginReportQueryKey({}) } },
-  );
+  const period = currentPeriod();
+  const marginParams = { period };
+  const { data: margin } = useGetSourcingMarginReport(marginParams, {
+    query: { queryKey: getGetSourcingMarginReportQueryKey(marginParams) },
+  });
 
   if (isLoading || !stats) {
     return (
@@ -88,9 +94,9 @@ export default function AdminDashboard() {
         {margin && margin.sourcedItems > 0 && (
           <div className="mb-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-gray-500">소싱 절감 현황</h2>
+              <h2 className="text-sm font-semibold text-gray-500">이번 달 소싱 절감 현황</h2>
               <Link
-                href="/admin/sourcing"
+                href="/admin/sourcing?tab=report"
                 data-testid="link-sourcing-report"
                 className="text-xs font-medium text-primary inline-flex items-center gap-0.5 hover:underline"
               >

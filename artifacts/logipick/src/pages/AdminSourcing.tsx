@@ -45,10 +45,16 @@ import {
 
 type Tab = "pending" | "search" | "report";
 
+function initialTab(): Tab {
+  if (typeof window === "undefined") return "pending";
+  const t = new URLSearchParams(window.location.search).get("tab");
+  return t === "search" || t === "report" ? t : "pending";
+}
+
 export default function AdminSourcingPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [sourcingItem, setSourcingItem] = useState<PendingSourcingItem | null>(null);
 
   return (
