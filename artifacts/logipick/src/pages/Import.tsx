@@ -21,7 +21,6 @@ import {
   ExternalLink,
   Download,
   Plus,
-  Monitor,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon } from "@/lib/format";
@@ -512,13 +511,6 @@ function PwaInstallCard() {
             <li>하단 공유 버튼 (□↑) 탭</li>
             <li><Plus className="inline w-3 h-3" /> <b>홈 화면에 추가</b> 선택 → 추가</li>
           </ol>
-        </div>
-        {/* PC */}
-        <div className="rounded-xl border border-gray-100 p-3 flex items-center gap-3">
-          <Monitor className="w-4 h-4 text-gray-400 shrink-0" />
-          <p className="text-[11px] text-gray-500">
-            <b className="text-gray-700">PC (크롬/엣지)</b> — 주소창 우측 설치(⊕) 클릭 후 「설치」
-          </p>
         </div>
       </div>
     </div>
