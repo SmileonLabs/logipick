@@ -20,7 +20,11 @@ import {
   ShieldAlert,
   Gauge,
   Search,
-  Replace
+  Replace,
+  Bot,
+  RefreshCcw,
+  Clock,
+  ThumbsUp,
 } from "lucide-react";
 import BookmarkletButton from "@/components/BookmarkletButton";
 
@@ -597,6 +601,82 @@ export default function LandingPage() {
                 </ul>
               </motion.div>
             </div>
+
+            {/* AI 구매 사원 — full-width card */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+              className="mt-8 max-w-6xl mx-auto bg-gradient-to-br from-slate-800/60 to-[#03C75A]/5 border border-[#03C75A]/30 rounded-3xl p-8 lg:p-12 relative overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 w-64 h-64 bg-[#03C75A]/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="relative z-10">
+                <div className="flex flex-col lg:flex-row lg:items-center gap-10">
+                  {/* 왼쪽: 설명 */}
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="p-3 bg-[#03C75A]/15 rounded-xl">
+                        <Bot className="w-8 h-8 text-[#03C75A]" />
+                      </div>
+                      <div>
+                        <h3 className="text-2xl font-bold text-white">AI 구매 사원</h3>
+                        <p className="text-sm text-slate-400">반복 구매를 대신 챙기는 AI</p>
+                      </div>
+                    </div>
+                    <p className="text-slate-300 leading-relaxed mb-6">
+                      팀이 자주 구매하는 소모품을 AI가 스스로 파악해 <strong className="text-white">재주문이 필요한 시점</strong>을 알리고 결의서를 자동 작성합니다.
+                      매니저가 한 번 승인하면 발주까지 완료 — 구매팀의 반복 업무를 획기적으로 줄입니다.
+                    </p>
+                    <ul className="space-y-4">
+                      <li className="flex items-start gap-3">
+                        <RefreshCcw className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                        <span className="text-slate-300"><strong className="text-white">재주문 주기 분석</strong> — 과거 구매 이력으로 품목별 소비 주기를 계산해 적절한 발주 시점을 예측</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <Clock className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                        <span className="text-slate-300"><strong className="text-white">긴급도 알림</strong> — OVERDUE / DUE_SOON 등급으로 재주문 긴급도를 표시해 누락 없이 대응</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <ThumbsUp className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                        <span className="text-slate-300"><strong className="text-white">수동 승인 구조</strong> — 자동 발주 없음. AI 결의서를 매니저가 검토·승인해야만 주문이 생성되어 통제권 유지</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* 오른쪽: 결의서 카드 목업 */}
+                  <div className="lg:w-80 shrink-0">
+                    <div className="bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden shadow-2xl">
+                      <div className="bg-slate-800/60 px-5 py-3 border-b border-slate-700 flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">AI 구매 사원 · 재주문 제안</span>
+                        <span className="flex h-2 w-2 rounded-full bg-[#03C75A] animate-pulse" />
+                      </div>
+                      <div className="p-5 space-y-4">
+                        {[
+                          { name: "A4 복사용지 (500매)", urgency: "OVERDUE", cycle: "30일", savings: "₩12,000" },
+                          { name: "볼펜 세트 (12자루)", urgency: "DUE_SOON", cycle: "45일", savings: "₩3,500" },
+                        ].map((item) => (
+                          <div key={item.name} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                            <div className="flex items-start justify-between gap-2 mb-2">
+                              <p className="text-sm font-semibold text-white leading-snug">{item.name}</p>
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${item.urgency === "OVERDUE" ? "bg-red-500/20 text-red-400" : "bg-amber-500/20 text-amber-400"}`}>
+                                {item.urgency === "OVERDUE" ? "긴급" : "곧 필요"}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-400 mb-3">평균 주기 {item.cycle} · 예상 절감 {item.savings}</p>
+                            <div className="flex gap-2">
+                              <button className="flex-1 py-1.5 rounded-lg bg-[#03C75A] text-slate-900 text-xs font-bold hover:bg-emerald-400 transition-colors">승인 발주</button>
+                              <button className="flex-1 py-1.5 rounded-lg bg-slate-700 text-slate-300 text-xs font-medium hover:bg-slate-600 transition-colors">반려</button>
+                            </div>
+                          </div>
+                        ))}
+                        <p className="text-center text-xs text-slate-500 pt-1">AI가 분석한 제안 · 매니저 최종 승인 필요</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
 
