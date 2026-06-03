@@ -21,6 +21,10 @@ import {
   ExternalLink,
   Download,
   Plus,
+  ClipboardCheck,
+  Link2,
+  ChevronDown,
+  X,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon } from "@/lib/format";
@@ -89,8 +93,12 @@ export default function ImportPage() {
   const [optionInfo, setOptionInfo] = useState("");
   const [selectedOpt, setSelectedOpt] = useState(0);
   const [error, setError] = useState("");
+  const [clipboardCandidate, setClipboardCandidate] = useState<string | null>(null);
+  const [pasteUrl, setPasteUrl] = useState("");
+  const [showPaste, setShowPaste] = useState(false);
 
   const ranIncoming = useRef(false);
+  const lastClipChecked = useRef<string>("");
 
   function setPreviewFromExtracted(e: ExtractedProduct, url: string) {
     setPreview({
@@ -129,6 +137,29 @@ export default function ImportPage() {
       },
     );
   }
+
+  // Clipboard auto-detection: when page becomes visible again, check for Coupang/Naver URLs.
+  useEffect(() => {
+    async function checkClipboard() {
+      if (!navigator.clipboard?.readText) return;
+      try {
+        const text = await navigator.clipboard.readText();
+        const candidate = firstUrlIn(text) || text.trim();
+        if (candidate === lastClipChecked.current) return;
+        lastClipChecked.current = candidate;
+        const host = hostOf(candidate);
+        if (host && SUPPORTED_HOST.test(host)) {
+          setClipboardCandidate(candidate);
+        }
+      } catch {
+        // Permission denied or not available — silent.
+      }
+    }
+    const onVisibility = () => { if (document.visibilityState === "visible") checkClipboard(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    checkClipboard();
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   // Handle incoming data from bookmarklet (#data=) or share target / paste (?url=/?text=).
   useEffect(() => {
@@ -240,6 +271,74 @@ export default function ImportPage() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-4 space-y-4">
+        {/* Clipboard detection banner */}
+        {clipboardCandidate && !preview && !busy && (
+          <div className="bg-white rounded-2xl shadow-sm p-4 border-2 border-[#03C75A]">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full bg-[#03C75A]/10 flex items-center justify-center shrink-0">
+                <ClipboardCheck className="w-5 h-5 text-[#03C75A]" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-gray-800">쿠팡·네이버 URL 감지됨</p>
+                <p className="text-[11px] text-gray-400 truncate mt-0.5">{clipboardCandidate}</p>
+                <div className="flex gap-2 mt-3">
+                  <button
+                    onClick={() => { importFromUrl(clipboardCandidate); setClipboardCandidate(null); }}
+                    className="flex-1 h-9 rounded-xl bg-[#03C75A] text-white text-sm font-bold hover:bg-[#02b350] active:scale-[0.98] transition-all"
+                  >
+                    이 상품 가져오기
+                  </button>
+                  <button
+                    onClick={() => setClipboardCandidate(null)}
+                    className="h-9 w-9 flex items-center justify-center rounded-xl border border-gray-200 text-gray-400 hover:bg-gray-50 transition-all shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Manual URL paste panel */}
+        {!preview && (
+          <div className="bg-white rounded-2xl shadow-sm">
+            <button
+              onClick={() => setShowPaste(!showPaste)}
+              className="w-full flex items-center gap-2 px-4 py-3.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+            >
+              <Link2 className="w-4 h-4 shrink-0" />
+              <span>URL로 직접 가져오기</span>
+              <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${showPaste ? "rotate-180" : ""}`} />
+            </button>
+            {showPaste && (
+              <div className="px-4 pb-4 flex gap-2">
+                <Input
+                  autoFocus
+                  placeholder="https://www.coupang.com/vp/products/..."
+                  value={pasteUrl}
+                  onChange={(e) => setPasteUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && pasteUrl.trim()) {
+                      importFromUrl(pasteUrl.trim());
+                      setPasteUrl("");
+                      setShowPaste(false);
+                    }
+                  }}
+                  className="flex-1 text-sm h-10 rounded-xl border-gray-200"
+                />
+                <button
+                  onClick={() => { if (pasteUrl.trim()) { importFromUrl(pasteUrl.trim()); setPasteUrl(""); setShowPaste(false); } }}
+                  disabled={!pasteUrl.trim() || busy}
+                  className="h-10 px-4 rounded-xl bg-[#03C75A] text-white text-sm font-bold disabled:opacity-40 hover:bg-[#02b350] active:scale-[0.98] transition-all shrink-0"
+                >
+                  가져오기
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Loading incoming */}
         {busy && !preview && (
           <div className="bg-white rounded-2xl shadow-sm p-8 text-center text-gray-500">
@@ -447,17 +546,17 @@ export default function ImportPage() {
             <p className="text-sm font-semibold text-gray-800">모바일에서 사용하기</p>
           </div>
           <div className="text-xs text-gray-500 space-y-2">
-            <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-amber-700">
-              <b>⚠️ 제한 사항</b>: 공유하기를 통한 자동 가져오기는 <b>Android + Chrome에서 PWA를 설치한 경우에만</b> 작동합니다. 쿠팡·네이버 네이티브 앱은 자체 공유 UI를 써서 로지픽이 목록에 나타나지 않을 수 있습니다.
+            <div className="bg-[#03C75A]/8 border border-[#03C75A]/20 rounded-xl p-3 text-gray-700">
+              <b className="text-[#03C75A]">✓ 추천 방법 (iOS · Android 모두 작동)</b><br />
+              쿠팡·네이버 앱에서 상품 URL을 <b>복사</b>한 뒤 로지픽으로 돌아오면,<br />
+              화면 상단에 <b>「이 상품 가져오기」</b> 버튼이 자동으로 나타납니다.
             </div>
-            <p className="font-semibold text-gray-600 pt-1">Android Chrome에서 공유하기를 쓰려면</p>
+            <p className="font-semibold text-gray-600 pt-1">Android Chrome 브라우저에서 공유하기</p>
             <ol className="space-y-1 list-decimal list-inside">
-              <li>아래 방법으로 로지픽을 홈 화면에 설치하세요.</li>
-              <li><b>모바일 Chrome 브라우저</b>로 쿠팡·네이버 상품 페이지 접속</li>
+              <li>Chrome으로 쿠팡·네이버 상품 페이지 접속</li>
               <li>브라우저 공유 버튼 → 공유 대상에서 <b>로지픽</b> 선택</li>
+              <li>※ 로지픽이 홈 화면에 설치된 경우에만 목록에 표시됨</li>
             </ol>
-            <p className="font-semibold text-gray-600 pt-1">iOS · 네이티브 앱 사용자는</p>
-            <p>상품 URL을 복사한 뒤 로지픽 앱을 열고 붙여넣기하면 자동으로 인식합니다.</p>
           </div>
         </div>
 
