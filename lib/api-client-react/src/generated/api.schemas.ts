@@ -551,6 +551,8 @@ export interface DashboardSummary {
   pendingCount: number;
   purchasingCount: number;
   shippingCount?: number;
+  /** 이상 지출로 검수 대기 중인(FLAGGED) 주문 건수 */
+  pendingReviewCount?: number;
 }
 
 export interface MonthlyStatement {

@@ -7,7 +7,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱. 한국�
 - `pnpm --filter @workspace/api-server run dev` — API 서버 (port 5000 → proxy: /api)
 - `pnpm --filter @workspace/logipick run dev` — 프론트엔드 (port 24255 → proxy: /)
 - `pnpm run typecheck` — 전체 타입 검사
-- `pnpm --filter @workspace/api-server run test` — API 통합 테스트 (vitest + supertest, 실제 dev DB 연동). 테스트 파일: `sourcing.test.ts`(주문 연동 소싱), `orders.test.ts`(여신 차감·취소/검수 복원·동시성·CANCELLED terminal), `review.test.ts`(이상 지출 검수: FLAGGED 판정·진행 가드·권한/교차회사·승인/거절 결과), `agent.test.ts`(AI 구매 사원 승인 발주·여신 차감·동시 승인). `classifySpending`/`searchNaverShopping`은 모킹(env에 키 존재 → 실호출 방지). DB 픽스처 공유라 직렬 실행(`fileParallelism:false`).
+- `pnpm --filter @workspace/api-server run test` — API 통합 테스트 (vitest + supertest, 실제 dev DB 연동). 테스트 파일: `sourcing.test.ts`(주문 연동 소싱), `orders.test.ts`(여신 차감·취소/검수 복원·동시성·CANCELLED terminal), `review.test.ts`(이상 지출 검수: FLAGGED 판정·진행 가드·권한/교차회사·승인/거절 결과), `agent.test.ts`(AI 구매 사원 승인 발주·여신 차감·동시 승인), `ai.test.ts`(`classifySpending` fail-open 단위 테스트: OpenAI throw/이상 응답/무키 시 NORMAL 폴백, `vi.mock("openai")`+`vi.hoisted`). `classifySpending`/`searchNaverShopping`은 모킹(env에 키 존재 → 실호출 방지). DB 픽스처 공유라 직렬 실행(`fileParallelism:false`).
 - `pnpm run build` — 전체 빌드
 - `pnpm --filter @workspace/api-spec run codegen` — OpenAPI → React Query 훅 + Zod 스키마 재생성
 - `pnpm --filter @workspace/db run push` — DB 스키마 변경 적용 (dev only)
@@ -72,7 +72,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱. 한국�
 
 - **로그인**: 기업 계정 이메일/비밀번호.
 - **스토어프론트(`/`)**: 이벤트 배너·카테고리·진열. **카테고리/상품 상세**(이미지·평점·AI 대체 상품 추천·연관상품). **장바구니**: 수량 조절 → 여신 검증 후 주문.
-- **현황/MY(`/dashboard`)**: 여신 게이지·이번 달 결제 예정액·상태별 주문·최근 주문. AI 구매 사원 대기 제안 N건 배너(ADMIN).
+- **현황/MY(`/dashboard`)**: 여신 게이지·이번 달 결제 예정액·상태별 주문·최근 주문. AI 구매 사원 대기 제안 N건 배너(ADMIN)·이상 지출 검수 대기 N건 배너(ADMIN, `pendingReviewCount`>0 시, /orders 이동). 둘 다 0건이면 숨김.
 - **상품 가져오기(`/import`)**: 북마크릿/모바일 공유/URL 붙여넣기 → 수량·옵션 → 장바구니.
 - **주문 관리**: 상태 필터·상세·진행 트래커·취소. 이상 지출 검수(FLAGGED 배지+사유, 진행 차단, 매니저 승인/거절).
 - **AI 구매 사원(`/agent`, ADMIN)**: 「지금 점검」 → 재주문 결의서 카드(긴급도·주기·소진 예상·예상 결제액·AI 문장) → 승인하고 발주/반려. 자동 발주 없음.

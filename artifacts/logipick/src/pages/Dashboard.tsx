@@ -10,7 +10,7 @@ import {
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import { ShoppingCart, ClipboardList, Receipt, ChevronRight, Package, Bot } from "lucide-react";
+import { ShoppingCart, ClipboardList, Receipt, ChevronRight, Package, Bot, AlertTriangle } from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "승인대기",
@@ -51,6 +51,7 @@ export default function DashboardPage() {
     query: { queryKey: getGetAgentProposalsQueryKey(), enabled: isManager },
   });
   const pendingProposalCount = (proposals ?? []).filter((p) => p.status === "PROPOSED").length;
+  const pendingReviewCount = summary?.pendingReviewCount ?? 0;
 
   const creditUsedPct = summary && summary.creditLimit > 0
     ? Math.min(100, Math.round((summary.usedCredit / summary.creditLimit) * 100))
@@ -115,6 +116,26 @@ export default function DashboardPage() {
                 AI 구매 사원이 재주문 {pendingProposalCount}건을 제안했어요
               </p>
               <p className="text-xs text-gray-500 mt-0.5">소진 임박 소모품을 확인하고 승인하세요</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+          </Link>
+        )}
+
+        {/* ── 이상 지출 검수 배너 (구매팀장 전용) ── */}
+        {isManager && pendingReviewCount > 0 && (
+          <Link
+            href="/orders"
+            data-testid="banner-pending-review"
+            className="flex items-center gap-3 bg-white rounded-2xl shadow-sm p-4 border-l-4 border-l-red-500 hover:bg-gray-50 transition-colors"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-red-50 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-gray-900">
+                검수가 필요한 주문 {pendingReviewCount}건이 있어요
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">이상 지출로 표시된 주문을 확인하고 승인 또는 거절하세요</p>
             </div>
             <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
           </Link>

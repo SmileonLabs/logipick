@@ -46,6 +46,11 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
   const pendingCount = allOrders.filter((o) => o.status === "PENDING").length;
   const purchasingCount = allOrders.filter((o) => o.status === "PURCHASING").length;
   const shippingCount = allOrders.filter((o) => o.status === "SHIPPING").length;
+  // 이상 지출로 검수 대기 중인(FLAGGED) 주문. APPROVE 시 reviewStatus=APPROVED 로 빠지고,
+  // REJECT 시 status=CANCELLED 가 되지만 reviewStatus 는 FLAGGED 로 남으므로 취소건은 제외한다.
+  const pendingReviewCount = allOrders.filter(
+    (o) => o.reviewStatus === "FLAGGED" && o.status !== "CANCELLED"
+  ).length;
 
   const creditLimit = parseFloat(company.creditLimit);
   const availableCredit = parseFloat(company.availableCredit);
@@ -58,6 +63,7 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
     pendingCount,
     purchasingCount,
     shippingCount,
+    pendingReviewCount,
   });
 });
 

@@ -9,3 +9,4 @@
 - [Coupang/Naver import scraping](coupang-naver-import-scrape.md) — bookmarklet = thin loader of server parser + bundled CSP fallback; window.open avoids CSP; Coupang variant options have no inline price; server fetch = 403.
 - [Logipick bookmarklet options](logipick-bookmarklet-options.md) — Coupang 「수량」 is radio rows (not <select>); parser single-sourced in /tmp/bm_new.js → import-scraper.js + BookmarkletButton.tsx inline fallback (regen via gen_bookmarklet.cjs).
 - [api-server test harness](api-server-test-harness.md) — vitest+supertest vs real dev DB; OPENAI/NAVER keys ARE set so mock AI/Naver; hand-signed HMAC cookie; companyId from DB user not cookie.
+- [Vitest mock OpenAI in ai.ts](vitest-mock-openai.md) — ai.ts captures client at import from OPENAI_API_KEY; mock SDK via vi.mock("openai")+vi.hoisted; no-key path needs delete env+vi.resetModules+dynamic import.

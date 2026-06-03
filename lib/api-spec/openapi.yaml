@@ -1834,6 +1834,9 @@ components:
           type: integer
         shippingCount:
           type: integer
+        pendingReviewCount:
+          type: integer
+          description: 이상 지출로 검수 대기 중인(FLAGGED) 주문 건수
 
     MonthlyStatement:
       type: object

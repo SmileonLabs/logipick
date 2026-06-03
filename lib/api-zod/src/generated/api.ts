@@ -91,7 +91,8 @@ export const GetDashboardSummaryResponse = zod.object({
   "currentMonthAmount": zod.number(),
   "pendingCount": zod.number(),
   "purchasingCount": zod.number(),
-  "shippingCount": zod.number().optional()
+  "shippingCount": zod.number().optional(),
+  "pendingReviewCount": zod.number().optional().describe('이상 지출로 검수 대기 중인(FLAGGED) 주문 건수')
 })
 
 
