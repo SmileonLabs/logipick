@@ -25,6 +25,11 @@ import {
   RefreshCcw,
   Clock,
   ThumbsUp,
+  Cloud,
+  CalendarDays,
+  ArrowLeftRight,
+  MessageSquareText,
+  Zap,
 } from "lucide-react";
 import BookmarkletButton from "@/components/BookmarkletButton";
 
@@ -680,7 +685,141 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 6. CTA Section */}
+        {/* 6. Advanced AI Scenarios */}
+        <section className="py-24 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-[#03C75A]/3 to-transparent pointer-events-none" />
+          <div className="max-w-7xl mx-auto px-6 relative z-10">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={fadeIn}
+              className="text-center mb-16"
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/70 border border-slate-700 text-sm font-medium text-slate-300 mb-6">
+                <Zap className="w-4 h-4 text-[#03C75A]" />
+                AI가 먼저 움직입니다
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">사람처럼 생각하고, 사람보다 빠르게</h2>
+              <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+                단순 자동화를 넘어, 외부 상황과 가격 변동을 스스로 읽고 구매팀보다 먼저 행동합니다.
+              </p>
+            </motion.div>
+
+            <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+
+              {/* 시나리오 2: 컨텍스트 기반 예측 구매 */}
+              <motion.div
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 lg:p-10 flex flex-col gap-8 hover:border-[#03C75A]/40 transition-colors"
+              >
+                <div>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-3 bg-sky-500/10 rounded-xl">
+                      <Cloud className="w-7 h-7 text-sky-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-sky-400 uppercase tracking-wider mb-0.5">시나리오 2</p>
+                      <h3 className="text-xl font-bold text-white">컨텍스트 기반 예측 구매</h3>
+                    </div>
+                  </div>
+                  <p className="text-slate-400 leading-relaxed text-sm">
+                    날씨·일정·시즌 이슈 등 외부 데이터를 스스로 해석해 필요한 물품을 먼저 제안합니다.
+                  </p>
+                </div>
+
+                <ul className="space-y-4">
+                  <li className="flex items-start gap-3">
+                    <Cloud className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-300">
+                      <strong className="text-white">기상 정보 연동</strong> — "다음 주부터 역대급 장마 시작" 뉴스 감지 시,
+                      사내 비치용 장우산·제습제를 오픈마켓에서 자동 소싱
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <CalendarDays className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-300">
+                      <strong className="text-white">캘린더 연동</strong> — "다음 주 신규 입사자 3명 출근" 이벤트 포착 시,
+                      웰컴 키트(사무용품·마우스·키보드)를 쿠팡에서 선제적으로 장바구니에 준비
+                    </span>
+                  </li>
+                </ul>
+
+                {/* AI 결재 보고서 */}
+                <div className="bg-slate-900/70 border border-slate-700 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <MessageSquareText className="w-4 h-4 text-[#03C75A]" />
+                    <span className="text-xs font-semibold text-[#03C75A] uppercase tracking-wider">AI 사원 로지픽의 트렌드 예측 제안</span>
+                  </div>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    "팀장님, 다음 주 월요일에 경영지원팀과 마케팅팀에 총 <strong className="text-white">3명의 신규 입사자</strong>가 예정되어 있습니다.
+                    기존에 지급하시던 가성비 사무용품 세트와 모니터 받침대를 네이버 최저가 기준으로 소싱하여 장바구니에 올려두었습니다.
+                    검토 후 승인해 주세요!"
+                  </p>
+                </div>
+              </motion.div>
+
+              {/* 시나리오 3: 영리한 대안 상품 & 최저가 네고 */}
+              <motion.div
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                className="bg-slate-800/40 border border-slate-700 rounded-3xl p-8 lg:p-10 flex flex-col gap-8 hover:border-[#03C75A]/40 transition-colors"
+              >
+                <div>
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-3 bg-amber-500/10 rounded-xl">
+                      <ArrowLeftRight className="w-7 h-7 text-amber-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-0.5">시나리오 3</p>
+                      <h3 className="text-xl font-bold text-white">영리한 대안 상품 & 거래처 네고</h3>
+                    </div>
+                  </div>
+                  <p className="text-slate-400 leading-relaxed text-sm">
+                    "더 싼 데 없나?" 최저가 비교와 품목 대체 행위를 AI가 자동화합니다.
+                    가격이 오르는 순간 AI가 먼저 대안을 찾아 발주를 멈춥니다.
+                  </p>
+                </div>
+
+                <ul className="space-y-4">
+                  <li className="flex items-start gap-3">
+                    <TrendingDown className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-300">
+                      <strong className="text-white">가격 급등 감지</strong> — 정기 구매 상품 단가가 쿠팡에서 20% 인상되면
+                      AI가 즉시 발주를 중단하고 동일 규격의 더 저렴한 대안 탐색 시작
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <Search className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-300">
+                      <strong className="text-white">크로스 플랫폼 소싱</strong> — 쿠팡·네이버 등 오픈마켓을 실시간 탐색해
+                      성분·규격이 동일하면서 가격은 더 낮은 브랜드 대안을 자동 추천
+                    </span>
+                  </li>
+                </ul>
+
+                {/* AI 결재 보고서 */}
+                <div className="bg-slate-900/70 border border-slate-700 rounded-2xl p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <MessageSquareText className="w-4 h-4 text-[#03C75A]" />
+                    <span className="text-xs font-semibold text-[#03C75A] uppercase tracking-wider">AI 사원 로지픽의 비용 절감 보고</span>
+                  </div>
+                  <p className="text-sm text-slate-300 leading-relaxed">
+                    "총무팀에서 신청한 A브랜드 물티슈가 최근 쿠팡에서 단가가 인상되었습니다.
+                    네이버 쇼핑 실시간 탐색 결과, 성분과 용량이 <strong className="text-white">99% 동일하면서 단가는 15% 더 저렴한</strong> B브랜드 최저가 상품을 찾아 교체해 두었습니다.
+                    이대로 결제하시면 이번 달 비품 예산 <strong className="text-white">45,000원</strong>을 아낄 수 있습니다."
+                  </p>
+                </div>
+              </motion.div>
+
+            </div>
+          </div>
+        </section>
+
+        {/* 7. CTA Section */}
         <section className="py-32 relative">
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#03C75A]/5"></div>
           <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
