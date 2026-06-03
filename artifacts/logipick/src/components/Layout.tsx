@@ -1,5 +1,5 @@
 import { Link, useLocation, useRoute } from "wouter";
-import { Home, LayoutGrid, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X, LayoutDashboard, DownloadCloud, PiggyBank, Bot } from "lucide-react";
+import { Home, ShoppingCart, ClipboardList, Receipt, Settings as SettingsIcon, LogOut, Building2, Menu, X, LayoutDashboard, DownloadCloud, PiggyBank, Bot } from "lucide-react";
 import { useGetMe, useLogout } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
@@ -8,14 +8,13 @@ import { useCart } from "@/context/CartContext";
 
 const navItems = [
   { href: "/", label: "홈", icon: Home },
-  { href: "/category/all", label: "카테고리", icon: LayoutGrid },
+  { href: "/import", label: "AI 장바구니", icon: DownloadCloud },
   { href: "/cart", label: "장바구니", icon: ShoppingCart },
   { href: "/orders", label: "주문 관리", icon: ClipboardList },
   { href: "/dashboard", label: "현황", icon: LayoutDashboard },
 ];
 
 const moreNavItems = [
-  { href: "/import", label: "상품 가져오기", icon: DownloadCloud },
   { href: "/settlement", label: "정산", icon: Receipt },
   { href: "/settings", label: "설정", icon: SettingsIcon },
 ];
