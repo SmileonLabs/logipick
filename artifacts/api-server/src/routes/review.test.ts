@@ -271,3 +271,116 @@ describe("POST /orders/:id/review — 검수 대상·권한 가드", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("POST /orders/:id/review — 승인/거절 결과", () => {
+  it("APPROVE → reviewStatus=APPROVED (주문 상태·여신은 그대로)", async () => {
+    const { companyId, userId, cookie } = await setupCompany(1_000_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+    });
+
+    const res = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "APPROVE" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.reviewStatus).toBe("APPROVED");
+    // 승인은 진행을 허용할 뿐 주문 상태/여신을 바꾸지 않는다.
+    expect(res.body.status).toBe("PENDING");
+
+    const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId));
+    expect(order.reviewStatus).toBe("APPROVED");
+    expect(order.status).toBe("PENDING");
+
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(1_000_000);
+  });
+
+  it("APPROVE 후에는 진행(PURCHASING) 상태 변경이 허용된다", async () => {
+    const { companyId, userId, cookie } = await setupCompany(1_000_000);
+    const orderId = await seedOrder({ companyId, userId, reviewStatus: "FLAGGED" });
+
+    const approveRes = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "APPROVE" });
+    expect(approveRes.status).toBe(200);
+
+    const progressRes = await request(app)
+      .patch(`/api/orders/${orderId}/status`)
+      .set("Cookie", cookie)
+      .send({ status: "PURCHASING" });
+    expect(progressRes.status).toBe(200);
+    expect(progressRes.body.status).toBe("PURCHASING");
+  });
+
+  it("REJECT → 주문 CANCELLED + 여신이 logipickAmount 만큼 복원된다", async () => {
+    // 회사가 이미 21000 만큼 차감된 상태(979000)라고 가정 → REJECT 시 1_000_000 으로 복원.
+    const { companyId, userId, cookie } = await setupCompany(979_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+    });
+
+    const res = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("CANCELLED");
+
+    const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId));
+    expect(order.status).toBe("CANCELLED");
+
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(979_000 + 21000);
+  });
+
+  it("REJECT 로 취소된 주문은 다시 검수할 수 없다 (여신 중복 복원 방지)", async () => {
+    const { companyId, userId, cookie } = await setupCompany(979_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+    });
+
+    const first = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+    expect(first.status).toBe(200);
+
+    const second = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+    expect(second.status).toBe(400);
+
+    // 여신은 정확히 1회만 복원되어야 한다.
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(979_000 + 21000);
+  });
+
+  it("잘못된 decision 값은 400", async () => {
+    const { companyId, userId, cookie } = await setupCompany(1_000_000);
+    const orderId = await seedOrder({ companyId, userId, reviewStatus: "FLAGGED" });
+
+    const res = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "MAYBE" });
+    expect(res.status).toBe(400);
+
+    // 검수 상태는 그대로.
+    const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId));
+    expect(order.reviewStatus).toBe("FLAGGED");
+  });
+});

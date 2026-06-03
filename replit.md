@@ -7,7 +7,7 @@ B2B 기업 구매 대행 및 후불 여신 정산 서비스 MVP 웹앱. 한국�
 - `pnpm --filter @workspace/api-server run dev` — API 서버 (port 5000 → proxy: /api)
 - `pnpm --filter @workspace/logipick run dev` — 프론트엔드 (port 24255 → proxy: /)
 - `pnpm run typecheck` — 전체 타입 검사
-- `pnpm --filter @workspace/api-server run test` — API 통합 테스트 (vitest + supertest, 실제 dev DB 연동). 테스트 파일: `sourcing.test.ts`(주문 연동 소싱), `orders.test.ts`(여신 차감·취소/검수 복원·동시성·CANCELLED terminal), `review.test.ts`(이상 지출 검수: FLAGGED 판정·진행 가드·권한/교차회사), `agent.test.ts`(AI 구매 사원 승인 발주·여신 차감·동시 승인). `classifySpending`/`searchNaverShopping`은 모킹(env에 키 존재 → 실호출 방지). DB 픽스처 공유라 직렬 실행(`fileParallelism:false`).
+- `pnpm --filter @workspace/api-server run test` — API 통합 테스트 (vitest + supertest, 실제 dev DB 연동). 테스트 파일: `sourcing.test.ts`(주문 연동 소싱), `orders.test.ts`(여신 차감·취소/검수 복원·동시성·CANCELLED terminal), `review.test.ts`(이상 지출 검수: FLAGGED 판정·진행 가드·권한/교차회사·승인/거절 결과), `agent.test.ts`(AI 구매 사원 승인 발주·여신 차감·동시 승인). `classifySpending`/`searchNaverShopping`은 모킹(env에 키 존재 → 실호출 방지). DB 픽스처 공유라 직렬 실행(`fileParallelism:false`).
 - `pnpm run build` — 전체 빌드
 - `pnpm --filter @workspace/api-spec run codegen` — OpenAPI → React Query 훅 + Zod 스키마 재생성
 - `pnpm --filter @workspace/db run push` — DB 스키마 변경 적용 (dev only)
