@@ -8,7 +8,7 @@ import { useCart } from "@/context/CartContext";
 
 const navItems = [
   { href: "/", label: "홈", icon: Home },
-  { href: "/import", label: "AI 장바구니", icon: DownloadCloud },
+  { href: "/import", label: "AI CART", icon: DownloadCloud },
   { href: "/cart", label: "장바구니", icon: ShoppingCart },
   { href: "/orders", label: "주문 관리", icon: ClipboardList },
   { href: "/dashboard", label: "현황", icon: LayoutDashboard },

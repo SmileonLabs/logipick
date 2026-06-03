@@ -65,7 +65,7 @@ export default function HomePage() {
       : 0;
 
   const quickMenus = [
-    { href: "/import", label: "AI 장바구니", icon: DownloadCloud, color: "bg-[#03C75A]/10 text-[#03C75A]" },
+    { href: "/import", label: "AI CART", icon: DownloadCloud, color: "bg-[#03C75A]/10 text-[#03C75A]" },
     { href: "/cart", label: "장바구니", icon: ShoppingCart, color: "bg-blue-50 text-blue-600" },
     { href: "/orders", label: "주문 관리", icon: ClipboardList, color: "bg-indigo-50 text-indigo-600" },
     { href: "/dashboard", label: "현황", icon: LayoutDashboard, color: "bg-purple-50 text-purple-600" },
@@ -257,7 +257,7 @@ export default function HomePage() {
                   className="mt-3 inline-flex items-center gap-1 text-xs text-primary font-medium"
                 >
                   <DownloadCloud className="w-3.5 h-3.5" />
-                  AI 장바구니로 첫 주문 시작하기
+                  AI CART로 첫 주문 시작하기
                 </Link>
               </div>
             ) : (

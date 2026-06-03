@@ -233,7 +233,7 @@ export default function ImportPage() {
   return (
     <div className="bg-gray-50 min-h-full pb-28">
       <div className="bg-white px-4 sm:px-6 pt-5 pb-5 shadow-sm">
-        <h1 className="text-lg font-bold text-gray-900">AI 장바구니</h1>
+        <h1 className="text-lg font-bold text-gray-900">AI CART</h1>
         <p className="text-sm text-gray-500 mt-1">
           쿠팡·네이버 상품을 클릭 한 번으로 로지픽 장바구니에 담으세요.
         </p>
@@ -433,7 +433,7 @@ export default function ImportPage() {
             </a>
           </div>
           <p className="text-[11px] text-gray-400 mt-2">
-            원하는 상품 페이지에서 북마크 버튼을 누르면 바로 AI 장바구니에 담깁니다.
+            원하는 상품 페이지에서 북마크 버튼을 누르면 바로 AI CART에 담깁니다.
           </p>
         </div>
 
@@ -529,7 +529,7 @@ function BookmarkletCard() {
         클릭하면 그 상품을 바로 가져옵니다.
       </p>
       <BookmarkletButton className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#03C75A] text-white text-sm font-bold cursor-grab active:cursor-grabbing select-none">
-        <MousePointerClick className="w-4 h-4" /> AI 장바구니
+        <MousePointerClick className="w-4 h-4" /> AI CART
       </BookmarkletButton>
       <p className="text-[11px] text-gray-400 mt-2">
         클릭이 아니라 <b>드래그</b>해서 북마크바에 놓아야 합니다.

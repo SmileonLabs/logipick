@@ -120,7 +120,7 @@ export default function LandingPage() {
               </motion.div>
               
               <motion.h1 variants={fadeIn} className="text-5xl md:text-7xl font-extrabold text-white leading-tight tracking-tight">
-                AI 장바구니로 쿠팡·네이버 쇼핑 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">그대로</span>,<br />
+                AI CART로 쿠팡·네이버 쇼핑 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">그대로</span>,<br />
                 결제는 한 달 뒤 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">후불 정산으로!</span>
               </motion.h1>
               
@@ -318,7 +318,7 @@ export default function LandingPage() {
               variants={fadeIn}
               className="text-center mb-16"
             >
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">놀랍도록 쉬운 로지픽 AI 장바구니 담기</h2>
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">놀랍도록 쉬운 로지픽 AI CART 담기</h2>
               <p className="text-lg text-slate-400">AI가 쿠팡 네이버 쇼핑에 있는 원하는 상품을 로지픽 장바구니로 가져와요!</p>
             </motion.div>
 
