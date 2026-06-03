@@ -45,6 +45,7 @@ export * from './healthStatus';
 export * from './importProductInput';
 export * from './importProductInputSource';
 export * from './listAdminOrdersParams';
+export * from './listAdminOrdersReview';
 export * from './listAdminOrdersStatus';
 export * from './listOrdersParams';
 export * from './listOrdersStatus';

@@ -9,6 +9,8 @@
 export interface AdminStats {
   totalOrders: number;
   totalCompanies: number;
+  /** 검수 대기 중인 주문 수 (FLAGGED이면서 취소되지 않은 주문 — 거절/취소된 주문 제외) */
+  flaggedCount: number;
   pendingCount: number;
   purchasingCount: number;
   shippingCount: number;

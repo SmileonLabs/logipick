@@ -836,6 +836,7 @@ export const AdminDeleteEventParams = zod.object({
 export const GetAdminStatsResponse = zod.object({
   "totalOrders": zod.number(),
   "totalCompanies": zod.number(),
+  "flaggedCount": zod.number().describe('검수 대기 중인 주문 수 (FLAGGED이면서 취소되지 않은 주문 — 거절\/취소된 주문 제외)'),
   "pendingCount": zod.number(),
   "purchasingCount": zod.number(),
   "shippingCount": zod.number(),
@@ -864,6 +865,7 @@ export const ListAdminCompaniesResponse = zod.array(ListAdminCompaniesResponseIt
  */
 export const ListAdminOrdersQueryParams = zod.object({
   "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']).optional(),
+  "review": zod.enum(['FLAGGED']).optional().describe('검수 상태 필터 (FLAGGED=검수 대기 주문만 — FLAGGED이면서 취소되지 않은 주문, 거절\/취소된 주문 제외)'),
   "companyId": zod.coerce.number().optional()
 })
 

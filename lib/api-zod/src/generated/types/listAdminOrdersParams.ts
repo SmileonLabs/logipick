@@ -5,9 +5,14 @@
  * 로지픽(Logipick) B2B 구매대행 서비스 API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListAdminOrdersReview } from './listAdminOrdersReview';
 import type { ListAdminOrdersStatus } from './listAdminOrdersStatus';
 
 export type ListAdminOrdersParams = {
 status?: ListAdminOrdersStatus;
+/**
+ * 검수 상태 필터 (FLAGGED=검수 대기 주문만 — FLAGGED이면서 취소되지 않은 주문, 거절/취소된 주문 제외)
+ */
+review?: ListAdminOrdersReview;
 companyId?: number;
 };

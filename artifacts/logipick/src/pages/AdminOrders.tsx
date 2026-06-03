@@ -18,6 +18,7 @@ const STATUS_META: Record<string, { label: string; dot: string; text: string }> 
 
 const FILTERS = [
   { value: "", label: "전체" },
+  { value: "FLAGGED", label: "검수 대기", review: true },
   { value: "PENDING", label: "승인대기" },
   { value: "PURCHASING", label: "구매중" },
   { value: "SHIPPING", label: "배송중" },
@@ -38,19 +39,28 @@ export default function AdminOrders() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const status = new URLSearchParams(search).get("status") ?? "";
+  const review = new URLSearchParams(search).get("review") ?? "";
   const [companyId, setCompanyId] = useState<string>("");
 
-  function setStatus(v: string) {
+  function applyFilter(f: (typeof FILTERS)[number]) {
     const sp = new URLSearchParams(search);
-    if (v) sp.set("status", v);
-    else sp.delete("status");
+    sp.delete("status");
+    sp.delete("review");
+    if ("review" in f && f.review) sp.set("review", "FLAGGED");
+    else if (f.value) sp.set("status", f.value);
     const qs = sp.toString();
     navigate(`/admin/orders${qs ? `?${qs}` : ""}`);
+  }
+
+  function isActive(f: (typeof FILTERS)[number]) {
+    if ("review" in f && f.review) return review === "FLAGGED";
+    return review === "" && status === f.value;
   }
 
   const { data: companies } = useListAdminCompanies({ query: { queryKey: getListAdminCompaniesQueryKey() } });
   const { data: orders, isLoading } = useListAdminOrders({
     status: status ? (status as ListAdminOrdersStatus) : undefined,
+    review: review === "FLAGGED" ? "FLAGGED" : undefined,
     companyId: companyId ? Number(companyId) : undefined,
   });
 
@@ -59,18 +69,28 @@ export default function AdminOrders() {
       <div className="bg-white px-4 md:px-8 pt-5 pb-3 border-b border-gray-100 sticky top-0 z-10">
         <h1 className="text-lg md:text-xl font-bold text-gray-900 mb-3">주문 처리</h1>
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              data-testid={`filter-${f.value || "all"}`}
-              onClick={() => setStatus(f.value)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                status === f.value ? "bg-primary text-primary-foreground" : "bg-gray-100 text-gray-600"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+          {FILTERS.map((f) => {
+            const active = isActive(f);
+            const isReview = "review" in f && f.review;
+            return (
+              <button
+                key={f.value}
+                data-testid={`filter-${f.value || "all"}`}
+                onClick={() => applyFilter(f)}
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  active
+                    ? isReview
+                      ? "bg-rose-500 text-white"
+                      : "bg-primary text-primary-foreground"
+                    : isReview
+                      ? "bg-rose-50 text-rose-600"
+                      : "bg-gray-100 text-gray-600"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
         </div>
         <div className="mt-2">
           <select

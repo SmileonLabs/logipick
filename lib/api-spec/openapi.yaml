@@ -708,6 +708,12 @@ paths:
           schema:
             type: string
             enum: [PENDING, PURCHASING, SHIPPING, COMPLETED, CANCELLED]
+        - name: review
+          in: query
+          description: 검수 상태 필터 (FLAGGED=검수 대기 주문만 — FLAGGED이면서 취소되지 않은 주문, 거절/취소된 주문 제외)
+          schema:
+            type: string
+            enum: [FLAGGED]
         - name: companyId
           in: query
           schema:
@@ -1150,12 +1156,15 @@ components:
 
     AdminStats:
       type: object
-      required: [totalOrders, totalCompanies, pendingCount, purchasingCount, shippingCount, completedCount, cancelledCount]
+      required: [totalOrders, totalCompanies, pendingCount, purchasingCount, shippingCount, completedCount, cancelledCount, flaggedCount]
       properties:
         totalOrders:
           type: integer
         totalCompanies:
           type: integer
+        flaggedCount:
+          type: integer
+          description: 검수 대기 중인 주문 수 (FLAGGED이면서 취소되지 않은 주문 — 거절/취소된 주문 제외)
         pendingCount:
           type: integer
         purchasingCount:

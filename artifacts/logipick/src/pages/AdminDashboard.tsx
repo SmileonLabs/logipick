@@ -24,6 +24,7 @@ import {
   Search,
   TrendingUp,
   TrendingDown,
+  AlertTriangle,
 } from "lucide-react";
 import { formatWon } from "@/lib/format";
 
@@ -144,6 +145,25 @@ export default function AdminDashboard() {
       </div>
 
       <div className="px-4 md:px-8 py-6 max-w-4xl">
+        {stats.flaggedCount > 0 && (
+          <Link
+            href="/admin/orders?review=FLAGGED"
+            data-testid="banner-pending-review"
+            className="flex items-center justify-between bg-rose-50 border border-rose-200 rounded-2xl px-4 py-4 mb-5 active:scale-[0.99] transition-transform"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-rose-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-rose-900 text-sm">검수 대기 주문 {stats.flaggedCount}건</p>
+                <p className="text-rose-700 text-xs">이상 지출로 보류된 주문을 확인하고 승인 또는 거절하세요</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-rose-500" />
+          </Link>
+        )}
+
         {stats.pendingCount > 0 && (
           <Link
             href="/admin/orders?status=PENDING"

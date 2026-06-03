@@ -101,11 +101,18 @@ router.get("/admin/stats", requireSuperAdmin, async (_req, res) => {
     .select({ totalCompanies: sql<number>`count(*)::int` })
     .from(companiesTable);
 
+  // 검수 대기 = FLAGGED이면서 아직 취소되지 않은 주문(REJECT는 status=CANCELLED로 처리되나 reviewStatus는 FLAGGED 유지).
+  const [{ flaggedCount }] = await db
+    .select({ flaggedCount: sql<number>`count(*)::int` })
+    .from(ordersTable)
+    .where(and(eq(ordersTable.reviewStatus, "FLAGGED"), ne(ordersTable.status, "CANCELLED")));
+
   const totalOrders = Object.values(counts).reduce((a, b) => a + b, 0);
 
   res.json({
     totalOrders,
     totalCompanies,
+    flaggedCount,
     pendingCount: counts.PENDING,
     purchasingCount: counts.PURCHASING,
     shippingCount: counts.SHIPPING,
@@ -134,10 +141,15 @@ router.get("/admin/companies", requireSuperAdmin, async (_req, res) => {
 });
 
 router.get("/admin/orders", requireSuperAdmin, async (req, res) => {
-  const { status, companyId } = req.query as { status?: string; companyId?: string };
+  const { status, review, companyId } = req.query as { status?: string; review?: string; companyId?: string };
 
   const conditions = [];
   if (status) conditions.push(eq(ordersTable.status, status as any));
+  // 검수 대기 = FLAGGED이면서 아직 취소되지 않은 주문(REJECT 처리 시 status=CANCELLED, reviewStatus는 FLAGGED 유지).
+  if (review === "FLAGGED") {
+    conditions.push(eq(ordersTable.reviewStatus, "FLAGGED"));
+    conditions.push(ne(ordersTable.status, "CANCELLED"));
+  }
   if (companyId) conditions.push(eq(ordersTable.companyId, parseInt(companyId)));
 
   const rows = await db
