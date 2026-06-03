@@ -50,10 +50,19 @@ function recentPeriods(count: number): string[] {
   return out;
 }
 
-// "2026-05" → "5월" (비교 기간 라벨용).
-function periodLabel(period: string): string {
+// "2026-05" → "5월" (연도 표시용).
+function periodMonthLabel(period: string): string {
   const month = Number(period.split("-")[1]);
   return `${month}월`;
+}
+
+// 몇 개월 전인지 라벨 — "지난달 (5월)", "2개월 전 (4월)", …
+function periodLabel(period: string, index: number): string {
+  const monthLabel = periodMonthLabel(period);
+  if (index === 0) return `지난달 (${monthLabel})`;
+  if (index === 1) return `2개월 전 (${monthLabel})`;
+  if (index === 2) return `3개월 전 (${monthLabel})`;
+  return `${index + 1}개월 전 (${monthLabel})`;
 }
 
 // 지난달 대비 증감 배지. 지난달 데이터(prev)가 없으면 null.
@@ -203,9 +212,9 @@ export default function AdminDashboard() {
                 onChange={(e) => setComparePeriod(e.target.value)}
                 className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:border-primary focus:outline-none"
               >
-                {compareOptions.map((p) => (
+                {compareOptions.map((p, i) => (
                   <option key={p} value={p}>
-                    {periodLabel(p)}
+                    {periodLabel(p, i)}
                   </option>
                 ))}
               </select>
