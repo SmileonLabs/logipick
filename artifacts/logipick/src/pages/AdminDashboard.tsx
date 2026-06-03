@@ -189,7 +189,7 @@ export default function AdminDashboard() {
           </div>
         ) : (
           <Link
-            href="/admin/sourcing?tab=report"
+            href="/admin/sourcing"
             data-testid="dash-sourcing-empty"
             className="flex items-center justify-between bg-white border border-dashed border-gray-300 rounded-2xl px-4 py-4 mb-5 active:scale-[0.99] transition-transform"
           >
