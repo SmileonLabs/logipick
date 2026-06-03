@@ -7,11 +7,10 @@ import {
   type ExtractedProduct,
   type ImportProductInputSource,
 } from "@workspace/api-client-react";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {
   Loader2,
-  Search,
   AlertCircle,
   ShoppingCart,
   DownloadCloud,
@@ -19,6 +18,10 @@ import {
   MousePointerClick,
   CheckCircle2,
   Star,
+  ExternalLink,
+  Download,
+  Plus,
+  Monitor,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon } from "@/lib/format";
@@ -88,7 +91,6 @@ export default function ImportPage() {
   const [selectedOpt, setSelectedOpt] = useState(0);
   const [error, setError] = useState("");
 
-  const [pasteUrl, setPasteUrl] = useState("");
   const ranIncoming = useRef(false);
 
   function setPreviewFromExtracted(e: ExtractedProduct, url: string) {
@@ -232,9 +234,9 @@ export default function ImportPage() {
   return (
     <div className="bg-gray-50 min-h-full pb-28">
       <div className="bg-white px-4 sm:px-6 pt-5 pb-5 shadow-sm">
-        <h1 className="text-lg font-bold text-gray-900">상품 가져오기</h1>
+        <h1 className="text-lg font-bold text-gray-900">AI 장바구니</h1>
         <p className="text-sm text-gray-500 mt-1">
-          쿠팡·네이버에서 보고 있는 상품을 로지픽 장바구니로 가져옵니다.
+          쿠팡·네이버 상품을 클릭 한 번으로 로지픽 장바구니에 담으세요.
         </p>
       </div>
 
@@ -402,32 +404,37 @@ export default function ImportPage() {
           </div>
         )}
 
-        {/* Manual paste */}
+        {/* Coupang / Naver shortcuts */}
         <div className="bg-white rounded-2xl shadow-sm p-4">
-          <p className="text-sm font-semibold text-gray-800 mb-2">URL 붙여넣기</p>
-          <div className="flex gap-2">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <Input
-                data-testid="input-paste-url"
-                placeholder="쿠팡 / 네이버 상품 URL"
-                value={pasteUrl}
-                onChange={(e) => setPasteUrl(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && pasteUrl.trim() && importFromUrl(pasteUrl)}
-                className="pl-9 border-gray-200 bg-gray-50 focus:bg-white text-sm h-11 rounded-xl"
-              />
-            </div>
-            <button
-              data-testid="button-paste-import"
-              onClick={() => pasteUrl.trim() && importFromUrl(pasteUrl)}
-              disabled={busy || !pasteUrl.trim()}
-              className="px-4 h-11 rounded-xl bg-gray-900 text-white text-sm font-semibold shrink-0 hover:bg-gray-800 active:scale-95 transition-all disabled:opacity-50"
+          <p className="text-sm font-semibold text-gray-800 mb-3">쇼핑 바로가기</p>
+          <div className="grid grid-cols-2 gap-3">
+            <a
+              href="https://www.coupang.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 transition-colors"
             >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "가져오기"}
-            </button>
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🛒</span>
+                <span className="text-sm font-semibold text-orange-700">쿠팡</span>
+              </div>
+              <ExternalLink className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+            </a>
+            <a
+              href="https://shopping.naver.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🟢</span>
+                <span className="text-sm font-semibold text-green-700">네이버쇼핑</span>
+              </div>
+              <ExternalLink className="w-3.5 h-3.5 text-green-500 shrink-0" />
+            </a>
           </div>
           <p className="text-[11px] text-gray-400 mt-2">
-            모바일은 쿠팡·네이버 앱의 <b>공유</b> → 로지픽으로 보내거나, 위에 URL을 붙여넣으세요.
+            원하는 상품 페이지에서 북마크 버튼을 누르면 바로 AI 장바구니에 담깁니다.
           </p>
         </div>
 
@@ -441,11 +448,77 @@ export default function ImportPage() {
             <p className="text-sm font-semibold text-gray-800">모바일에서 사용하기</p>
           </div>
           <ol className="text-xs text-gray-500 space-y-1.5 list-decimal list-inside">
-            <li>홈 화면에 로지픽을 설치하세요 (브라우저 메뉴 → 홈 화면에 추가).</li>
+            <li>아래 방법으로 로지픽을 홈 화면에 설치하세요.</li>
             <li>쿠팡·네이버 앱/웹에서 상품의 <b>공유</b> 버튼을 누르세요.</li>
             <li>공유 대상에서 <b>로지픽</b>을 선택하면 자동으로 가져옵니다. (Android/Chrome)</li>
-            <li>iOS 등 미지원 환경은 공유 → URL 복사 후 위 입력창에 붙여넣으세요.</li>
+            <li>iOS는 공유 → URL 복사 후, 로지픽 Safari에서 붙여넣기하세요.</li>
           </ol>
+        </div>
+
+        {/* PWA Install */}
+        <PwaInstallCard />
+      </div>
+    </div>
+  );
+}
+
+function PwaInstallCard() {
+  const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void> }) | null>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const handler = (e: Event) => { e.preventDefault(); setInstallPrompt(e as Event & { prompt: () => Promise<void> }); };
+    const doneHandler = () => setInstalled(true);
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", doneHandler);
+    return () => { window.removeEventListener("beforeinstallprompt", handler); window.removeEventListener("appinstalled", doneHandler); };
+  }, []);
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <Download className="w-4 h-4 text-[#03C75A]" />
+        <p className="text-sm font-semibold text-gray-800">로지픽 앱 설치</p>
+      </div>
+
+      {installed ? (
+        <div className="flex items-center gap-2 text-sm text-[#03C75A] font-semibold py-2">
+          <CheckCircle2 className="w-4 h-4" /> 설치 완료! 홈 화면에서 바로 실행하세요.
+        </div>
+      ) : installPrompt ? (
+        <button
+          onClick={async () => { await installPrompt.prompt(); setInstallPrompt(null); }}
+          className="w-full flex items-center justify-center gap-2 h-10 rounded-xl bg-[#03C75A] text-white text-sm font-bold hover:bg-[#02b350] active:scale-[0.98] transition-all mb-3"
+        >
+          <Download className="w-4 h-4" /> 지금 바로 설치하기 (Android / PC)
+        </button>
+      ) : null}
+
+      <div className="space-y-3">
+        {/* Android */}
+        <div className="rounded-xl border border-gray-100 p-3">
+          <p className="text-xs font-semibold text-gray-700 mb-1.5">🤖 Android (크롬)</p>
+          <ol className="text-[11px] text-gray-500 space-y-1 list-decimal list-inside">
+            <li>크롬으로 로지픽 접속</li>
+            <li>주소창 우측 설치(⊕) 아이콘 탭 또는 메뉴(⋮) → <b>앱 설치</b></li>
+            <li>「설치」 버튼 탭 → 홈 화면에 아이콘 추가</li>
+          </ol>
+        </div>
+        {/* iOS */}
+        <div className="rounded-xl border border-gray-100 p-3">
+          <p className="text-xs font-semibold text-gray-700 mb-1.5">🍎 iPhone / iPad (사파리)</p>
+          <ol className="text-[11px] text-gray-500 space-y-1 list-decimal list-inside">
+            <li>Safari로 로지픽 접속 (크롬·카카오 앱 불가)</li>
+            <li>하단 공유 버튼 (□↑) 탭</li>
+            <li><Plus className="inline w-3 h-3" /> <b>홈 화면에 추가</b> 선택 → 추가</li>
+          </ol>
+        </div>
+        {/* PC */}
+        <div className="rounded-xl border border-gray-100 p-3 flex items-center gap-3">
+          <Monitor className="w-4 h-4 text-gray-400 shrink-0" />
+          <p className="text-[11px] text-gray-500">
+            <b className="text-gray-700">PC (크롬/엣지)</b> — 주소창 우측 설치(⊕) 클릭 후 「설치」
+          </p>
         </div>
       </div>
     </div>
@@ -464,14 +537,10 @@ function BookmarkletCard() {
         클릭하면 그 상품을 바로 가져옵니다.
       </p>
       <BookmarkletButton className="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#03C75A] text-white text-sm font-bold cursor-grab active:cursor-grabbing select-none">
-        <MousePointerClick className="w-4 h-4" /> 로지픽에 담기
+        <MousePointerClick className="w-4 h-4" /> AI 장바구니
       </BookmarkletButton>
       <p className="text-[11px] text-gray-400 mt-2">
         클릭이 아니라 <b>드래그</b>해서 북마크바에 놓아야 합니다.
-      </p>
-      <p className="text-[11px] text-amber-600 mt-1">
-        이미 설치하셨다면 <b>기존 북마크를 지우고 다시 설치</b>해 주세요. 이후에는 가져오기 로직이
-        개선되어도 <b>다시 설치할 필요 없이</b> 자동으로 최신 방식이 적용됩니다.
       </p>
     </div>
   );
