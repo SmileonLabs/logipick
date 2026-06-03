@@ -30,6 +30,9 @@ import {
   ArrowLeftRight,
   MessageSquareText,
   Zap,
+  Package,
+  BarChart2,
+  Coffee,
 } from "lucide-react";
 import BookmarkletButton from "@/components/BookmarkletButton";
 
@@ -707,6 +710,87 @@ export default function LandingPage() {
             </motion.div>
 
             <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+
+              {/* 시나리오 1: 재고 기반 자율 재주문 — 전체 폭 */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="lg:col-span-2 bg-gradient-to-br from-slate-800/60 to-emerald-900/10 border border-[#03C75A]/25 rounded-3xl p-8 lg:p-12 relative overflow-hidden hover:border-[#03C75A]/50 transition-colors"
+              >
+                <div className="absolute bottom-0 right-0 w-72 h-72 bg-[#03C75A]/8 rounded-full blur-3xl pointer-events-none" />
+                <div className="relative z-10 flex flex-col lg:flex-row gap-10">
+                  {/* 왼쪽: 설명 */}
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-3 bg-[#03C75A]/15 rounded-xl">
+                        <Package className="w-7 h-7 text-[#03C75A]" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-[#03C75A] uppercase tracking-wider mb-0.5">시나리오 1</p>
+                        <h3 className="text-xl font-bold text-white">재고 기반 자율 재주문</h3>
+                      </div>
+                    </div>
+                    <p className="text-slate-300 leading-relaxed mb-6 text-sm">
+                      ERP·구매 주기 데이터를 바탕으로 AI가 매일 아침 사내 비품 소비 속도를 체크합니다.
+                      재고 소진 시점을 예측해 <strong className="text-white">먼저 장바구니를 채워두고 승인만 기다립니다.</strong>
+                    </p>
+                    <ul className="space-y-4">
+                      <li className="flex items-start gap-3">
+                        <BarChart2 className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                        <span className="text-sm text-slate-300">
+                          <strong className="text-white">소비 속도 예측</strong> — 커피캡슐·종이컵 등 탕비실 비품의 잔여량 추이를 분석해 주말 전 소진 여부를 미리 계산
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <Coffee className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                        <span className="text-sm text-slate-300">
+                          <strong className="text-white">최저가 자동 소싱</strong> — 기존에 구매했던 쿠팡·네이버 최저가 링크를 찾아 수량과 함께 장바구니에 자동으로 담아 대기
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <ThumbsUp className="w-5 h-5 text-[#03C75A] shrink-0 mt-0.5" />
+                        <span className="text-sm text-slate-300">
+                          <strong className="text-white">잔여 여신 연동</strong> — 승인 즉시 회사 잔여 여신 한도 내에서 후불 주문이 자동 처리되어 선결제 없이 진행
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  {/* 오른쪽: AI 결재 보고서 */}
+                  <div className="lg:w-96 shrink-0">
+                    <div className="bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden shadow-2xl">
+                      <div className="bg-slate-800/60 px-5 py-3 border-b border-slate-700 flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[#03C75A] uppercase tracking-wider">AI 사원 로지픽의 구매 결의서</span>
+                        <span className="flex h-2 w-2 rounded-full bg-[#03C75A] animate-pulse" />
+                      </div>
+                      <div className="p-6 space-y-5">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 bg-[#03C75A]/10 rounded-lg shrink-0 mt-0.5">
+                            <Bot className="w-4 h-4 text-[#03C75A]" />
+                          </div>
+                          <p className="text-sm text-slate-300 leading-relaxed">
+                            "팀장님, 현재 커피캡슐 소진 속도를 보니 <strong className="text-white">금요일 오후에 재고가 소진</strong>될 것으로 보입니다.
+                            항상 구매하시던 쿠팡 와우 회원가 <strong className="text-white">29,800원</strong>으로 2박스를 장바구니에 담아두었습니다.
+                            승인 버튼을 누르시면 이번 달 회사 잔여 여신 한도 내에서 즉시 후불 주문 진행하겠습니다."
+                          </p>
+                        </div>
+                        <div className="bg-slate-800/60 rounded-xl p-4 flex items-center justify-between border border-slate-700">
+                          <div>
+                            <p className="text-xs text-slate-400 mb-0.5">네스프레소 캡슐 (50개입) × 2박스</p>
+                            <p className="text-lg font-bold text-white">₩59,600</p>
+                            <p className="text-xs text-[#03C75A]">잔여 여신 ₩3,840,400 → 차감 후 충분</p>
+                          </div>
+                          <button className="px-5 py-2.5 rounded-xl bg-[#03C75A] text-slate-900 font-bold text-sm hover:bg-emerald-400 transition-colors">
+                            승인 발주
+                          </button>
+                        </div>
+                        <p className="text-center text-xs text-slate-500">자동 발주 없음 · 매니저 최종 승인 필요</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
 
               {/* 시나리오 2: 컨텍스트 기반 예측 구매 */}
               <motion.div
