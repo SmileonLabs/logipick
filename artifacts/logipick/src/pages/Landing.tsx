@@ -93,7 +93,7 @@ export default function LandingPage() {
               </motion.div>
               
               <motion.h1 variants={fadeIn} className="text-5xl md:text-7xl font-extrabold text-white leading-tight tracking-tight">
-                AI가 재주문을 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">먼저 챙기고</span>,<br />
+                AI 장바구니로 쿠팡·네이버 쇼핑 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">그대로</span>,<br />
                 결제는 한 달 뒤 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#03C75A] to-emerald-300">후불 정산으로!</span>
               </motion.h1>
               
