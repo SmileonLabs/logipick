@@ -142,10 +142,20 @@ export default function LoginPage() {
             </form>
           </Form>
 
-          <div className="mt-6 p-3 rounded-md bg-muted border border-border">
-            <p className="text-xs font-medium text-muted-foreground mb-1">테스트 계정</p>
-            <p className="text-xs text-foreground">이메일: su@technosolution.kr</p>
-            <p className="text-xs text-foreground">비밀번호: pass1234</p>
+          <div className="mt-6 p-3 rounded-md bg-muted border border-border space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">테스트 계정</p>
+            <div>
+              <p className="text-xs font-semibold text-foreground">관리자 (ADMIN)</p>
+              <p className="text-xs text-foreground">admin@technosolution.kr / admin1234</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-foreground">직원 (EMPLOYEE)</p>
+              <p className="text-xs text-foreground">su@technosolution.kr / pass1234</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-foreground">운영자 (SUPER_ADMIN)</p>
+              <p className="text-xs text-foreground">ops@logipick.kr / logipick1234</p>
+            </div>
           </div>
         </div>
       </div>

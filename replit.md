@@ -90,7 +90,8 @@ _명시적으로 요청된 선호사항은 아직 없음._
 - codegen 후 반드시 프론트 타입체크 실행. `useGetMe`는 `queryKey` 명시 필수(`getGetMeQueryKey()`).
 - TanStack Query `retryOnMount: false` 필수 — AuthGuard가 `/auth/me`(401) 관찰 + 자식 재관찰 → 기본값이면 무한 루프(로그인 진입 불가). `App.tsx` 참고.
 - `SESSION_SECRET` 변경/세션 포맷 변경 시 기존 쿠키 전부 무효화 → 재로그인. 미설정 시 api-server 시작 실패.
-- 테스트 계정: `admin@technosolution.kr`/`pass1234`(ADMIN 데모), `su@technosolution.kr`/`pass1234`(EMPLOYEE), `ops@logipick.kr`/`logipick1234`(SUPER_ADMIN).
+- 테스트 계정 (개발): `admin@technosolution.kr`/`pass1234`(ADMIN), `su@technosolution.kr`/`pass1234`(EMPLOYEE), `ops@logipick.kr`/`logipick1234`(SUPER_ADMIN).
+- 테스트 계정 (운영): `admin@technosolution.kr`/`admin1234`(ADMIN), `su@technosolution.kr`/`pass1234`(EMPLOYEE), `ops@logipick.kr`/`logipick1234`(SUPER_ADMIN). ← 운영 DB는 초기 시드 시 관리자 비밀번호가 `admin1234`로 설정됨.
 - 북마크릿 `href="javascript:..."`는 React가 sanitize → `ref`/`setAttribute` 필요(`BookmarkletButton.tsx`에 캡슐화, Import/Landing 공유). 코드 단일 소스 = `getBookmarkletHref()`, `import-scraper.js`와 본문 동기화 유지.
 - **framer-motion 타입 함정**: variants/transition을 변수로 빼면 `ease: "easeOut"`가 `string`으로 추론돼 tsc 실패 → `as const` 또는 `Variants` 명시. (DESIGN 서브에이전트가 자주 유발 → 머지 후 typecheck 필수.)
 - PWA Web Share Target은 Android/Chrome 전용(iOS는 붙여넣기 폴백). SW는 prod에서만 등록, `/api/`는 캐시 금지.
