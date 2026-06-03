@@ -56,6 +56,29 @@ const staggerContainer = {
 };
 
 export default function LandingPage() {
+  const [installPrompt, setInstallPrompt] = React.useState<Event & { prompt: () => Promise<void> } | null>(null);
+  const [installed, setInstalled] = React.useState(false);
+
+  React.useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as Event & { prompt: () => Promise<void> });
+    };
+    const installedHandler = () => setInstalled(true);
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", installedHandler);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installedHandler);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    setInstallPrompt(null);
+  };
+
   return (
     <div className="min-h-screen bg-[#0F172A] text-slate-300 font-sans selection:bg-[#03C75A]/30 overflow-x-hidden">
       {/* Background Glow */}
@@ -111,6 +134,20 @@ export default function LandingPage() {
                   AI 구매 사원 체험하기
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
+                {installed ? (
+                  <div className="px-8 py-4 rounded-full bg-slate-800 text-[#03C75A] font-medium text-lg border border-[#03C75A]/30 flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5" />
+                    설치 완료!
+                  </div>
+                ) : installPrompt ? (
+                  <button
+                    onClick={handleInstall}
+                    className="group px-8 py-4 rounded-full bg-slate-800 text-white font-medium text-lg border border-slate-700 hover:border-[#03C75A]/50 hover:bg-slate-700 transition-all flex items-center gap-2"
+                  >
+                    <Download className="w-5 h-5 text-[#03C75A] group-hover:scale-110 transition-transform" />
+                    앱으로 설치하기
+                  </button>
+                ) : null}
                 <div className="px-8 py-4 rounded-full bg-slate-800 text-white font-medium text-lg border border-slate-700 flex items-center gap-2">
                   월 통합 세금계산서 1건
                 </div>
@@ -421,9 +458,22 @@ export default function LandingPage() {
                 앱 설치 불필요 · 브라우저에서 바로
               </div>
               <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">로지픽을 앱처럼 설치하세요</h2>
-              <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+              <p className="text-lg text-slate-400 max-w-2xl mx-auto mb-8">
                 PWA(Progressive Web App) 기술로 앱 스토어 없이 홈 화면에 추가하면 앱과 똑같이 실행됩니다.
               </p>
+              {installed ? (
+                <div className="inline-flex items-center gap-2 bg-[#03C75A]/10 border border-[#03C75A]/30 text-[#03C75A] font-semibold px-6 py-3 rounded-full">
+                  <CheckCircle2 className="w-5 h-5" /> 로지픽 앱 설치 완료!
+                </div>
+              ) : installPrompt ? (
+                <button
+                  onClick={handleInstall}
+                  className="inline-flex items-center gap-2 bg-[#03C75A] hover:bg-emerald-400 text-slate-900 font-bold px-8 py-4 rounded-full text-lg transition-all hover:shadow-[0_0_30px_rgba(3,199,90,0.4)]"
+                >
+                  <Download className="w-5 h-5" />
+                  지금 바로 설치하기 (Android / PC)
+                </button>
+              ) : null}
             </motion.div>
 
             <div className="grid md:grid-cols-2 gap-8 mb-10">

@@ -10,6 +10,7 @@ import React, { useEffect } from "react";
 import Layout from "./components/Layout";
 import AdminLayout from "./components/AdminLayout";
 import { CartProvider } from "./context/CartContext";
+import LandingPagePublic from "./pages/Landing";
 
 // Pages
 import LoginPage from "./pages/Login";
@@ -57,7 +58,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    if (!isLoading && isError && location !== "/login") {
+    if (!isLoading && isError && location !== "/login" && location !== "/") {
       setLocation("/login");
     }
   }, [isLoading, isError, location, setLocation]);
@@ -70,8 +71,9 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isError && location !== "/login") {
-    return null; // Will redirect in useEffect
+  if (isError) {
+    if (location === "/") return <LandingPagePublic />;
+    if (location !== "/login") return null;
   }
 
   return <>{children}</>;
