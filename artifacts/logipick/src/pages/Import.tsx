@@ -446,12 +446,19 @@ export default function ImportPage() {
             <Smartphone className="w-4 h-4 text-gray-500" />
             <p className="text-sm font-semibold text-gray-800">모바일에서 사용하기</p>
           </div>
-          <ol className="text-xs text-gray-500 space-y-1.5 list-decimal list-inside">
-            <li>아래 방법으로 로지픽을 홈 화면에 설치하세요.</li>
-            <li>쿠팡·네이버 앱/웹에서 상품의 <b>공유</b> 버튼을 누르세요.</li>
-            <li>공유 대상에서 <b>로지픽</b>을 선택하면 자동으로 가져옵니다. (Android/Chrome)</li>
-            <li>iOS는 공유 → URL 복사 후, 로지픽 Safari에서 붙여넣기하세요.</li>
-          </ol>
+          <div className="text-xs text-gray-500 space-y-2">
+            <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-amber-700">
+              <b>⚠️ 제한 사항</b>: 공유하기를 통한 자동 가져오기는 <b>Android + Chrome에서 PWA를 설치한 경우에만</b> 작동합니다. 쿠팡·네이버 네이티브 앱은 자체 공유 UI를 써서 로지픽이 목록에 나타나지 않을 수 있습니다.
+            </div>
+            <p className="font-semibold text-gray-600 pt-1">Android Chrome에서 공유하기를 쓰려면</p>
+            <ol className="space-y-1 list-decimal list-inside">
+              <li>아래 방법으로 로지픽을 홈 화면에 설치하세요.</li>
+              <li><b>모바일 Chrome 브라우저</b>로 쿠팡·네이버 상품 페이지 접속</li>
+              <li>브라우저 공유 버튼 → 공유 대상에서 <b>로지픽</b> 선택</li>
+            </ol>
+            <p className="font-semibold text-gray-600 pt-1">iOS · 네이티브 앱 사용자는</p>
+            <p>상품 URL을 복사한 뒤 로지픽 앱을 열고 붙여넣기하면 자동으로 인식합니다.</p>
+          </div>
         </div>
 
         {/* PWA Install */}
