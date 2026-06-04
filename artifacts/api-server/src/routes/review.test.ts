@@ -369,6 +369,36 @@ describe("POST /orders/:id/review — 승인/거절 결과", () => {
     expect(parseFloat(c.availableCredit)).toBe(979_000 + 21000);
   });
 
+  it("APPROVE 후 REJECT 시도 시 400 — non-FLAGGED 가드 (여신 변화 없음)", async () => {
+    // 회사가 이미 21000 만큼 차감된 상태(979000)라고 가정.
+    const { companyId, userId, cookie } = await setupCompany(979_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+    });
+
+    // 1) APPROVE
+    const approveRes = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "APPROVE" });
+    expect(approveRes.status).toBe(200);
+    expect(approveRes.body.reviewStatus).toBe("APPROVED");
+
+    // 2) REJECT 시도 → reviewStatus 가 FLAGGED 가 아니므로 400
+    const rejectRes = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+    expect(rejectRes.status).toBe(400);
+
+    // 여신은 복원되지 않아야 한다 (여기서는 seedOrder 가 여신을 차감하지 않았으므로 979000 그대로).
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(979_000);
+  });
+
   it("잘못된 decision 값은 400", async () => {
     const { companyId, userId, cookie } = await setupCompany(1_000_000);
     const orderId = await seedOrder({ companyId, userId, reviewStatus: "FLAGGED" });
