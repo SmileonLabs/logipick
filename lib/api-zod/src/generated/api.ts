@@ -113,7 +113,18 @@ export const GetRecentOrdersResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string()
-}).optional()
+}).optional(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "quantity": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string().nullish()
+}))
 })
 export const GetRecentOrdersResponse = zod.array(GetRecentOrdersResponseItem)
 
@@ -140,7 +151,18 @@ export const ListOrdersResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string()
-}).optional()
+}).optional(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "quantity": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string().nullish()
+}))
 })
 export const ListOrdersResponse = zod.array(ListOrdersResponseItem)
 
@@ -222,7 +244,18 @@ export const UpdateOrderStatusResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string()
-}).optional()
+}).optional(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "quantity": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string().nullish()
+}))
 })
 
 
@@ -252,7 +285,18 @@ export const ReviewOrderResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string()
-}).optional()
+}).optional(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "quantity": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string().nullish()
+}))
 })
 
 
@@ -283,7 +327,18 @@ export const GetMonthlyStatementResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "email": zod.string()
-}).optional()
+}).optional(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productName": zod.string(),
+  "optionInfo": zod.string().nullish(),
+  "quantity": zod.number(),
+  "source": zod.enum(['COUPANG', 'NAVER']),
+  "originalUrl": zod.string(),
+  "originalPrice": zod.number(),
+  "logipickPrice": zod.number(),
+  "imageUrl": zod.string().nullish()
+}))
 }))
 })
 

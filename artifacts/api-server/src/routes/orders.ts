@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, ordersTable, orderItemsTable, companiesTable, usersTable } from "@workspace/db";
-import { eq, and, sql, gte, lte } from "drizzle-orm";
+import { eq, and, sql, gte, lte, inArray } from "drizzle-orm";
 import { requireAuth, requireCompanyManager } from "../lib/session";
 import { createOrderAtomic } from "../lib/order";
 import { classifySpending } from "../lib/ai";
@@ -8,7 +8,25 @@ import { CreateOrderBody, UpdateOrderStatusBody, UpdateOrderStatusParams, Review
 
 const router = Router();
 
-function formatOrder(o: typeof ordersTable.$inferSelect, user?: { id: number; name: string; email: string }) {
+function formatOrderItem(i: typeof orderItemsTable.$inferSelect) {
+  return {
+    id: i.id,
+    productName: i.productName,
+    quantity: i.quantity,
+    originalPrice: parseFloat(i.originalPrice),
+    logipickPrice: parseFloat(i.logipickPrice),
+    source: i.source,
+    originalUrl: i.originalUrl,
+    imageUrl: i.imageUrl ?? undefined,
+    optionInfo: i.optionInfo ?? undefined,
+  };
+}
+
+function formatOrder(
+  o: typeof ordersTable.$inferSelect,
+  user?: { id: number; name: string; email: string },
+  items: (typeof orderItemsTable.$inferSelect)[] = [],
+) {
   return {
     id: o.id,
     orderNumber: o.orderNumber,
@@ -20,19 +38,13 @@ function formatOrder(o: typeof ordersTable.$inferSelect, user?: { id: number; na
     createdAt: o.createdAt.toISOString(),
     updatedAt: o.updatedAt.toISOString(),
     ...(user ? { user } : {}),
+    items: items.map(formatOrderItem),
   };
 }
 
 router.get("/orders", requireAuth, async (req, res) => {
   const companyId = req.sessionCompanyId!;
   const { status, month } = req.query as { status?: string; month?: string };
-
-  let query = db
-    .select({ order: ordersTable, user: { id: usersTable.id, name: usersTable.name, email: usersTable.email } })
-    .from(ordersTable)
-    .leftJoin(usersTable, eq(ordersTable.userId, usersTable.id))
-    .where(eq(ordersTable.companyId, companyId))
-    .$dynamic();
 
   const conditions = [eq(ordersTable.companyId, companyId)];
 
@@ -55,7 +67,19 @@ router.get("/orders", requireAuth, async (req, res) => {
     .where(and(...conditions))
     .orderBy(sql`${ordersTable.createdAt} DESC`);
 
-  res.json(rows.map((r) => formatOrder(r.order, r.user ?? undefined)));
+  const orderIds = rows.map((r) => r.order.id);
+  const allItems = orderIds.length > 0
+    ? await db.select().from(orderItemsTable).where(inArray(orderItemsTable.orderId, orderIds))
+    : [];
+
+  const itemsByOrderId = new Map<number, (typeof orderItemsTable.$inferSelect)[]>();
+  for (const item of allItems) {
+    const list = itemsByOrderId.get(item.orderId) ?? [];
+    list.push(item);
+    itemsByOrderId.set(item.orderId, list);
+  }
+
+  res.json(rows.map((r) => formatOrder(r.order, r.user ?? undefined, itemsByOrderId.get(r.order.id) ?? [])));
 });
 
 router.post("/orders", requireAuth, async (req, res) => {

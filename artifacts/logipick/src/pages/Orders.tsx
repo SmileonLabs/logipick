@@ -104,14 +104,22 @@ export default function OrdersPage() {
 
                 {/* Content */}
                 <div className="px-4 py-3 flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                    <Package className="w-6 h-6 text-gray-300" />
+                  <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
+                    {order.items?.[0]?.imageUrl ? (
+                      <img src={order.items[0].imageUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <Package className="w-6 h-6 text-gray-300" />
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-gray-400 font-mono mb-0.5">{order.orderNumber}</p>
-                    <p className="text-sm text-gray-700">
-                      상품 구매 대행 · {order.user?.name ?? "-"}
+                    <p className="text-sm font-medium text-gray-900 line-clamp-1">
+                      {order.items?.[0]?.productName ?? "상품 구매 대행"}
+                      {(order.items?.length ?? 0) > 1 && (
+                        <span className="text-xs text-gray-400 font-normal ml-1">외 {order.items!.length - 1}건</span>
+                      )}
                     </p>
+                    <p className="text-xs text-gray-400 mt-0.5">{order.user?.name ?? "-"}</p>
                     {order.reviewStatus === "FLAGGED" && (
                       <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">
                         <AlertTriangle className="w-3 h-3" />

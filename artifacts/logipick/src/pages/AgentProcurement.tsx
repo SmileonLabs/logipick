@@ -142,7 +142,7 @@ export default function AgentProcurement() {
         </div>
       </div>
 
-      <div className="-mt-5 px-4 sm:px-6 space-y-3 pb-8">
+      <div className="-mt-5 px-4 sm:px-6 space-y-3 pb-8 max-w-2xl mx-auto">
         {isLoading ? (
           Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className="bg-white rounded-2xl shadow-sm p-5">

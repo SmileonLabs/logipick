@@ -188,6 +188,28 @@ export interface OrderUser {
   email: string;
 }
 
+export type OrderItemSource = typeof OrderItemSource[keyof typeof OrderItemSource];
+
+
+export const OrderItemSource = {
+  COUPANG: 'COUPANG',
+  NAVER: 'NAVER',
+} as const;
+
+export interface OrderItem {
+  id: number;
+  productName: string;
+  /** @nullable */
+  optionInfo?: string | null;
+  quantity: number;
+  source: OrderItemSource;
+  originalUrl: string;
+  originalPrice: number;
+  logipickPrice: number;
+  /** @nullable */
+  imageUrl?: string | null;
+}
+
 export interface Order {
   id: number;
   orderNumber: string;
@@ -200,6 +222,7 @@ export interface Order {
   createdAt: string;
   updatedAt?: string;
   user?: OrderUser;
+  items: OrderItem[];
 }
 
 export interface ApproveProposalResult {
@@ -306,28 +329,6 @@ export const OrderDetailStatus = {
   COMPLETED: 'COMPLETED',
   CANCELLED: 'CANCELLED',
 } as const;
-
-export type OrderItemSource = typeof OrderItemSource[keyof typeof OrderItemSource];
-
-
-export const OrderItemSource = {
-  COUPANG: 'COUPANG',
-  NAVER: 'NAVER',
-} as const;
-
-export interface OrderItem {
-  id: number;
-  productName: string;
-  /** @nullable */
-  optionInfo?: string | null;
-  quantity: number;
-  source: OrderItemSource;
-  originalUrl: string;
-  originalPrice: number;
-  logipickPrice: number;
-  /** @nullable */
-  imageUrl?: string | null;
-}
 
 export interface OrderDetail {
   id: number;

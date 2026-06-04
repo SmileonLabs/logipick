@@ -123,6 +123,7 @@ export default function CartPage() {
                   ) : (
                     <p className="text-sm font-medium text-gray-900 line-clamp-2 mt-1">{item.name}</p>
                   )}
+                  {item.optionInfo && <p className="text-xs text-[#03C75A] font-medium mt-0.5">{item.optionInfo}</p>}
                   {item.brand && <p className="text-xs text-gray-400 mt-0.5">{item.brand}</p>}
                 </div>
               </div>

@@ -258,7 +258,7 @@ export default function OrderDetailPage() {
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
-                    <p className="text-sm font-medium text-gray-900 line-clamp-2">{item.productName}</p>
+                    <a href={item.originalUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-gray-900 line-clamp-2 hover:text-[#03C75A] transition-colors">{item.productName}</a>
                     {item.optionInfo && (
                       <p className="text-xs text-gray-400 mt-0.5">{item.optionInfo}</p>
                     )}

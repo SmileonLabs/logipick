@@ -1448,7 +1448,7 @@ components:
 
     Order:
       type: object
-      required: [id, orderNumber, totalAmount, logipickAmount, status, reviewStatus, createdAt]
+      required: [id, orderNumber, totalAmount, logipickAmount, status, reviewStatus, createdAt, items]
       properties:
         id:
           type: integer
@@ -1471,6 +1471,10 @@ components:
           type: string
         user:
           $ref: "#/components/schemas/OrderUser"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
 
     OrderUser:
       type: object

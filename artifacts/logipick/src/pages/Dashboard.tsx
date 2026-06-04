@@ -100,7 +100,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="-mt-5 px-4 sm:px-6 space-y-4 pb-6">
+      <div className="-mt-5 px-4 sm:px-6 space-y-4 pb-6 max-w-2xl mx-auto">
         {/* ── AI 구매 사원 배너 (구매팀장 전용) ── */}
         {isManager && pendingProposalCount > 0 && (
           <Link

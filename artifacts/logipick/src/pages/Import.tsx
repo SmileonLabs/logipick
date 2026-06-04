@@ -342,6 +342,7 @@ export default function ImportPage() {
       );
       toast({ title: "장바구니에 담았습니다", description: preview.productName });
     }
+    setDrafts(draftRemove(preview.url));
     setLocation("/cart");
   }
 
@@ -546,43 +547,6 @@ export default function ImportPage() {
               </div>
             )}
 
-            <div className="border-t border-gray-50 px-4 py-3 grid grid-cols-2 gap-2">
-              {!pHasOpt && (
-                <div>
-                  <Label htmlFor="opt" className="text-xs text-gray-500 mb-1 block">옵션 (선택)</Label>
-                  <Input
-                    id="opt"
-                    data-testid="input-option"
-                    placeholder="예: 블랙, XL"
-                    value={optionInfo}
-                    onChange={(e) => setOptionInfo(e.target.value)}
-                    className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
-                  />
-                </div>
-              )}
-              <div className={pHasOpt ? "col-span-2" : ""}>
-                <Label htmlFor="qty" className="text-xs text-gray-500 mb-1 block">수량</Label>
-                <Input
-                  id="qty"
-                  data-testid="input-qty"
-                  type="number"
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
-                />
-              </div>
-            </div>
-
-            <div className="px-4 pb-4">
-              <button
-                data-testid="button-add-to-cart"
-                onClick={handleAddToCart}
-                className="w-full h-12 rounded-2xl bg-[#03C75A] text-white font-bold text-base flex items-center justify-center gap-2 hover:bg-[#02b350] active:scale-[0.98] transition-all"
-              >
-                <ShoppingCart className="w-5 h-5" /> 장바구니에 담기
-              </button>
-            </div>
           </div>
         )}
 
@@ -685,6 +649,46 @@ export default function ImportPage() {
                 </p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* 수량 & 장바구니 담기 */}
+        {preview && (
+          <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+            <div className={`grid gap-2 ${!pHasOpt ? "grid-cols-2" : "grid-cols-1"}`}>
+              {!pHasOpt && (
+                <div>
+                  <Label htmlFor="opt" className="text-xs text-gray-500 mb-1 block">옵션 (선택)</Label>
+                  <Input
+                    id="opt"
+                    data-testid="input-option"
+                    placeholder="예: 블랙, XL"
+                    value={optionInfo}
+                    onChange={(e) => setOptionInfo(e.target.value)}
+                    className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
+                  />
+                </div>
+              )}
+              <div>
+                <Label htmlFor="qty" className="text-xs text-gray-500 mb-1 block">수량</Label>
+                <Input
+                  id="qty"
+                  data-testid="input-qty"
+                  type="number"
+                  min={1}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="border-gray-200 bg-gray-50 text-sm h-10 rounded-xl"
+                />
+              </div>
+            </div>
+            <button
+              data-testid="button-add-to-cart"
+              onClick={handleAddToCart}
+              className="w-full h-12 rounded-2xl bg-[#03C75A] text-white font-bold text-base flex items-center justify-center gap-2 hover:bg-[#02b350] active:scale-[0.98] transition-all"
+            >
+              <ShoppingCart className="w-5 h-5" /> 장바구니에 담기
+            </button>
           </div>
         )}
 
