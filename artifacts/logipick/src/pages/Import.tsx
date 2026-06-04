@@ -25,8 +25,6 @@ import {
   Download,
   Plus,
   ClipboardCheck,
-  Link2,
-  ChevronDown,
   X,
   ArrowLeft,
   Clock,
@@ -153,8 +151,6 @@ export default function ImportPage() {
   const [selectedOpt, setSelectedOpt] = useState(0);
   const [error, setError] = useState("");
   const [clipboardCandidate, setClipboardCandidate] = useState<string | null>(null);
-  const [pasteUrl, setPasteUrl] = useState("");
-  const [showPaste, setShowPaste] = useState(false);
   const [compareIdx, setCompareIdx] = useState(-1); // -1 = 원본 상품, 0+ = Naver 비교 결과
 
   const ranIncoming = useRef(false);
@@ -408,44 +404,6 @@ export default function ImportPage() {
           );
         })()}
 
-        {/* Manual URL paste panel */}
-        {!preview && (
-          <div className="bg-white rounded-2xl shadow-sm">
-            <button
-              onClick={() => setShowPaste(!showPaste)}
-              className="w-full flex items-center gap-2 px-4 py-3.5 text-sm text-gray-500 hover:text-gray-700 transition-colors"
-            >
-              <Link2 className="w-4 h-4 shrink-0" />
-              <span>URL로 직접 가져오기</span>
-              <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${showPaste ? "rotate-180" : ""}`} />
-            </button>
-            {showPaste && (
-              <div className="px-4 pb-4 flex gap-2">
-                <Input
-                  autoFocus
-                  placeholder="https://www.coupang.com/vp/products/..."
-                  value={pasteUrl}
-                  onChange={(e) => setPasteUrl(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && pasteUrl.trim()) {
-                      importFromUrl(pasteUrl.trim());
-                      setPasteUrl("");
-                      setShowPaste(false);
-                    }
-                  }}
-                  className="flex-1 text-sm h-10 rounded-xl border-gray-200"
-                />
-                <button
-                  onClick={() => { if (pasteUrl.trim()) { importFromUrl(pasteUrl.trim()); setPasteUrl(""); setShowPaste(false); } }}
-                  disabled={!pasteUrl.trim() || busy}
-                  className="h-10 px-4 rounded-xl bg-[#03C75A] text-white text-sm font-bold disabled:opacity-40 hover:bg-[#02b350] active:scale-[0.98] transition-all shrink-0"
-                >
-                  가져오기
-                </button>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Loading incoming */}
         {busy && !preview && (
@@ -468,7 +426,7 @@ export default function ImportPage() {
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden" data-testid="import-preview">
             <div className="px-4 pt-4 pb-2 flex items-center gap-2">
               <button
-                onClick={() => { setPreview(null); setError(""); setShowPaste(false); }}
+                onClick={() => { setPreview(null); setError(""); }}
                 className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 transition-colors shrink-0"
                 title="목록으로"
               >
