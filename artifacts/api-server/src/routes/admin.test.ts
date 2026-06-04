@@ -115,6 +115,25 @@ describe("GET /admin/stats — flaggedCount (검수 대기 건수, 전 회사)",
     expect(after.status).toBe(200);
     expect(after.body.flaggedCount).toBe(baseline + 2);
   });
+
+  it("검수 대기 주문이 없으면 flaggedCount 가 0 이다", async () => {
+    const { companyId, userId, cookie } = await setupSuperAdmin();
+
+    // 전 회사 합계라 이 회사에서만 주문 생성 후 증분 0 확인
+    const before = await request(app).get("/api/admin/stats").set("Cookie", cookie);
+    expect(before.status).toBe(200);
+    const baseline = before.body.flaggedCount as number;
+
+    // FLAGGED 없는 주문만 생성
+    await seedOrder({ companyId, userId, reviewStatus: "NORMAL", status: "PENDING" });
+    await seedOrder({ companyId, userId, reviewStatus: "APPROVED", status: "PURCHASING" });
+    // REJECT(CANCELLED) 된 FLAGGED → 제외
+    await seedOrder({ companyId, userId, reviewStatus: "FLAGGED", status: "CANCELLED" });
+
+    const after = await request(app).get("/api/admin/stats").set("Cookie", cookie);
+    expect(after.status).toBe(200);
+    expect(after.body.flaggedCount).toBe(baseline); // 증분 없음 = 0건
+  });
 });
 
 describe("GET /admin/orders?review=FLAGGED — 검수 대기 필터", () => {
@@ -139,5 +158,51 @@ describe("GET /admin/orders?review=FLAGGED — 검수 대기 필터", () => {
       expect(o.reviewStatus).toBe("FLAGGED");
       expect(o.status).not.toBe("CANCELLED");
     }
+  });
+});
+
+describe("GET /admin/orders — status 필터 단독·복합", () => {
+  it("?status=PENDING 필터: PENDING 주문만 반환한다", async () => {
+    const { companyId, userId, cookie } = await setupSuperAdmin();
+
+    const pendingA = await seedOrder({ companyId, userId, status: "PENDING", reviewStatus: "NORMAL" });
+    const pendingB = await seedOrder({ companyId, userId, status: "PENDING", reviewStatus: "FLAGGED" });
+    await seedOrder({ companyId, userId, status: "PURCHASING", reviewStatus: "NORMAL" });
+    await seedOrder({ companyId, userId, status: "CANCELLED", reviewStatus: "NORMAL" });
+
+    const res = await request(app)
+      .get(`/api/admin/orders?status=PENDING&companyId=${companyId}`)
+      .set("Cookie", cookie);
+
+    expect(res.status).toBe(200);
+    const orders = res.body as Array<{ id: number; status: string }>;
+    const ids = orders.map((o) => o.id);
+    expect(ids.sort()).toEqual([pendingA, pendingB].sort());
+    for (const o of orders) expect(o.status).toBe("PENDING");
+  });
+
+  it("?status=PENDING&review=FLAGGED 복합 필터: PENDING+FLAGGED 교집합만 반환한다", async () => {
+    const { companyId, userId, cookie } = await setupSuperAdmin();
+
+    // 교집합 대상: PENDING + FLAGGED (미취소)
+    const target = await seedOrder({ companyId, userId, status: "PENDING", reviewStatus: "FLAGGED" });
+    // status 일치하지만 review 다름 → 제외
+    await seedOrder({ companyId, userId, status: "PENDING", reviewStatus: "NORMAL" });
+    // review 일치하지만 status 다름 → 제외
+    await seedOrder({ companyId, userId, status: "PURCHASING", reviewStatus: "FLAGGED" });
+    // 둘 다 불일치 → 제외
+    await seedOrder({ companyId, userId, status: "COMPLETED", reviewStatus: "APPROVED" });
+    // FLAGGED+CANCELLED (review=FLAGGED 이지만 CANCELLED 이라 review 필터 제외 대상) → 제외
+    await seedOrder({ companyId, userId, status: "CANCELLED", reviewStatus: "FLAGGED" });
+
+    const res = await request(app)
+      .get(`/api/admin/orders?status=PENDING&review=FLAGGED&companyId=${companyId}`)
+      .set("Cookie", cookie);
+
+    expect(res.status).toBe(200);
+    const orders = res.body as Array<{ id: number; status: string; reviewStatus: string }>;
+    expect(orders.map((o) => o.id)).toEqual([target]);
+    expect(orders[0].status).toBe("PENDING");
+    expect(orders[0].reviewStatus).toBe("FLAGGED");
   });
 });
