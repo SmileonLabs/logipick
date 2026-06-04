@@ -777,6 +777,38 @@ paths:
         "404":
           description: 주문 없음
 
+  /admin/orders/{id}/review:
+    post:
+      operationId: reviewAdminOrder
+      tags: [admin]
+      summary: 이상 지출 보류 주문 검수 (관리자, 전 회사)
+      description: SUPER_ADMIN이 어느 회사 FLAGGED 주문이든 승인(APPROVE→APPROVED) 또는 거절(REJECT→CANCELLED+여신 복원)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderReviewInput"
+      responses:
+        "200":
+          description: 검수 처리 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrder"
+        "400":
+          description: 보류 상태가 아니거나 유효성 오류
+        "403":
+          description: 권한 없음
+        "404":
+          description: 주문 없음
+
   /admin/orders/{id}/status:
     patch:
       operationId: updateAdminOrderStatus

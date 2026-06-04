@@ -1,12 +1,18 @@
 import {
   useListAdminOrders,
   useListAdminCompanies,
+  useReviewAdminOrder,
   getListAdminCompaniesQueryKey,
+  getListAdminOrdersQueryKey,
+  getGetAdminStatsQueryKey,
+  type ListAdminOrdersParams,
   type ListAdminOrdersStatus,
 } from "@workspace/api-client-react";
 import { Link, useSearch, useLocation } from "wouter";
 import { useState } from "react";
-import { Loader2, ChevronRight, Package, AlertTriangle } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, ChevronRight, Package, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 
 const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {
   PENDING: { label: "승인대기", dot: "bg-amber-500", text: "text-amber-600" },
@@ -35,12 +41,93 @@ function formatDate(iso: string) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
+interface InlineReviewActionsProps {
+  orderId: number;
+  queryParams: ListAdminOrdersParams;
+}
+
+function InlineReviewActions({ orderId, queryParams }: InlineReviewActionsProps) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { mutate, isPending } = useReviewAdminOrder();
+  const [pendingDecision, setPendingDecision] = useState<"APPROVE" | "REJECT" | null>(null);
+
+  function handleReview(decision: "APPROVE" | "REJECT", e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    setPendingDecision(decision);
+    mutate(
+      { id: orderId, data: { decision } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListAdminOrdersQueryKey(queryParams) });
+          queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
+          if (decision === "APPROVE") {
+            toast({ title: "주문이 승인되었습니다", description: "이상 지출 보류가 해제되어 진행 가능합니다." });
+          } else {
+            toast({ title: "주문이 거절되었습니다", description: "주문이 취소되고 여신 한도가 복원되었습니다." });
+          }
+        },
+        onError: () => {
+          toast({ title: "검수 처리에 실패했습니다", variant: "destructive" });
+        },
+        onSettled: () => {
+          setPendingDecision(null);
+        },
+      }
+    );
+  }
+
+  return (
+    <div
+      className="px-4 pb-3 pt-1 flex gap-2 border-t border-rose-50"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      <button
+        data-testid={`approve-${orderId}`}
+        disabled={isPending}
+        onClick={(e) => handleReview("APPROVE", e)}
+        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 active:bg-emerald-200 disabled:opacity-50 transition-colors"
+      >
+        {isPending && pendingDecision === "APPROVE" ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <CheckCircle className="w-3.5 h-3.5" />
+        )}
+        승인
+      </button>
+      <button
+        data-testid={`reject-${orderId}`}
+        disabled={isPending}
+        onClick={(e) => handleReview("REJECT", e)}
+        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 active:bg-rose-200 disabled:opacity-50 transition-colors"
+      >
+        {isPending && pendingDecision === "REJECT" ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <XCircle className="w-3.5 h-3.5" />
+        )}
+        거절
+      </button>
+    </div>
+  );
+}
+
 export default function AdminOrders() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const status = new URLSearchParams(search).get("status") ?? "";
   const review = new URLSearchParams(search).get("review") ?? "";
   const [companyId, setCompanyId] = useState<string>("");
+
+  const queryParams: ListAdminOrdersParams = {
+    status: status ? (status as ListAdminOrdersStatus) : undefined,
+    review: review === "FLAGGED" ? "FLAGGED" : undefined,
+    companyId: companyId ? Number(companyId) : undefined,
+  };
 
   function applyFilter(f: (typeof FILTERS)[number]) {
     const sp = new URLSearchParams(search);
@@ -58,11 +145,7 @@ export default function AdminOrders() {
   }
 
   const { data: companies } = useListAdminCompanies({ query: { queryKey: getListAdminCompaniesQueryKey() } });
-  const { data: orders, isLoading } = useListAdminOrders({
-    status: status ? (status as ListAdminOrdersStatus) : undefined,
-    review: review === "FLAGGED" ? "FLAGGED" : undefined,
-    companyId: companyId ? Number(companyId) : undefined,
-  });
+  const { data: orders, isLoading } = useListAdminOrders(queryParams);
 
   return (
     <div className="min-h-full bg-gray-50">
@@ -124,6 +207,8 @@ export default function AdminOrders() {
         ) : (
           orders.map((o) => {
             const meta = STATUS_META[o.status];
+            // 인라인 검수 액션은 FLAGGED이면서 아직 취소되지 않은 주문에만 표시
+            const canReview = o.reviewStatus === "FLAGGED" && o.status !== "CANCELLED";
             return (
               <Link
                 key={o.id}
@@ -153,6 +238,14 @@ export default function AdminOrders() {
                     <ChevronRight className="w-4 h-4 text-gray-300" />
                   </div>
                 </div>
+                {canReview && o.flagReason && (
+                  <div className="px-4 pb-2">
+                    <p className="text-[11px] text-rose-500 bg-rose-50 rounded px-2 py-1 line-clamp-2">
+                      {o.flagReason}
+                    </p>
+                  </div>
+                )}
+                {canReview && <InlineReviewActions orderId={o.id} queryParams={queryParams} />}
               </Link>
             );
           })

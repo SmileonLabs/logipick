@@ -15,6 +15,7 @@ import { calculateLogipickPrice } from "../lib/margin";
 import {
   UpdateOrderStatusBody,
   UpdateOrderStatusParams,
+  ReviewOrderBody,
   AdminCreateProductBody,
   AdminUpdateProductBody,
   AdminCreateCategoryBody,
@@ -222,6 +223,88 @@ router.get("/admin/orders/:id", requireSuperAdmin, async (req, res) => {
       sourcedAt: item.sourcedAt != null ? item.sourcedAt.toISOString() : null,
     })),
   });
+});
+
+router.post("/admin/orders/:id/review", requireSuperAdmin, async (req, res) => {
+  const id = parseInt(String(req.params.id));
+  if (isNaN(id)) {
+    res.status(400).json({ error: "잘못된 주문 ID입니다" });
+    return;
+  }
+  const bodyParsed = ReviewOrderBody.safeParse(req.body);
+  if (!bodyParsed.success) {
+    res.status(400).json({ error: "잘못된 요청입니다" });
+    return;
+  }
+  const { decision } = bodyParsed.data;
+
+  try {
+    const updated = await db.transaction(async (tx) => {
+      // 주문 행 잠금(FOR UPDATE) → 동시 검수/취소 직렬화 (여신 중복 복원 방지).
+      const [order] = await tx
+        .select()
+        .from(ordersTable)
+        .where(eq(ordersTable.id, id))
+        .limit(1)
+        .for("update");
+
+      if (!order) {
+        throw { httpStatus: 404, body: { error: "주문을 찾을 수 없습니다" } };
+      }
+
+      if (order.status === "CANCELLED") {
+        throw { httpStatus: 400, body: { error: "이미 취소된 주문은 검수할 수 없습니다" } };
+      }
+
+      if (order.reviewStatus !== "FLAGGED") {
+        throw { httpStatus: 400, body: { error: "검수 대상(보류) 주문이 아닙니다" } };
+      }
+
+      if (decision === "APPROVE") {
+        const [u] = await tx
+          .update(ordersTable)
+          .set({ reviewStatus: "APPROVED", updatedAt: new Date() })
+          .where(eq(ordersTable.id, id))
+          .returning();
+        return u;
+      }
+
+      // REJECT → 주문 취소 + 여신 복원 (주문의 실제 companyId 사용 — SUPER_ADMIN은 세션 회사 무관).
+      await tx
+        .update(companiesTable)
+        .set({
+          availableCredit: sql`${companiesTable.availableCredit} + ${parseFloat(order.logipickAmount)}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(companiesTable.id, order.companyId));
+
+      const [u] = await tx
+        .update(ordersTable)
+        .set({ status: "CANCELLED", updatedAt: new Date() })
+        .where(eq(ordersTable.id, id))
+        .returning();
+      return u;
+    });
+
+    const [row] = await db
+      .select({
+        company: { id: companiesTable.id, name: companiesTable.name },
+        user: { id: usersTable.id, name: usersTable.name, email: usersTable.email },
+      })
+      .from(ordersTable)
+      .leftJoin(companiesTable, eq(ordersTable.companyId, companiesTable.id))
+      .leftJoin(usersTable, eq(ordersTable.userId, usersTable.id))
+      .where(eq(ordersTable.id, id))
+      .limit(1);
+
+    res.json(formatAdminOrder(updated, row?.company ?? null, row?.user ?? null));
+  } catch (e: any) {
+    if (e && typeof e.httpStatus === "number") {
+      res.status(e.httpStatus).json(e.body);
+      return;
+    }
+    throw e;
+  }
 });
 
 router.patch("/admin/orders/:id/status", requireSuperAdmin, async (req, res) => {

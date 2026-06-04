@@ -2870,6 +2870,79 @@ export function useGetAdminOrder<TData = Awaited<ReturnType<typeof getAdminOrder
 
 
 
+export const getReviewAdminOrderUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/review`
+}
+
+/**
+ * SUPER_ADMIN이 어느 회사 FLAGGED 주문이든 승인(APPROVE→APPROVED) 또는 거절(REJECT→CANCELLED+여신 복원)
+ * @summary 이상 지출 보류 주문 검수 (관리자, 전 회사)
+ */
+export const reviewAdminOrder = async (id: number,
+    orderReviewInput: OrderReviewInput, options?: RequestInit): Promise<AdminOrder> => {
+
+  return customFetch<AdminOrder>(getReviewAdminOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      orderReviewInput,)
+  }
+);}
+
+
+
+
+export const getReviewAdminOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAdminOrder>>, TError,{id: number;data: BodyType<OrderReviewInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewAdminOrder>>, TError,{id: number;data: BodyType<OrderReviewInput>}, TContext> => {
+
+const mutationKey = ['reviewAdminOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewAdminOrder>>, {id: number;data: BodyType<OrderReviewInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewAdminOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewAdminOrderMutationResult = NonNullable<Awaited<ReturnType<typeof reviewAdminOrder>>>
+    export type ReviewAdminOrderMutationBody = BodyType<OrderReviewInput>
+    export type ReviewAdminOrderMutationError = ErrorType<void>
+
+    /**
+ * @summary 이상 지출 보류 주문 검수 (관리자, 전 회사)
+ */
+export const useReviewAdminOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewAdminOrder>>, TError,{id: number;data: BodyType<OrderReviewInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewAdminOrder>>,
+        TError,
+        {id: number;data: BodyType<OrderReviewInput>},
+        TContext
+      > => {
+      return useMutation(getReviewAdminOrderMutationOptions(options));
+    }
+
 export const getUpdateAdminOrderStatusUrl = (id: number,) => {
 
 

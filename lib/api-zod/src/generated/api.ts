@@ -969,6 +969,40 @@ export const GetAdminOrderResponse = zod.object({
 
 
 /**
+ * SUPER_ADMIN이 어느 회사 FLAGGED 주문이든 승인(APPROVE→APPROVED) 또는 거절(REJECT→CANCELLED+여신 복원)
+ * @summary 이상 지출 보류 주문 검수 (관리자, 전 회사)
+ */
+export const ReviewAdminOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ReviewAdminOrderBody = zod.object({
+  "decision": zod.enum(['APPROVE', 'REJECT'])
+})
+
+export const ReviewAdminOrderResponse = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "totalAmount": zod.number(),
+  "logipickAmount": zod.number(),
+  "status": zod.enum(['PENDING', 'PURCHASING', 'SHIPPING', 'COMPLETED', 'CANCELLED']),
+  "reviewStatus": zod.enum(['NORMAL', 'FLAGGED', 'APPROVED']).describe('이상 지출 검수 상태 (NORMAL=정상, FLAGGED=AI 보류, APPROVED=구매팀장 승인)'),
+  "flagReason": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().optional(),
+  "company": zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+}).nullish(),
+  "user": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string()
+}),zod.null()]).optional()
+})
+
+
+/**
  * @summary 주문 상태 변경 (관리자)
  */
 export const UpdateAdminOrderStatusParams = zod.object({
