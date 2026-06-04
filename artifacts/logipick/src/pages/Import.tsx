@@ -302,13 +302,35 @@ export default function ImportPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
     if (!preview) return;
     const compareItems = compareQuery.data?.items ?? [];
     const altItem: PriceCompareItem | null = compareIdx >= 0 ? (compareItems[compareIdx] ?? null) : null;
 
     if (altItem) {
-      // 네이버 비교 상품 선택 시
+      // 네이버 비교 상품 선택 시 — import API로 DB 등록 후 productId 확보
+      let productId: number | null = null;
+      try {
+        const imported = await importData.mutateAsync({
+          data: {
+            productName: altItem.title,
+            originalPrice: altItem.price,
+            imageUrl: altItem.image,
+            images: [altItem.image].filter(Boolean),
+            options: [],
+            specs: [],
+            source: "NAVER",
+            url: altItem.link,
+            brand: null,
+            description: null,
+            rating: null,
+            reviewCount: null,
+          },
+        });
+        productId = imported.id ?? null;
+      } catch {
+        // import 실패 시 productId=null로 폴백
+      }
       addImported(
         {
           name: altItem.title,
@@ -318,7 +340,7 @@ export default function ImportPage() {
           source: "NAVER",
           externalUrl: altItem.link,
           optionInfo: null,
-          productId: null,
+          productId,
         },
         quantity,
       );
