@@ -5,6 +5,7 @@ import { requireAuth } from "../lib/session";
 import { calculateLogipickPrice } from "../lib/margin";
 import { extractProduct, detectSource, ProductExtractError } from "../lib/productExtract";
 import { ExtractProductInfoBody, ImportProductDataBody } from "@workspace/api-zod";
+import { searchNaverShopping } from "../lib/naverShopping";
 
 const router = Router();
 
@@ -278,6 +279,30 @@ router.post("/products/import", requireAuth, async (req, res) => {
     rating: cleanRating,
     reviewCount: cleanReviewCount,
   });
+});
+
+// GET /products/compare?keyword=... — 네이버 쇼핑 가격 비교 (일반 사용자, fail-open).
+router.get("/products/compare", requireAuth, async (req, res) => {
+  const keyword = String(req.query.keyword ?? "").trim();
+  if (!keyword) {
+    res.status(400).json({ error: "keyword 파라미터가 필요합니다" });
+    return;
+  }
+  try {
+    const result = await searchNaverShopping(keyword, 10);
+    const items = result.results.slice(0, 5).map((r) => ({
+      title: r.title,
+      price: r.price,
+      logipickPrice: calculateLogipickPrice(r.price),
+      mallName: r.mallName,
+      link: r.link,
+      image: r.image,
+    }));
+    res.json({ keyword, available: true, items });
+  } catch {
+    // Fail-open: Naver 미설정/오류 시 빈 결과 반환 (503/502 미전파).
+    res.json({ keyword, available: false, items: [] });
+  }
 });
 
 export default router;

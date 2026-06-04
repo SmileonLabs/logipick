@@ -35,6 +35,7 @@ import type {
   Category,
   ChangePasswordInput,
   Company,
+  CompareProductPricesParams,
   CreateSourcingRecordInput,
   DashboardSummary,
   DepartmentInsight,
@@ -56,6 +57,7 @@ import type {
   OrderReviewInput,
   OrderStatusUpdate,
   PendingSourcingItem,
+  PriceCompareResult,
   Product,
   ProductAlternativesResponse,
   ProductDetail,
@@ -1204,6 +1206,91 @@ export const useImportProductData = <TError = ErrorType<void>,
       > => {
       return useMutation(getImportProductDataMutationOptions(options));
     }
+
+export const getCompareProductPricesUrl = (params: CompareProductPricesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/products/compare?${stringifiedParams}` : `/api/products/compare`
+}
+
+/**
+ * 키워드로 네이버 쇼핑을 검색해 최저가 최대 5개를 반환. 네이버 API 미설정 시 available=false + items=[] 반환(에러 없음).
+ * @summary 상품명으로 네이버 쇼핑 가격 비교 (일반 사용자용, fail-open)
+ */
+export const compareProductPrices = async (params: CompareProductPricesParams, options?: RequestInit): Promise<PriceCompareResult> => {
+
+  return customFetch<PriceCompareResult>(getCompareProductPricesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompareProductPricesQueryKey = (params?: CompareProductPricesParams,) => {
+    return [
+    `/api/products/compare`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCompareProductPricesQueryOptions = <TData = Awaited<ReturnType<typeof compareProductPrices>>, TError = ErrorType<void>>(params: CompareProductPricesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof compareProductPrices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCompareProductPricesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof compareProductPrices>>> = ({ signal }) => compareProductPrices(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof compareProductPrices>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type CompareProductPricesQueryResult = NonNullable<Awaited<ReturnType<typeof compareProductPrices>>>
+export type CompareProductPricesQueryError = ErrorType<void>
+
+
+/**
+ * @summary 상품명으로 네이버 쇼핑 가격 비교 (일반 사용자용, fail-open)
+ */
+
+export function useCompareProductPrices<TData = Awaited<ReturnType<typeof compareProductPrices>>, TError = ErrorType<void>>(
+ params: CompareProductPricesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof compareProductPrices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getCompareProductPricesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getListCategoriesUrl = () => {
 

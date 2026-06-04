@@ -319,6 +319,30 @@ paths:
         "400":
           description: 유효하지 않은 상품 데이터
 
+  /products/compare:
+    get:
+      operationId: compareProductPrices
+      tags: [products]
+      summary: 상품명으로 네이버 쇼핑 가격 비교 (일반 사용자용, fail-open)
+      description: 키워드로 네이버 쇼핑을 검색해 최저가 최대 5개를 반환. 네이버 API 미설정 시 available=false + items=[] 반환(에러 없음).
+      parameters:
+        - name: keyword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 가격 비교 결과 (네이버 미설정 시에도 200)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceCompareResult"
+        "400":
+          description: keyword 누락
+        "401":
+          description: 인증 필요
+
   /categories:
     get:
       operationId: listCategories
@@ -1588,6 +1612,39 @@ components:
         period:
           type: string
           description: "YYYY-MM (생략 시 이번 달)"
+
+    PriceCompareItem:
+      type: object
+      required: [title, price, logipickPrice, mallName, link, image]
+      properties:
+        title:
+          type: string
+        price:
+          type: number
+          description: 네이버 쇼핑 판매가 (원)
+        logipickPrice:
+          type: number
+          description: 로지픽 판매가 (5% 마진 적용)
+        mallName:
+          type: string
+        link:
+          type: string
+        image:
+          type: string
+
+    PriceCompareResult:
+      type: object
+      required: [keyword, available, items]
+      properties:
+        keyword:
+          type: string
+        available:
+          type: boolean
+          description: false이면 네이버 API 미설정 또는 오류 (items는 빈 배열)
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceCompareItem"
 
     NaverShoppingItem:
       type: object

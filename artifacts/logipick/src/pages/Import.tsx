@@ -4,8 +4,11 @@ import BookmarkletButton from "@/components/BookmarkletButton";
 import {
   useImportProductData,
   useExtractProductInfo,
+  useCompareProductPrices,
+  getCompareProductPricesQueryKey,
   type ExtractedProduct,
   type ImportProductInputSource,
+  type PriceCompareItem,
 } from "@workspace/api-client-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -96,9 +99,17 @@ export default function ImportPage() {
   const [clipboardCandidate, setClipboardCandidate] = useState<string | null>(null);
   const [pasteUrl, setPasteUrl] = useState("");
   const [showPaste, setShowPaste] = useState(false);
+  const [compareIdx, setCompareIdx] = useState(-1); // -1 = 원본 상품, 0+ = Naver 비교 결과
 
   const ranIncoming = useRef(false);
   const lastClipChecked = useRef<string>("");
+
+  // 가격 비교: 상품 미리보기가 뜨면 자동으로 네이버 쇼핑 검색 (fail-open).
+  const compareParams = { keyword: preview?.productName ?? "" };
+  const compareQuery = useCompareProductPrices(
+    compareParams,
+    { query: { queryKey: getCompareProductPricesQueryKey(compareParams), enabled: !!preview, staleTime: 1000 * 60 * 5, retry: false } },
+  );
 
   function setPreviewFromExtracted(e: ExtractedProduct, url: string) {
     setPreview({
@@ -118,6 +129,7 @@ export default function ImportPage() {
       reviewCount: e.reviewCount ?? null,
     });
     setSelectedOpt(0);
+    setCompareIdx(-1);
   }
 
   function importFromUrl(rawUrl: string) {
@@ -238,22 +250,44 @@ export default function ImportPage() {
 
   function handleAddToCart() {
     if (!preview) return;
-    const opts = preview.options ?? [];
-    const sel = opts.length > 0 ? opts[Math.min(selectedOpt, opts.length - 1)] : null;
-    addImported(
-      {
-        name: preview.productName,
-        price: sel ? sel.price : preview.originalPrice,
-        logipickPrice: sel ? Math.ceil(sel.price * 1.05) : preview.logipickPrice,
-        imageUrl: preview.imageUrl ?? "",
-        source: preview.source,
-        externalUrl: preview.url,
-        optionInfo: sel ? sel.label : optionInfo.trim() || null,
-        productId: preview.id,
-      },
-      quantity,
-    );
-    toast({ title: "장바구니에 담았습니다", description: `${preview.productName}${sel ? ` · ${sel.label}` : ""}` });
+    const compareItems = compareQuery.data?.items ?? [];
+    const altItem: PriceCompareItem | null = compareIdx >= 0 ? (compareItems[compareIdx] ?? null) : null;
+
+    if (altItem) {
+      // 네이버 비교 상품 선택 시
+      addImported(
+        {
+          name: altItem.title,
+          price: altItem.price,
+          logipickPrice: altItem.logipickPrice,
+          imageUrl: altItem.image,
+          source: "NAVER",
+          externalUrl: altItem.link,
+          optionInfo: null,
+          productId: null,
+        },
+        quantity,
+      );
+      toast({ title: "장바구니에 담았습니다", description: `${altItem.title} · ${altItem.mallName}` });
+    } else {
+      // 원본 상품 선택 시
+      const opts = preview.options ?? [];
+      const sel = opts.length > 0 ? opts[Math.min(selectedOpt, opts.length - 1)] : null;
+      addImported(
+        {
+          name: preview.productName,
+          price: sel ? sel.price : preview.originalPrice,
+          logipickPrice: sel ? Math.ceil(sel.price * 1.05) : preview.logipickPrice,
+          imageUrl: preview.imageUrl ?? "",
+          source: preview.source,
+          externalUrl: preview.url,
+          optionInfo: sel ? sel.label : optionInfo.trim() || null,
+          productId: preview.id,
+        },
+        quantity,
+      );
+      toast({ title: "장바구니에 담았습니다", description: preview.productName });
+    }
     setLocation("/cart");
   }
 
@@ -515,6 +549,108 @@ export default function ImportPage() {
                 <ShoppingCart className="w-5 h-5" /> 장바구니에 담기
               </button>
             </div>
+          </div>
+        )}
+
+        {/* 가격 비교 섹션 — preview가 있을 때만 표시 */}
+        {preview && (
+          <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-4 pt-4 pb-2 flex items-center gap-2">
+              <span className="text-sm font-semibold text-gray-800">가격 비교</span>
+              {compareQuery.isFetching && <Loader2 className="w-3.5 h-3.5 animate-spin text-gray-400" />}
+              {compareQuery.data?.available === false && (
+                <span className="text-[11px] text-gray-400">(네이버 API 미설정)</span>
+              )}
+            </div>
+
+            {/* 원본 상품 */}
+            <button
+              onClick={() => setCompareIdx(-1)}
+              className={`w-full flex items-center gap-3 px-4 py-3 transition-colors text-left ${
+                compareIdx === -1 ? "bg-[#03C75A]/5 border-l-2 border-[#03C75A]" : "hover:bg-gray-50"
+              }`}
+            >
+              <div className="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5
+                  transition-colors"
+                style={{ borderColor: compareIdx === -1 ? "#03C75A" : "#d1d5db" }}>
+                {compareIdx === -1 && <div className="w-2 h-2 rounded-full bg-[#03C75A]" />}
+              </div>
+              {preview.imageUrl ? (
+                <img src={preview.imageUrl} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0 bg-gray-100" />
+              ) : (
+                <div className="w-10 h-10 rounded-lg bg-gray-100 shrink-0" />
+              )}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                    preview.source === "COUPANG" ? "bg-orange-100 text-orange-600" : "bg-green-100 text-green-600"
+                  }`}>
+                    {preview.source === "COUPANG" ? "쿠팡" : "네이버"} · 현재 상품
+                  </span>
+                </div>
+                <p className="text-xs text-gray-700 line-clamp-1">{preview.productName}</p>
+              </div>
+              <span className="text-sm font-bold text-gray-900 shrink-0">{formatWon(pUnitLogipick)}</span>
+            </button>
+
+            {/* 네이버 쇼핑 비교 결과 */}
+            {compareQuery.isFetching && (
+              <div className="px-4 py-3 text-xs text-gray-400 flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                네이버 쇼핑에서 가격 비교 중...
+              </div>
+            )}
+            {!compareQuery.isFetching && compareQuery.data?.items.map((item, i) => {
+              const cheaper = item.logipickPrice < pUnitLogipick;
+              const diff = pUnitLogipick - item.logipickPrice;
+              return (
+                <button
+                  key={i}
+                  onClick={() => setCompareIdx(i)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 transition-colors text-left border-t border-gray-50 ${
+                    compareIdx === i ? "bg-[#03C75A]/5 border-l-2 border-[#03C75A]" : "hover:bg-gray-50"
+                  }`}
+                >
+                  <div className="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5"
+                    style={{ borderColor: compareIdx === i ? "#03C75A" : "#d1d5db" }}>
+                    {compareIdx === i && <div className="w-2 h-2 rounded-full bg-[#03C75A]" />}
+                  </div>
+                  {item.image ? (
+                    <img src={item.image} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0 bg-gray-100" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-lg bg-gray-100 shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-green-100 text-green-600">
+                        {item.mallName}
+                      </span>
+                      {cheaper && diff > 0 && (
+                        <span className="text-[10px] font-bold text-red-500">
+                          {formatWon(diff)} 저렴
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-700 line-clamp-1">{item.title}</p>
+                  </div>
+                  <span className={`text-sm font-bold shrink-0 ${cheaper ? "text-red-500" : "text-gray-900"}`}>
+                    {formatWon(item.logipickPrice)}
+                  </span>
+                </button>
+              );
+            })}
+
+            {!compareQuery.isFetching && compareQuery.data?.available && compareQuery.data.items.length === 0 && (
+              <p className="px-4 pb-3 text-xs text-gray-400">비교 가능한 네이버 쇼핑 상품이 없습니다.</p>
+            )}
+
+            {compareIdx >= 0 && (
+              <div className="px-4 py-2 bg-[#03C75A]/5 border-t border-[#03C75A]/20">
+                <p className="text-xs text-[#03C75A] font-semibold">
+                  ✓ 네이버 상품으로 장바구니에 담깁니다
+                </p>
+              </div>
+            )}
           </div>
         )}
 

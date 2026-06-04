@@ -375,6 +375,28 @@ export const ImportProductDataResponse = zod.object({
 
 
 /**
+ * 키워드로 네이버 쇼핑을 검색해 최저가 최대 5개를 반환. 네이버 API 미설정 시 available=false + items=[] 반환(에러 없음).
+ * @summary 상품명으로 네이버 쇼핑 가격 비교 (일반 사용자용, fail-open)
+ */
+export const CompareProductPricesQueryParams = zod.object({
+  "keyword": zod.coerce.string()
+})
+
+export const CompareProductPricesResponse = zod.object({
+  "keyword": zod.string(),
+  "available": zod.boolean().describe('false이면 네이버 API 미설정 또는 오류 (items는 빈 배열)'),
+  "items": zod.array(zod.object({
+  "title": zod.string(),
+  "price": zod.number().describe('네이버 쇼핑 판매가 (원)'),
+  "logipickPrice": zod.number().describe('로지픽 판매가 (5% 마진 적용)'),
+  "mallName": zod.string(),
+  "link": zod.string(),
+  "image": zod.string()
+}))
+})
+
+
+/**
  * @summary 카테고리 목록 조회
  */
 export const ListCategoriesResponseItem = zod.object({

@@ -431,6 +431,24 @@ export interface UpdateDepartmentBudgetInput {
   period?: string;
 }
 
+export interface PriceCompareItem {
+  title: string;
+  /** 네이버 쇼핑 판매가 (원) */
+  price: number;
+  /** 로지픽 판매가 (5% 마진 적용) */
+  logipickPrice: number;
+  mallName: string;
+  link: string;
+  image: string;
+}
+
+export interface PriceCompareResult {
+  keyword: string;
+  /** false이면 네이버 API 미설정 또는 오류 (items는 빈 배열) */
+  available: boolean;
+  items: PriceCompareItem[];
+}
+
 export interface NaverShoppingItem {
   title: string;
   /** 최저가 (원) */
@@ -833,6 +851,10 @@ export type GetMonthlyStatementParams = {
  * YYYY-MM 형식
  */
 month: string;
+};
+
+export type CompareProductPricesParams = {
+keyword: string;
 };
 
 export type ListProductsParams = {
