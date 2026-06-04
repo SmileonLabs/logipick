@@ -171,7 +171,7 @@ async function seed() {
       const source: ProductSource = sourceToggle++ % 2 === 0 ? "NAVER" : "COUPANG";
       const externalUrl =
         source === "NAVER"
-          ? `https://search.shopping.naver.com/catalog/${1000000 + sourceToggle}`
+          ? `https://smartstore.naver.com/logistore/products/${1000000 + sourceToggle}`
           : `https://www.coupang.com/vp/products/${2000000 + sourceToggle}`;
       await db.insert(productsTable).values({
         name: p.name,
