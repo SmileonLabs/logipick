@@ -242,13 +242,17 @@ export default function ProductDetailPage() {
 
         {/* AI 대체 상품 추천 */}
         {(altLoading || (altData && altData.alternatives.length > 0)) && (
-          <div className="px-4 sm:px-6 pt-8">
+          <div className="px-4 sm:px-6 pt-8" data-testid="section-alternatives">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-5 h-5 text-violet-500" />
               <h2 className="text-lg font-bold text-gray-900">대체 상품 추천</h2>
               {altData && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-violet-50 text-violet-600">
-                  {altData.aiPowered ? "AI 매칭" : "추천"}
+                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                  altData.aiPowered
+                    ? "bg-violet-50 text-violet-600"
+                    : "bg-gray-100 text-gray-500"
+                }`}>
+                  {altData.aiPowered ? "AI 추천" : "유사 상품"}
                 </span>
               )}
             </div>
@@ -259,31 +263,48 @@ export default function ProductDetailPage() {
             ) : (
               <div className="space-y-2.5">
                 {altData!.alternatives.map((alt) => (
-                  <Link
+                  <div
                     key={alt.product.id}
-                    href={`/product/${alt.product.id}`}
                     data-testid={`alt-${alt.product.id}`}
                     className="flex items-center gap-3 p-2.5 rounded-2xl border border-gray-100 hover:border-violet-200 hover:bg-violet-50/30 transition-colors"
                   >
-                    <img
-                      src={assetUrl(alt.product.imageUrl)}
-                      alt={alt.product.name}
-                      className="w-16 h-16 rounded-xl object-cover bg-gray-50 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-900 line-clamp-1">{alt.product.name}</p>
-                      <p className="text-xs text-violet-600 line-clamp-1 mt-0.5">{alt.reason}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-sm font-bold text-gray-900">{formatWon(alt.product.logipickPrice)}</span>
-                        {alt.cheaper && alt.priceDiff > 0 && (
-                          <span className="text-[11px] font-semibold text-emerald-600 inline-flex items-center gap-0.5">
-                            <TrendingDown className="w-3 h-3" />
-                            {formatWon(alt.priceDiff)} 절감 ({alt.priceDiffRate}%)
-                          </span>
-                        )}
+                    <Link
+                      href={`/product/${alt.product.id}`}
+                      className="flex items-center gap-3 flex-1 min-w-0"
+                    >
+                      <img
+                        src={assetUrl(alt.product.imageUrl)}
+                        alt={alt.product.name}
+                        className="w-16 h-16 rounded-xl object-cover bg-gray-50 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-gray-900 line-clamp-1">{alt.product.name}</p>
+                        <p className="text-xs text-violet-600 line-clamp-1 mt-0.5">{alt.reason}</p>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          <span className="text-sm font-bold text-gray-900">{formatWon(alt.product.logipickPrice)}</span>
+                          {alt.cheaper && alt.priceDiff > 0 && (
+                            <span className="text-[11px] font-semibold text-emerald-600 inline-flex items-center gap-0.5">
+                              <TrendingDown className="w-3 h-3" />
+                              {alt.priceDiffRate}% 저렴
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </Link>
+                    </Link>
+                    <button
+                      data-testid={`alt-add-cart-${alt.product.id}`}
+                      onClick={() => {
+                        addItem(alt.product, 1);
+                        toast({
+                          title: "장바구니에 담았습니다",
+                          description: alt.product.name,
+                        });
+                      }}
+                      className="shrink-0 h-9 px-3 rounded-xl border border-[#03C75A] text-[#03C75A] text-xs font-bold flex items-center gap-1 hover:bg-[#03C75A]/5 active:scale-[0.97] transition-all"
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" /> 담기
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
