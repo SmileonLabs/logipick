@@ -51,11 +51,11 @@ function InlineReviewActions({ orderId, queryParams }: InlineReviewActionsProps)
   const { toast } = useToast();
   const { mutate, isPending } = useReviewAdminOrder();
   const [pendingDecision, setPendingDecision] = useState<"APPROVE" | "REJECT" | null>(null);
+  const [confirmingReject, setConfirmingReject] = useState(false);
 
-  function handleReview(decision: "APPROVE" | "REJECT", e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
+  function submitReview(decision: "APPROVE" | "REJECT") {
     setPendingDecision(decision);
+    setConfirmingReject(false);
     mutate(
       { id: orderId, data: { decision } },
       {
@@ -78,18 +78,56 @@ function InlineReviewActions({ orderId, queryParams }: InlineReviewActionsProps)
     );
   }
 
+  function handleClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  if (confirmingReject) {
+    return (
+      <div
+        className="px-4 pb-3 pt-2 border-t border-rose-100 bg-rose-50/60"
+        onClick={handleClick}
+      >
+        <p className="text-[11px] text-rose-700 font-medium mb-2">
+          거절하면 주문이 즉시 취소되고 여신이 복원됩니다. 계속할까요?
+        </p>
+        <div className="flex gap-2">
+          <button
+            data-testid={`reject-confirm-${orderId}`}
+            disabled={isPending}
+            onClick={() => submitReview("REJECT")}
+            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-rose-500 text-white text-xs font-semibold hover:bg-rose-600 active:bg-rose-700 disabled:opacity-50 transition-colors"
+          >
+            {isPending && pendingDecision === "REJECT" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <XCircle className="w-3.5 h-3.5" />
+            )}
+            거절 확인
+          </button>
+          <button
+            data-testid={`reject-cancel-${orderId}`}
+            disabled={isPending}
+            onClick={(e) => { handleClick(e); setConfirmingReject(false); }}
+            className="flex-1 flex items-center justify-center py-1.5 rounded-lg bg-white text-gray-600 text-xs font-semibold border border-gray-200 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          >
+            취소
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className="px-4 pb-3 pt-1 flex gap-2 border-t border-rose-50"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
+      onClick={handleClick}
     >
       <button
         data-testid={`approve-${orderId}`}
         disabled={isPending}
-        onClick={(e) => handleReview("APPROVE", e)}
+        onClick={(e) => { handleClick(e); submitReview("APPROVE"); }}
         className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 active:bg-emerald-200 disabled:opacity-50 transition-colors"
       >
         {isPending && pendingDecision === "APPROVE" ? (
@@ -102,14 +140,10 @@ function InlineReviewActions({ orderId, queryParams }: InlineReviewActionsProps)
       <button
         data-testid={`reject-${orderId}`}
         disabled={isPending}
-        onClick={(e) => handleReview("REJECT", e)}
+        onClick={(e) => { handleClick(e); setConfirmingReject(true); }}
         className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 active:bg-rose-200 disabled:opacity-50 transition-colors"
       >
-        {isPending && pendingDecision === "REJECT" ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : (
-          <XCircle className="w-3.5 h-3.5" />
-        )}
+        <XCircle className="w-3.5 h-3.5" />
         거절
       </button>
     </div>
@@ -201,8 +235,18 @@ export default function AdminOrders() {
           </div>
         ) : !orders || orders.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Package className="w-10 h-10 text-gray-300 mb-3" />
-            <p className="text-gray-500 text-sm">해당 조건의 주문이 없습니다</p>
+            {review === "FLAGGED" ? (
+              <>
+                <CheckCircle className="w-10 h-10 text-emerald-300 mb-3" />
+                <p className="text-gray-700 text-sm font-medium">검수 대기 주문이 없습니다</p>
+                <p className="text-gray-400 text-xs mt-1">모든 이상 지출 보류 주문이 처리되었습니다.</p>
+              </>
+            ) : (
+              <>
+                <Package className="w-10 h-10 text-gray-300 mb-3" />
+                <p className="text-gray-500 text-sm">해당 조건의 주문이 없습니다</p>
+              </>
+            )}
           </div>
         ) : (
           orders.map((o) => {
