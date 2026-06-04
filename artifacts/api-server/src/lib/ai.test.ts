@@ -12,7 +12,13 @@ vi.mock("openai", () => {
   };
 });
 
-import { classifySpending } from "./ai";
+import {
+  classifySpending,
+  phraseBudgetSuggestion,
+  phraseProcurementProposal,
+  type BudgetSuggestionInput,
+  type ProcurementProposalInput,
+} from "./ai";
 
 const ITEMS = [{ productName: "사무실 생수 2L", originalPrice: 10000 }];
 
@@ -123,6 +129,209 @@ describe("classifySpending — OpenAI 키 없음(fail-open)", () => {
     expect(mod.aiEnabled).toBe(false);
     const res = await mod.classifySpending(ITEMS);
     expect(res).toEqual({ flagged: false, reason: null });
+    expect(createMock).not.toHaveBeenCalled();
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// phraseBudgetSuggestion — fail-open
+// ──────────────────────────────────────────────────────────────────────────────
+
+const BUDGET_INPUT: BudgetSuggestionInput = {
+  departmentName: "개발팀",
+  status: "AT_RISK",
+  budgetAmount: 500000,
+  currentMonthSpend: 400000,
+  projectedMonthlySpend: 620000,
+  daysUntilExhaustion: 5,
+  recommendedLimit: 700000,
+};
+
+describe("phraseBudgetSuggestion — fail-open (AI 장애에도 안내 문구 보장)", () => {
+  it("OpenAI 호출이 throw 해도 템플릿 문장을 반환한다(예외 전파 없음)", async () => {
+    createMock.mockRejectedValueOnce(new Error("network timeout"));
+
+    const result = await phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("LLM 이 JSON 이 아닌 응답을 주면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: "이것은 JSON이 아닙니다" } }],
+    });
+
+    const result = await phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("응답 본문이 비어 있으면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({ choices: [{ message: { content: null } }] });
+
+    const result = await phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("suggestion 필드가 없는 응답이면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ unrelated: "값" }) } }],
+    });
+
+    const result = await phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("suggestion 이 빈 문자열이면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ suggestion: "   " }) } }],
+    });
+
+    const result = await phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("정상 응답이면 LLM 문장을 그대로 반환한다(파싱 정상 동작 확인)", async () => {
+    const llmSentence = "개발팀 예산이 곧 소진될 예정이므로 700,000원으로 한도 상향을 검토하세요.";
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ suggestion: llmSentence }) } }],
+    });
+
+    const result = await phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(result).toBe(llmSentence);
+  });
+});
+
+describe("phraseBudgetSuggestion — OpenAI 키 없음(fail-open)", () => {
+  const ORIGINAL_KEY = process.env.OPENAI_API_KEY;
+
+  afterEach(() => {
+    if (ORIGINAL_KEY === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = ORIGINAL_KEY;
+    vi.resetModules();
+  });
+
+  it("OPENAI_API_KEY 가 없으면 AI 를 호출하지 않고 템플릿 문장을 반환한다", async () => {
+    delete process.env.OPENAI_API_KEY;
+    vi.resetModules();
+    const mod = await import("./ai");
+
+    const result = await mod.phraseBudgetSuggestion(BUDGET_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// phraseProcurementProposal — fail-open
+// ──────────────────────────────────────────────────────────────────────────────
+
+const PROCUREMENT_INPUT: ProcurementProposalInput = {
+  productName: "A4 복사용지 500매",
+  quantity: 5,
+  cadenceDays: 30,
+  daysSinceLast: 35,
+  predictedRunoutText: "이번 주 내",
+  estimatedTotal: 75000,
+  urgency: "OVERDUE",
+};
+
+describe("phraseProcurementProposal — fail-open (AI 장애에도 결의서 문장 보장)", () => {
+  it("OpenAI 호출이 throw 해도 템플릿 문장을 반환한다(예외 전파 없음)", async () => {
+    createMock.mockRejectedValueOnce(new Error("upstream 500"));
+
+    const result = await phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("LLM 이 JSON 이 아닌 응답을 주면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: "팀장님, 이건 JSON이 아닙니다 {{" } }],
+    });
+
+    const result = await phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("응답 본문이 비어 있으면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({ choices: [{ message: { content: null } }] });
+
+    const result = await phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("reasoning 필드가 없는 응답이면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ result: "없음" }) } }],
+    });
+
+    const result = await phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("reasoning 이 빈 문자열이면 템플릿 문장으로 폴백한다", async () => {
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ reasoning: "  " }) } }],
+    });
+
+    const result = await phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("정상 응답이면 LLM 문장을 그대로 반환한다(파싱 정상 동작 확인)", async () => {
+    const llmSentence =
+      "팀장님, A4 복사용지 재고가 이번 주 내 소진될 것으로 예상되어 5개(75,000원) 발주를 건의드립니다. 승인해 주시면 즉시 발주하겠습니다.";
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ reasoning: llmSentence }) } }],
+    });
+
+    const result = await phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(result).toBe(llmSentence);
+  });
+});
+
+describe("phraseProcurementProposal — OpenAI 키 없음(fail-open)", () => {
+  const ORIGINAL_KEY = process.env.OPENAI_API_KEY;
+
+  afterEach(() => {
+    if (ORIGINAL_KEY === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = ORIGINAL_KEY;
+    vi.resetModules();
+  });
+
+  it("OPENAI_API_KEY 가 없으면 AI 를 호출하지 않고 템플릿 문장을 반환한다", async () => {
+    delete process.env.OPENAI_API_KEY;
+    vi.resetModules();
+    const mod = await import("./ai");
+
+    const result = await mod.phraseProcurementProposal(PROCUREMENT_INPUT);
+
+    expect(typeof result).toBe("string");
+    expect(result.length).toBeGreaterThan(0);
     expect(createMock).not.toHaveBeenCalled();
   });
 });
