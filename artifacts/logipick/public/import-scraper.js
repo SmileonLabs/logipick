@@ -13,6 +13,7 @@ var l=L()||{};
 var n=l.name||m('og:title')||document.title;
 var pr=l.price||m('product:price:amount')||m('og:price:amount');
 pr=pr?parseInt(String(pr).replace(/[^0-9]/g,''),10):0;
+if(!pr&&src==='NAVER'){try{var nd=window.__NEXT_DATA__;if(nd){var ns=JSON.stringify(nd);var nm=ns.match(/"salePrice"\s*:\s*(\d+)/)||ns.match(/"discountedSalePrice"\s*:\s*(\d+)/)||ns.match(/"representativePrice"[^}]*"price"\s*:\s*(\d+)/)||ns.match(/"minPrice"\s*:\s*(\d+)/);if(nm){var nv=parseInt(nm[1],10);if(nv>100)pr=nv}}}catch(e2){}if(!pr){var pEls=['[class*="salePrice"] strong','[class*="salePrice"] em','[class*="price_area"] strong','._2-I8 strong','[class*="Price"] strong','[class*="price"] strong'];for(var pei=0;pei<pEls.length&&!pr;pei++){try{var pEl=document.querySelector(pEls[pei]);if(pEl){var ptxt=pEl.textContent.replace(/[^0-9]/g,'');if(ptxt){var pv=parseInt(ptxt,10);if(pv>100&&pv<100000000)pr=pv}}}catch(e3){}}}}
 if(!n||!pr){alert('상품 정보를 찾지 못했습니다');return}
 var br=l.brand||m('product:brand')||null;
 var ds=l.desc||m('og:description')||m('description')||null;
