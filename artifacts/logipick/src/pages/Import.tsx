@@ -465,17 +465,26 @@ export default function ImportPage() {
               </div>
             )}
 
-            {preview.id != null && (
-              <div className="px-4 pb-3">
+            <div className="border-t border-gray-50 px-4 py-3 flex items-center gap-2">
+              {preview.id != null && (
                 <Link
                   href={`/product/${preview.id}`}
                   data-testid="link-import-detail"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#03C75A] hover:underline"
+                  className="flex-1 h-9 rounded-xl border border-[#03C75A] text-[#03C75A] text-sm font-semibold flex items-center justify-center gap-1 hover:bg-[#03C75A]/5 transition-colors"
                 >
-                  상품 상세 페이지 보기 →
+                  로지픽 상세보기
                 </Link>
-              </div>
-            )}
+              )}
+              <a
+                href={preview.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="link-import-external"
+                className="flex-1 h-9 rounded-xl border border-gray-200 text-gray-500 text-sm font-medium flex items-center justify-center gap-1 hover:bg-gray-50 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> 원본 보기
+              </a>
+            </div>
 
             {pHasOpt && (
               <div className="border-t border-gray-50 px-4 py-3" data-testid="section-import-options">
