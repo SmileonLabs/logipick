@@ -28,6 +28,9 @@ import {
   Link2,
   ChevronDown,
   X,
+  ArrowLeft,
+  Clock,
+  History,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { formatWon } from "@/lib/format";
@@ -49,6 +52,58 @@ type Preview = {
   rating: number | null;
   reviewCount: number | null;
 };
+
+// ─── Import Drafts ────────────────────────────────────────────────────────────
+const DRAFT_KEY = "logipick_import_drafts";
+const MAX_DRAFTS = 30;
+
+type ImportDraft = {
+  draftId: string;
+  importedAt: string;
+  preview: Preview;
+};
+
+function draftLoad(): ImportDraft[] {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as ImportDraft[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function draftUpsert(preview: Preview): ImportDraft[] {
+  const drafts = draftLoad();
+  const idx = drafts.findIndex((d) => d.draftId === preview.url);
+  const entry: ImportDraft = { draftId: preview.url, importedAt: new Date().toISOString(), preview };
+  if (idx >= 0) {
+    drafts[idx] = entry;
+  } else {
+    drafts.unshift(entry);
+    if (drafts.length > MAX_DRAFTS) drafts.length = MAX_DRAFTS;
+  }
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
+  return drafts;
+}
+
+function draftRemove(draftId: string): ImportDraft[] {
+  const drafts = draftLoad().filter((d) => d.draftId !== draftId);
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
+  return drafts;
+}
+
+function draftClear(): void {
+  localStorage.removeItem(DRAFT_KEY);
+}
+
+function relTimeAgo(iso: string): string {
+  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (diff < 60) return "방금 전";
+  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
+  return `${Math.floor(diff / 86400)}일 전`;
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 const SUPPORTED_HOST = /(^|\.)(coupang\.com|naver\.com)$/;
 
@@ -92,6 +147,7 @@ export default function ImportPage() {
   const { toast } = useToast();
 
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [drafts, setDrafts] = useState<ImportDraft[]>(draftLoad);
   const [quantity, setQuantity] = useState(1);
   const [optionInfo, setOptionInfo] = useState("");
   const [selectedOpt, setSelectedOpt] = useState(0);
@@ -112,7 +168,7 @@ export default function ImportPage() {
   );
 
   function setPreviewFromExtracted(e: ExtractedProduct, url: string) {
-    setPreview({
+    const newPreview: Preview = {
       id: e.id ?? null,
       productName: e.productName,
       originalPrice: e.originalPrice,
@@ -127,9 +183,11 @@ export default function ImportPage() {
       description: e.description ?? null,
       rating: e.rating ?? null,
       reviewCount: e.reviewCount ?? null,
-    });
+    };
+    setPreview(newPreview);
     setSelectedOpt(0);
     setCompareIdx(-1);
+    setDrafts(draftUpsert(newPreview));
   }
 
   function importFromUrl(rawUrl: string) {
@@ -408,8 +466,19 @@ export default function ImportPage() {
         {/* Preview card */}
         {preview && (
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden" data-testid="import-preview">
-            <div className="px-4 pt-4 pb-2 flex items-center gap-1.5 text-[#03C75A] text-sm font-semibold">
-              <CheckCircle2 className="w-4 h-4" /> 가져온 상품
+            <div className="px-4 pt-4 pb-2 flex items-center gap-2">
+              {drafts.length > 1 && (
+                <button
+                  onClick={() => { setPreview(null); setError(""); }}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 transition-colors shrink-0"
+                  title="목록으로"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+              )}
+              <span className="flex items-center gap-1.5 text-[#03C75A] text-sm font-semibold">
+                <CheckCircle2 className="w-4 h-4" /> 가져온 상품
+              </span>
             </div>
             <div className="flex gap-3 px-4 pb-4">
               {preview.imageUrl ? (
@@ -660,6 +729,74 @@ export default function ImportPage() {
                 </p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* 가져온 상품 목록 (drafts) */}
+        {!preview && drafts.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-4 pt-4 pb-2 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-gray-400" />
+                <span className="text-sm font-semibold text-gray-800">가져온 상품 목록</span>
+                <span className="bg-gray-100 text-gray-500 text-[11px] font-bold px-1.5 py-0.5 rounded-full">{drafts.length}</span>
+              </div>
+              <button
+                onClick={() => { draftClear(); setDrafts([]); }}
+                className="text-[11px] text-gray-400 hover:text-red-400 transition-colors px-1 py-0.5"
+              >
+                전체 삭제
+              </button>
+            </div>
+            <div className="divide-y divide-gray-50">
+              {drafts.map((d) => (
+                <div
+                  key={d.draftId}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors cursor-pointer group"
+                  onClick={() => {
+                    setPreview(d.preview);
+                    setSelectedOpt(0);
+                    setCompareIdx(-1);
+                    setError("");
+                  }}
+                >
+                  {d.preview.imageUrl ? (
+                    <img
+                      src={d.preview.imageUrl}
+                      alt={d.preview.productName}
+                      className="w-12 h-12 rounded-xl object-cover shrink-0 bg-gray-100"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-gray-100 shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                        d.preview.source === "COUPANG"
+                          ? "bg-orange-100 text-orange-600"
+                          : "bg-green-100 text-green-600"
+                      }`}>
+                        {d.preview.source === "COUPANG" ? "쿠팡" : "네이버"}
+                      </span>
+                      <span className="text-[10px] text-gray-400 flex items-center gap-0.5">
+                        <Clock className="w-2.5 h-2.5" /> {relTimeAgo(d.importedAt)}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-800 font-medium line-clamp-1">{d.preview.productName}</p>
+                    <p className="text-sm font-bold text-gray-900">{formatWon(d.preview.logipickPrice)}</p>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDrafts(draftRemove(d.draftId));
+                    }}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg opacity-0 group-hover:opacity-100 hover:bg-gray-100 text-gray-400 transition-all shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
