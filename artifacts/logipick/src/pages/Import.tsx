@@ -206,8 +206,8 @@ export default function ImportPage() {
         onError: () =>
           setError(
             isCoupang
-              ? "쿠팡은 URL 붙여넣기로 상품 정보를 가져올 수 없습니다. PC 크롬에서 '담기 버튼'(북마크릿)을 사용해주세요."
-              : "상품 정보를 가져오지 못했습니다. 네이버 상품 상세 페이지 URL인지 확인하고 다시 시도해주세요.",
+              ? "쿠팡은 URL 붙여넣기를 지원하지 않습니다. PC 크롬에서 '담기 버튼'(북마크릿)을 사용해주세요."
+              : "네이버 상품 정보를 가져오지 못했습니다. 사이트에서 자동 수집을 차단했을 수 있습니다. PC에서 '담기 버튼'(북마크릿)을 이용하거나, 네이버 상품 상세 페이지 URL이 맞는지 확인 후 다시 시도해주세요.",
           ),
       },
     );
@@ -467,15 +467,13 @@ export default function ImportPage() {
         {preview && (
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden" data-testid="import-preview">
             <div className="px-4 pt-4 pb-2 flex items-center gap-2">
-              {drafts.length > 1 && (
-                <button
-                  onClick={() => { setPreview(null); setError(""); }}
-                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 transition-colors shrink-0"
-                  title="목록으로"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-              )}
+              <button
+                onClick={() => { setPreview(null); setError(""); setShowPaste(false); }}
+                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-400 transition-colors shrink-0"
+                title="목록으로"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
               <span className="flex items-center gap-1.5 text-[#03C75A] text-sm font-semibold">
                 <CheckCircle2 className="w-4 h-4" /> 가져온 상품
               </span>
