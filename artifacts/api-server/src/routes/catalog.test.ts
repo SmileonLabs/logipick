@@ -257,6 +257,106 @@ describe("GET /products/:id/alternatives — 읽기 전용 확인", () => {
   });
 });
 
+// ─────────────────────────────────────────────
+// 경계 케이스: 후보 필터 회귀 방지
+// ─────────────────────────────────────────────
+
+describe("GET /products/:id/alternatives — isActive=false 상품 제외", () => {
+  it("비활성 상품은 AI 후보 인자에 포함되지 않음", async () => {
+    const catId = await seedCategory();
+    const target = await seedProduct({ categoryId: catId, price: 10_000 });
+    // 비활성 상품: 같은 분류지만 isActive=false
+    const inactive = await seedProduct({ categoryId: catId, price: 8_000, isActive: false });
+    // 활성 상품: AI가 추천
+    const active = await seedProduct({ categoryId: catId, price: 9_000 });
+
+    mockRecommendAlternatives.mockResolvedValue([{ id: active.id, reason: "유사 상품" }]);
+
+    const res = await request(app).get(`/api/products/${target.id}/alternatives`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.aiPowered).toBe(true);
+
+    // AI에 전달된 candidates에 비활성 상품이 없어야 함
+    const [_targetArg, candidatesArg] = mockRecommendAlternatives.mock.calls[0];
+    const candidateIds = candidatesArg.map((c: { id: number }) => c.id);
+    expect(candidateIds).not.toContain(inactive.id);
+    expect(candidateIds).toContain(active.id);
+
+    // 응답에도 비활성 상품이 없어야 함
+    const altIds = res.body.alternatives.map((a: { product: { id: number } }) => a.product.id);
+    expect(altIds).not.toContain(inactive.id);
+  });
+
+  it("비활성 상품은 폴백(AI fail-open) 결과에도 포함되지 않음", async () => {
+    const catId = await seedCategory();
+    const target = await seedProduct({ categoryId: catId, price: 10_000 });
+    // 비활성 후보만 있음
+    await seedProduct({ categoryId: catId, price: 5_000, isActive: false });
+    await seedProduct({ categoryId: catId, price: 6_000, isActive: false });
+
+    // AI는 [] 반환(기본값)
+    const res = await request(app).get(`/api/products/${target.id}/alternatives`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.aiPowered).toBe(false);
+    // 활성 후보가 0개 → alternatives 빈 배열
+    expect(res.body.alternatives).toEqual([]);
+    // 후보가 없으므로 AI 자체가 호출되지 않음
+    expect(mockRecommendAlternatives).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /products/:id/alternatives — 다른 분류 상품 제외", () => {
+  it("다른 categoryId 상품은 AI 후보 인자에 포함되지 않음", async () => {
+    const catA = await seedCategory();
+    const catB = await seedCategory();
+    const target = await seedProduct({ categoryId: catA, price: 10_000 });
+    // 같은 분류
+    const sameCategory = await seedProduct({ categoryId: catA, price: 8_000 });
+    // 다른 분류
+    const otherCategory = await seedProduct({ categoryId: catB, price: 7_000 });
+
+    mockRecommendAlternatives.mockResolvedValue([{ id: sameCategory.id, reason: "유사 상품" }]);
+
+    const res = await request(app).get(`/api/products/${target.id}/alternatives`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.aiPowered).toBe(true);
+
+    // AI에 전달된 candidates에 다른 분류 상품이 없어야 함
+    const [_targetArg, candidatesArg] = mockRecommendAlternatives.mock.calls[0];
+    const candidateIds = candidatesArg.map((c: { id: number }) => c.id);
+    expect(candidateIds).not.toContain(otherCategory.id);
+    expect(candidateIds).toContain(sameCategory.id);
+
+    // 응답에도 다른 분류 상품이 없어야 함
+    const altIds = res.body.alternatives.map((a: { product: { id: number } }) => a.product.id);
+    expect(altIds).not.toContain(otherCategory.id);
+  });
+
+  it("다른 분류 상품은 폴백(AI fail-open) 결과에도 포함되지 않음", async () => {
+    const catA = await seedCategory();
+    const catB = await seedCategory();
+    const target = await seedProduct({ categoryId: catA, price: 10_000 });
+    // 같은 분류 후보 1개
+    const sameCategory = await seedProduct({ categoryId: catA, price: 8_000 });
+    // 다른 분류 후보 — 폴백에서도 나오면 안 됨
+    await seedProduct({ categoryId: catB, price: 3_000 });
+
+    // AI는 [] 반환(기본값)
+    const res = await request(app).get(`/api/products/${target.id}/alternatives`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.aiPowered).toBe(false);
+    const altIds = res.body.alternatives.map((a: { product: { id: number } }) => a.product.id);
+    // 같은 분류 상품만 포함
+    expect(altIds).toContain(sameCategory.id);
+    // 다른 분류 상품은 포함되지 않음
+    expect(altIds).toHaveLength(1);
+  });
+});
+
 describe("GET /products/:id/alternatives — priceDiff 정밀 계산 검증", () => {
   it("logipickPrice = ceil(price * 1.05), priceDiff/priceDiffRate 수식 일치", async () => {
     const catId = await seedCategory();
