@@ -22,11 +22,10 @@ import {
   Percent,
   Gauge,
   Search,
-  TrendingUp,
-  TrendingDown,
   AlertTriangle,
 } from "lucide-react";
 import { formatWon } from "@/lib/format";
+import { DeltaBadge } from "@/components/DeltaBadge";
 
 function currentPeriod(): string {
   const now = new Date();
@@ -63,35 +62,6 @@ function periodLabel(period: string, index: number): string {
   if (index === 1) return `2개월 전 (${monthLabel})`;
   if (index === 2) return `3개월 전 (${monthLabel})`;
   return `${index + 1}개월 전 (${monthLabel})`;
-}
-
-// 지난달 대비 증감 배지. 지난달 데이터(prev)가 없으면 null.
-function DeltaBadge({
-  current,
-  previous,
-  format,
-}: {
-  current: number;
-  previous: number | null;
-  format: (v: number) => string;
-}) {
-  if (previous === null) return null;
-  const diff = current - previous;
-  const rounded = Math.round(diff * 10) / 10;
-  if (rounded === 0) {
-    return <span className="inline-flex items-center text-[11px] font-medium text-gray-400 mt-1">전월과 동일</span>;
-  }
-  const up = rounded > 0;
-  return (
-    <span
-      className={`inline-flex items-center gap-0.5 text-[11px] font-semibold mt-1 ${
-        up ? "text-emerald-600" : "text-rose-500"
-      }`}
-    >
-      {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-      {format(Math.abs(rounded))}
-    </span>
-  );
 }
 
 export default function AdminDashboard() {
