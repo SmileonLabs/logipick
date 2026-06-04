@@ -272,6 +272,113 @@ describe("POST /orders/:id/review — 검수 대상·권한 가드", () => {
   });
 });
 
+describe("POST /orders/:id/review — 여신 정합성 보호", () => {
+  // FLAGGED 주문 생성 시 여신은 이미 차감된 상태(availableCredit = creditLimit − logipickAmount).
+  // 승인은 차감된 여신을 그대로 유지해야 하고, 거절은 정확히 logipickAmount 만큼 복원해야 한다.
+
+  it("APPROVE 후 reviewStatus=APPROVED + 여신은 차감된 채로 불변", async () => {
+    // 여신 초기: 1,000,000 − 21,000 = 979,000 (FLAGGED 주문 생성 시 이미 차감됐다고 가정).
+    const { companyId, userId, cookie } = await setupCompany(979_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+    });
+
+    const res = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "APPROVE" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.reviewStatus).toBe("APPROVED");
+    // 승인은 진행을 허용할 뿐 여신을 복원하지 않는다.
+    expect(res.body.status).toBe("PENDING");
+
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(979_000);
+  });
+
+  it("REJECT 후 status=CANCELLED + 여신이 logipickAmount 만큼 정확히 복원된다", async () => {
+    // 여신 초기: 1,000,000 − 21,000 = 979,000 → REJECT 시 1,000,000 으로 복원.
+    const { companyId, userId, cookie } = await setupCompany(979_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+    });
+
+    const res = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("CANCELLED");
+
+    const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId));
+    expect(order.status).toBe("CANCELLED");
+
+    // 거절 시 여신이 정확히 logipickAmount(21000) 만큼 복원되어야 한다.
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(979_000 + 21_000);
+  });
+
+  it("이미 CANCELLED 인 주문 재검수 시도 → 400 (여신 변화 없음)", async () => {
+    // CANCELLED terminal 가드: 취소된 주문은 검수 경로로도 재접근 불가.
+    const { companyId, userId, cookie } = await setupCompany(1_000_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "FLAGGED",
+      status: "CANCELLED",
+    });
+
+    const res = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+
+    expect(res.status).toBe(400);
+
+    // 이미 취소된 주문이므로 여신에 변화가 없어야 한다 (중복 복원 방지).
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(1_000_000);
+  });
+
+  it("이미 APPROVED 인 주문 재검수 시도 → 400 (여신 변화 없음)", async () => {
+    // reviewStatus=APPROVED 주문은 FLAGGED 가 아니므로 재검수 불가.
+    const { companyId, userId, cookie } = await setupCompany(979_000);
+    const orderId = await seedOrder({
+      companyId,
+      userId,
+      logipickAmount: 21000,
+      reviewStatus: "APPROVED",
+    });
+
+    const approveAgainRes = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "APPROVE" });
+
+    expect(approveAgainRes.status).toBe(400);
+
+    const rejectAgainRes = await request(app)
+      .post(`/api/orders/${orderId}/review`)
+      .set("Cookie", cookie)
+      .send({ decision: "REJECT" });
+
+    expect(rejectAgainRes.status).toBe(400);
+
+    // 두 번 다 거부되어 여신은 변하지 않아야 한다.
+    const [c] = await db.select().from(companiesTable).where(eq(companiesTable.id, companyId));
+    expect(parseFloat(c.availableCredit)).toBe(979_000);
+  });
+});
+
 describe("POST /orders/:id/review — 승인/거절 결과", () => {
   it("APPROVE → reviewStatus=APPROVED (주문 상태·여신은 그대로)", async () => {
     const { companyId, userId, cookie } = await setupCompany(1_000_000);
