@@ -241,12 +241,12 @@ export default function ProductDetailPage() {
         )}
 
         {/* AI 대체 상품 추천 */}
-        {(altLoading || (altData && altData.alternatives.length > 0)) && (
+        {(altLoading || altData) && (
           <div className="px-4 sm:px-6 pt-8" data-testid="section-alternatives">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-5 h-5 text-violet-500" />
               <h2 className="text-lg font-bold text-gray-900">대체 상품 추천</h2>
-              {altData && (
+              {altData && altData.alternatives.length > 0 && (
                 <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
                   altData.aiPowered
                     ? "bg-violet-50 text-violet-600"
@@ -259,6 +259,10 @@ export default function ProductDetailPage() {
             {altLoading ? (
               <div className="flex items-center gap-2 text-sm text-gray-400 py-6">
                 <Loader2 className="w-4 h-4 animate-spin" /> 대체 상품을 찾는 중...
+              </div>
+            ) : altData && altData.alternatives.length === 0 ? (
+              <div className="flex items-center justify-center py-8 text-sm text-gray-400" data-testid="alternatives-empty">
+                현재 추천 가능한 대체 상품이 없습니다.
               </div>
             ) : (
               <div className="space-y-2.5">
