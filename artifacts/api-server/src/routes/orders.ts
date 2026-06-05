@@ -90,6 +90,11 @@ router.post("/orders", requireAuth, async (req, res) => {
   }
 
   const { items } = parsed.data;
+  if (items.length === 0) {
+    res.status(400).json({ error: "주문 항목이 없습니다" });
+    return;
+  }
+
   const userId = req.sessionUserId!;
   const companyId = req.sessionCompanyId!;
 

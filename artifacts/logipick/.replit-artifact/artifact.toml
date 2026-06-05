@@ -18,7 +18,7 @@ localPort = 24255
 run = "pnpm --filter @workspace/logipick run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/logipick", "run", "build" ]
+build = [ "sh", "-c", "pnpm --filter @workspace/logipick run test && pnpm --filter @workspace/logipick run build" ]
 publicDir = "artifacts/logipick/dist/public"
 serve = "static"
 

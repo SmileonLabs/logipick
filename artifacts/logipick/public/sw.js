@@ -1,6 +1,6 @@
 // Minimal service worker for PWA installability.
 // App-shell cache only; API/navigation always go to network (network-first).
-const CACHE = "logipick-shell-v1";
+const CACHE = "logipick-shell-v2";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
