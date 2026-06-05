@@ -1,6 +1,7 @@
 // Logipick import parser. Loaded dynamically by the bookmarklet so parsing fixes
 // take effect WITHOUT users re-installing the bookmarklet (where the host site CSP allows it).
-window.__logipickImport = function(IMPORT_URL){
+window.__logipickImport = function(IMPORT_URL, go){
+if(!go)go=function(dt){window.open(IMPORT_URL+'#data='+encodeURIComponent(dt),'_blank');};
 function m(p){var e=document.querySelector('meta[property="'+p+'"],meta[name="'+p+'"]');return e?e.content:null}
 function B(b){if(!b)return null;if(typeof b==='string')return b;if(b.name)return b.name;return null}
 function T(s){try{var e=document.querySelector(s);return e?e.textContent.trim():null}catch(e){return null}}
@@ -66,5 +67,5 @@ specs=specs.slice(0,60);
 var im=imgs[0]||m('og:image')||'';
 var pl={productName:n,originalPrice:pr,imageUrl:im,images:imgs,options:opts,specs:specs,source:src,url:location.href,brand:br,description:ds,rating:(rt!=null&&!isNaN(rt))?rt:null,reviewCount:(rc!=null&&!isNaN(rc))?rc:null};
 var dt=btoa(unescape(encodeURIComponent(JSON.stringify(pl))));
-window.open(IMPORT_URL+'#data='+encodeURIComponent(dt),'_blank')
+go(dt)
 };
